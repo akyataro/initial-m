@@ -1807,6 +1807,92 @@ function drawParts(R){
     ctx.fillRect(Math.round(p.x-s/2),Math.round(p.y-s/2),s,s);
   }
 }
+/* ---- gauge judgement FX (rhythm-game style) ----
+   The player's eyes live on the gauge, so the hit feedback
+   lives there too: expanding rings + bursting square particles
+   at the exact judgement point. PERFECT = big gold, GOOD =
+   green, NICE = small amber, miss = dull grey that sinks.
+   Kept in absolute canvas coordinates, separate from the scene
+   particles (which draw inside the scene transform). */
+function gaugeFx(R,x,y,kind){
+  if(!R.gfxRings){ R.gfxRings=[]; R.gfxParts=[]; }
+  var conf={
+    perfect:{ring:"255,214,80", maxR:52, dur:0.55, width:5, n:24,
+             cols:["255,230,140","255,200,60","255,248,210"], spd:190, grav:150},
+    good:   {ring:"74,222,128", maxR:38, dur:0.45, width:4, n:15,
+             cols:["140,255,180","74,222,128","220,255,230"], spd:145, grav:130},
+    nice:   {ring:"255,176,102",maxR:26, dur:0.38, width:3, n:9,
+             cols:["255,196,130","255,159,67"], spd:105, grav:120},
+    miss:   {ring:"140,148,175",maxR:20, dur:0.5,  width:3, n:6,
+             cols:["150,158,185","110,118,145"], spd:55, grav:230},
+    spot:   {ring:"255,214,80", maxR:58, dur:0.6,  width:5, n:26,
+             cols:["255,230,140","255,200,60","255,248,210"], spd:205, grav:90},
+    spotmiss:{ring:"140,148,175",maxR:24,dur:0.55, width:3, n:7,
+             cols:["150,158,185","110,118,145"], spd:60, grav:200},
+    center: {ring:"255,240,180",maxR:30, dur:0.5,  width:2, n:0,
+             cols:[], spd:0, grav:0}
+  }[kind]||{};
+  R.gfxRings.push({x:x,y:y,t:0,dur:conf.dur,maxR:conf.maxR,
+                   color:conf.ring,width:conf.width,delay:0});
+  if(kind==="perfect"||kind==="spot")
+    R.gfxRings.push({x:x,y:y,t:0,dur:conf.dur*1.25,maxR:conf.maxR*1.45,
+                     color:"255,244,200",width:2.5,delay:0.09});
+  for(var i=0;i<conf.n;i++){
+    var ang=Math.random()*Math.PI*2;
+    var sp=conf.spd*(0.35+Math.random()*0.85);
+    R.gfxParts.push({x:x,y:y,
+      vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp*0.72-46,
+      life:0.4+Math.random()*0.35, max:0.75,
+      size:kind==="perfect"||kind==="spot"?4:3,
+      color:conf.cols[i%conf.cols.length], grav:conf.grav});
+  }
+  if(R.gfxParts.length>170) R.gfxParts.splice(0,R.gfxParts.length-170);
+  if(R.gfxRings.length>14) R.gfxRings.splice(0,R.gfxRings.length-14);
+}
+function updateGaugeFx(R,dt){
+  if(R.gfxRings){
+    for(var i=R.gfxRings.length-1;i>=0;i--){
+      R.gfxRings[i].t+=dt;
+      if(R.gfxRings[i].t>R.gfxRings[i].dur+R.gfxRings[i].delay)
+        R.gfxRings.splice(i,1);
+    }
+    for(var j=R.gfxParts.length-1;j>=0;j--){
+      var p=R.gfxParts[j];
+      p.life-=dt;
+      if(p.life<=0){ R.gfxParts.splice(j,1); continue; }
+      p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=p.grav*dt;
+      p.vx*=Math.exp(-2.2*dt);
+    }
+  }
+  if(R.gaugeCool>0)R.gaugeCool=Math.max(0,R.gaugeCool-dt*1.1);
+  if(R.panelCool>0)R.panelCool=Math.max(0,R.panelCool-dt*1.1);
+  if(R.comboPop>0)R.comboPop=Math.max(0,R.comboPop-dt*2.6);
+  if(R.sweep){ R.sweep.t+=dt; if(R.sweep.t>0.5)R.sweep=null; }
+}
+function drawGaugeFx(R){
+  if(!R.gfxRings) return;
+  for(var i=0;i<R.gfxRings.length;i++){
+    var r=R.gfxRings[i], lt=r.t-r.delay;
+    if(lt<0) continue;
+    var u=clamp(lt/r.dur,0,1), e=1-Math.pow(1-u,3);
+    var rad=4+r.maxR*e;
+    ctx.strokeStyle="rgba("+r.color+","+(0.95*(1-u)).toFixed(3)+")";
+    ctx.lineWidth=Math.max(1,r.width*(1-u*0.7));
+    ctx.beginPath();
+    ctx.ellipse(r.x,r.y,rad,rad*0.62,0,0,7);
+    ctx.stroke();
+    if(u<0.35){ /* bright core flash at the hit point */
+      ctx.fillStyle="rgba(255,255,255,"+(0.75*(1-u/0.35)).toFixed(3)+")";
+      ctx.beginPath(); ctx.arc(r.x,r.y,5+9*u,0,7); ctx.fill();
+    }
+  }
+  for(var j=0;j<R.gfxParts.length;j++){
+    var p=R.gfxParts[j], a=clamp(p.life/p.max,0,1);
+    var s=Math.max(2,Math.round(p.size*a)+1);
+    ctx.fillStyle="rgba("+p.color+","+(0.95*a).toFixed(3)+")";
+    ctx.fillRect(Math.round(p.x-s/2),Math.round(p.y-s/2),s,s);
+  }
+}
 /* Radial concentration lines from a focal point toward the
    screen edges. Segments sit near the edges and point at the
    focus, so they never read as horizontal noise streaks. */
@@ -2260,17 +2346,25 @@ function newZeroRace(rival){
     shiftPop:0, gearFlash:"", bgBoost:0,
     zoomPulse:0, shakeT:0, shakeAmp:0, markStrength:1,
     gradePopT:0, gradePopText:"", gradePopColor:"#4ade80", gradePopScale:1,
+    gradePopX:240, gfxRings:[], gfxParts:[], needleTrail:[],
+    sweep:null, gaugeCool:0, comboPop:0,
     prevGap:0, passMsg:"", passMsgT:0, passCool:0, launchQuality:0
   };
   function say(m,c){ R.msg=m; R.msgColor=c||"#ffd23f"; R.msgT=1.25; }
   R.say=say;
-  function gradePop(grade,combo){
-    var base={perfect:1.35,good:1.05,nice:0.92,miss:0.88}[grade];
+  /* gauge bar geometry, shared by the FX spawn points and the
+     draw: x=12, width 456, scale 0..1.10, bar centre y=255 */
+  function gaugeX(v){ return 12+456*clamp(v,0,1.10)/1.10; }
+  R.gaugeX=gaugeX;
+  function gradePop(grade,combo,rpm){
+    var base={perfect:1.18,good:1.02,nice:0.9,miss:0.85}[grade];
     R.gradePopText=GRADE_LABEL[grade]+"！"+(grade==="perfect"&&combo>=2?" ×"+combo:"");
-    R.gradePopColor=grade==="perfect"?(combo>=4?"#ffe678":combo>=2?"#7dffb0":"#4ade80")
-      :GRADE_COLOR[grade];
-    R.gradePopScale=base+(grade==="perfect"?Math.min(0.55,combo*0.11):0);
+    /* rhythm-game colours at the gauge: PERFECT gold, GOOD green */
+    R.gradePopColor=grade==="perfect"?"#ffe678"
+      :grade==="good"?"#4ade80":GRADE_COLOR[grade];
+    R.gradePopScale=base+(grade==="perfect"?Math.min(0.38,combo*0.07):0);
     R.gradePopT=1;
+    if(rpm!=null) R.gradePopX=gaugeX(rpm);
   }
   R.zoneW=zoneW; R.gradeOf=gradeOf; R.lowC=LOW_C; R.nitroType=nitro;
   /* ball distance from the green circle center, in circle radii:
@@ -2402,8 +2496,13 @@ function newZeroRace(rival){
   var GRADE_PTS={perfect:3,good:2,nice:1,miss:0};
   function recordGrade(grade){
     R.shifts[grade]++; R.lastGrade=grade;
-    if(grade==="perfect"){ R.combo++; R.maxCombo=Math.max(R.maxCombo,R.combo); }
-    else R.combo=0;
+    if(grade==="perfect"){
+      R.combo++; R.maxCombo=Math.max(R.maxCombo,R.combo);
+      R.comboPop=1; R.gaugeCool=0;
+    } else {
+      if(R.combo>=2) R.gaugeCool=1; /* combo broken: gauge goes cold */
+      R.combo=0;
+    }
   }
   function startDown(rpm,grade,auto){
     recordGrade(grade);
@@ -2416,7 +2515,11 @@ function newZeroRace(rival){
       :GRADE_LABEL[grade]+"！ 下端でもう一度タップ",GRADE_COLOR[grade]);
     beep(grade==="perfect"?1320:grade==="good"?990:grade==="nice"?760:300,
          0.1,"square",0.06);
-    gradePop(grade,R.combo);
+    gradePop(grade,R.combo,rpm);
+    /* hit feedback right on the gauge, plus a light that sweeps
+       from the top zone down to the next target at the bottom */
+    gaugeFx(R,gaugeX(rpm),255,grade);
+    R.sweep={t:0,from:gaugeX(PERF_C[R.gear]),to:gaugeX(LOW_C)};
     if(grade==="perfect"){
       R.flash=0.32+Math.min(0.3,R.combo*0.06); R.flashColor="190,255,210";
       R.zoomPulse=Math.max(R.zoomPulse,0.35+Math.min(0.45,R.combo*0.09));
@@ -2431,14 +2534,19 @@ function newZeroRace(rival){
     R.dive=Math.max(R.dive,0.35); /* clutch out */
     for(var i=0;i<4;i++) smokePuff(R,64,242,6,3.5);
   }
-  function engage(grade,auto){
+  function engage(grade,auto,rpm){
     recordGrade(grade);
     var score=GRADE_PTS[R.upGrade]+GRADE_PTS[grade]; /* 0..6 */
     R.gear++; R.gearT=0; R.shiftPhase="up";
     R.gearFlash=(R.gear+1)+"速！";
     var mults=[0,1.10,1.18,1.27,1.36,1.44,1.52];
     var durs=[0,1.0,1.3,1.7,2.1,2.2,2.3];
-    gradePop(grade,R.combo);
+    gradePop(grade,R.combo,rpm!=null?rpm:LOW_C);
+    gaugeFx(R,gaugeX(rpm!=null?rpm:LOW_C),255,grade);
+    if(score===6) /* double PERFECT: second, bigger burst */
+      gaugeFx(R,gaugeX(rpm!=null?rpm:LOW_C),255,"perfect");
+    if(R.gear<R.maxGear)
+      R.sweep={t:0,from:gaugeX(LOW_C),to:gaugeX(PERF_C[R.gear])};
     if(score===0){
       /* out of the power band: peaky builds bog long and hard,
          clutch softens it (missBogDur/missBogFactor) */
@@ -2477,7 +2585,7 @@ function newZeroRace(rival){
     if(R.shiftPhase==="up"){
       startDown(rpm,gradeOf(Math.abs(rpm-PERF_C[R.gear]),zoneW(R.gear,false)),false);
     } else {
-      engage(gradeOf(Math.abs(rpm-LOW_C),zoneW(R.gear,true)),false);
+      engage(gradeOf(Math.abs(rpm-LOW_C),zoneW(R.gear,true)),false,rpm);
     }
   };
   R.autoShift=function(){
@@ -2488,7 +2596,7 @@ function newZeroRace(rival){
        &&rpm>PERF_C[R.gear]+zoneW(R.gear,false).nice+0.04)
       startDown(rpm,"miss",true);
     else if(R.shiftPhase==="down"&&rpm<=0.14)
-      engage("miss",true);
+      engage("miss",true,rpm);
   };
   /* swipe (any direction) = nitro. The window is gear-based and opens
      0.7s after the shift into that gear, so it never collides
@@ -2630,6 +2738,7 @@ function newZeroRace(rival){
     if(R.gradePopT>0)R.gradePopT=Math.max(0,R.gradePopT-dt*1.7);
     if(R.passMsgT>0)R.passMsgT-=dt;
     if(R.passCool>0)R.passCool-=dt;
+    updateGaugeFx(R,dt);
     /* road scroll: white dashes stream at full ground speed,
        stepping up on every shift (bgBoost) and under nitro */
     if(R.phase==="run")
@@ -3173,8 +3282,10 @@ function drawZero(R){
     }
   }
   if(R.msgT>0 && (R.phase!=="lights"||R.msg.indexOf("フライング")>=0)){
-    var pop=R.msg.indexOf("PERFECT")>=0?1+0.35*Math.max(0,R.msgT-0.8)/0.35:1;
-    centerMsg(R.msg,R.msgColor,Math.round(24*pop),92);
+    /* shift instructions stay modest: the big judgement word is
+       on the gauge, this is just the reminder of what to do next */
+    var isShiftMsg=R.msg.indexOf("タップ")>=0||R.msg.indexOf("速！")>=0;
+    centerMsg(R.msg,R.msgColor,isShiftMsg?17:24,92);
   }
   /* shift speed-up pop: gear + jumping speed readout */
   if(R.shiftPop>0.05&&(R.phase==="run"||R.phase==="done")&&!R.slow){
@@ -3202,14 +3313,8 @@ function drawZero(R){
       ctx.fillText("反応 "+R.reaction.toFixed(2)+"秒",12,72);
     }
   }
-  if(R.combo>=2&&R.phase==="run"&&!R.slow)
-    centerMsg("PERFECT ×"+R.combo+" コンボ","#4ade80",16,148);
-  if(R.gradePopT>0&&!R.slow){
-    var gu=1-R.gradePopT;
-    var gs3=R.gradePopScale*(gu<0.22?0.6+gu/0.22*0.55:1.15-(gu-0.22)*0.19);
-    popMsg(R.gradePopText,240,56,21,R.gradePopColor,gs3,
-      Math.min(1,R.gradePopT*2.2));
-  }
+  /* judgement word + combo live on the gauge itself now
+     (drawLongGauge), where the player's eyes already are */
   if(R.passMsgT>0&&!R.slow){
     var pu=1.15-R.passMsgT;
     popMsg(R.passMsg,240,150,30,
@@ -3217,11 +3322,12 @@ function drawZero(R){
       pu<0.18?0.6+pu/0.18*0.55:1.15-(pu-0.18)*0.16,
       Math.min(1,R.passMsgT*2));
   }
-  /* one-thumb hint while running */
-  if(R.phase==="run"&&!R.slow){
+  /* one-thumb hint while running (early gears only: after that
+     it just crowds the gauge the eyes are locked on) */
+  if(R.phase==="run"&&!R.slow&&R.gear<=1){
     ctx.font="12px DotGothic16, sans-serif";
     ctx.fillStyle="rgba(238,241,255,.78)";
-    ctx.fillText("タップ2回＝シフト（上端→下端）　スワイプ＝ニトロ",12,262);
+    ctx.fillText("タップ2回＝シフト（上端→下端）　スワイプ＝ニトロ",12,224);
   }
   if(R.slow) drawPistons(R);
 }
@@ -3329,14 +3435,42 @@ function drawPistons(R){
 function drawLongGauge(R){
   var W=480, rpm=R.rpmFrac();
   var launching=R.phase==="ready"||R.phase==="lights"||R.phase==="wait";
-  /* panel strip */
-  px(0,230,W,40,"rgba(8,12,28,.93)");
-  px(0,230,W,2,"#39437a");
   var x=12, y=248, w=W-24, h=15;
   var SCALE=1.10; /* bar spans 0..1.10 so the top zone has room */
   function X(v){ return x+w*clamp(v,0,SCALE)/SCALE; }
+  /* --- how "hot" is the gauge right now ---
+     heat: needle closing on the active zone (the rhythm-game
+     "note approaching the line" anticipation)
+     comboHeat: grows with the PERFECT chain, snaps cold on a break */
+  var down=R.shiftPhase==="down";
+  var activeC=down?R.lowC:(R.gear<R.maxGear?PERF_C[R.gear]:1.0);
+  var rem=down?(rpm-activeC):(activeC-rpm); /* >0 = still approaching */
+  var heat=launching?0:clamp(1-Math.max(rem,0)/0.40,0,1);
+  if(!launching&&Math.abs(rpm-activeC)<0.05) heat=1;
+  var comboHeat=Math.min(1,R.combo/6);
+  var cool=R.gaugeCool||0;
+  var breath=0.5+0.5*Math.sin(R.t*(5+heat*7)); /* faster as it nears */
+  /* panel strip: tinted by revs, warmed by combo, greyed on a break */
+  px(0,230,W,40,"rgba(8,12,28,.94)");
+  var warm=comboHeat*0.20+heat*0.07;
+  if(warm>0.01)
+    px(0,230,W,40,"rgba(255,196,64,"+(warm*(1-cool)).toFixed(3)+")");
+  if(cool>0.01)
+    px(0,230,W,40,"rgba(120,128,155,"+(0.30*cool).toFixed(3)+")");
+  if(R.nitroT>0)
+    px(0,230,W,40,"rgba(53,180,230,"+(0.10+0.06*Math.sin(R.t*12)).toFixed(3)+")");
+  /* top edge: blue -> cyan -> green -> gold as the combo grows */
+  var edgeC=cool>0.3?"rgba(150,158,185,.9)"
+    :comboHeat>=0.99?"#ffe678":comboHeat>=0.5?"#4ade80"
+    :comboHeat>0?"#35d0e6":heat>0.75?"#7fe7ff":"#39437a";
+  px(0,230,W,2,edgeC);
+  if(comboHeat>0||heat>0.6){ /* glowing edge line, breathing */
+    ctx.fillStyle=cool>0.3?"rgba(150,158,185,.25)"
+      :"rgba(255,220,120,"+(0.10+0.22*Math.max(comboHeat,heat)*breath).toFixed(3)+")";
+    ctx.fillRect(0,232,W,3);
+  }
   /* label row: gear + speed left, next-tap instruction centre,
-     last grade right */
+     combo / last grade right */
   var popS=R.shiftPop;
   var hot=R.nitroT>0||R.v*3.6>195;
   ctx.font=Math.round(15+7*popS+(hot?3+Math.sin(R.t*14)*1.2:0))+"px DotGothic16, sans-serif";
@@ -3349,78 +3483,191 @@ function drawLongGauge(R){
     ctx.fillStyle="#a9b2d8";
     ctx.fillText("発進キープ度 ― 緑で離して発進",248,244);
   } else if(R.gear<R.maxGear){
-    var upNext=R.shiftPhase==="up";
-    ctx.fillStyle=upNext?"#aef3ff":"#ffe678";
-    ctx.fillText(upNext?"1回目：上端のゾーンでタップ ▲"
-                       :"2回目：下端のゾーンでタップ ▼",248,244);
+    ctx.fillStyle=heat>0.85?"#ffffff":(!down?"#aef3ff":"#ffe678");
+    ctx.fillText(!down?"1回目：上端のゾーンでタップ ▲"
+                       :"2回目：下端のゾーンでタップ ▼",
+                 R.combo>=2?212:248,244);
   } else {
     ctx.fillStyle="#a9b2d8";
     ctx.fillText("回転数 ― トップギア",248,244);
   }
   ctx.textAlign="right";
-  if(!launching&&R.lastGrade){
-    var lg={perfect:["PERFECT","#4ade80"],good:["GOOD","#35d0e6"],
+  if(!launching&&R.combo>=2){
+    /* combo counter living on the gauge, swelling with the chain */
+    var cScale=1+Math.min(0.3,R.combo*0.045)+(R.comboPop||0)*0.3;
+    ctx.save();
+    ctx.translate(468,240); ctx.scale(cScale,cScale);
+    ctx.font="15px DotGothic16, sans-serif";
+    ctx.fillStyle="rgba(0,0,0,.6)"; ctx.fillText("×"+R.combo+" COMBO",1.5,1.5);
+    ctx.fillStyle=cool>0.3?"#a9b2d8":R.combo>=5?"#ffe678":"#4ade80";
+    ctx.fillText("×"+R.combo+" COMBO",0,0);
+    ctx.restore();
+  } else if(!launching&&R.lastGrade){
+    var lg={perfect:["PERFECT","#ffe678"],good:["GOOD","#4ade80"],
             nice:["NICE","#ffb066"],miss:["ミス","#ff9f43"]}[R.lastGrade];
-    ctx.font="13px DotGothic16, sans-serif"; ctx.fillStyle=lg[1];
+    ctx.font="13px DotGothic16, sans-serif"; ctx.fillStyle=cool>0.3?"#a9b2d8":lg[1];
     ctx.fillText(lg[0],468,244);
   }
   ctx.textAlign="left";
   /* the bar itself */
-  px(x,y,w,h,"#39415a");
+  px(x,y,w,h,"#2c3350");
+  /* rev ticks + redline tint past the top zone */
+  for(var tk=0;tk<=10;tk++)
+    px(X(tk*0.11),y+h-4,1,4,"rgba(200,210,240,.35)");
+  if(!launching&&R.gear<R.maxGear){
+    var rl=X(PERF_C[R.gear]+R.zoneW(R.gear,false).nice);
+    px(rl,y,x+w-rl,h,"rgba(255,60,60,.20)");
+  }
   if(launching){
     /* keep meter: full = ball dead center, green from the rim in */
     px(x+w*0.33,y,w*0.44,h,"#2e7d4f");
     px(x+w*0.77,y,w*0.23,h,"#4ade80");
     var keep=clamp(1-R.ballD()/1.5,0,1);
-    px(x,y,w*keep,h,keep>=0.77?"#ffe678":keep>=0.33?"#4ade80":"#ff5252");
+    var kg=ctx.createLinearGradient(x,0,x+w*keep,0);
+    var kc=keep>=0.77?"255,230,120":keep>=0.33?"74,222,128":"255,82,82";
+    kg.addColorStop(0,"rgba("+kc+",.45)");
+    kg.addColorStop(1,"rgba("+kc+",1)");
+    ctx.fillStyle=kg; ctx.fillRect(x,y,w*keep,h);
+    if(keep>=0.77){ /* dead centre: the whole meter glows */
+      ctx.fillStyle="rgba(255,240,180,"+(0.16+0.14*breath).toFixed(3)+")";
+      ctx.fillRect(x,y-3,w*keep,h+6);
+    }
     px(x+w*keep-2,y-3,4,h+6,"#ffffff");
+    drawGaugeFx(R);
     return;
   }
-  /* fill up to the needle, coloured by the grade it sits in */
+  /* needle trail: ghost needles where it just was (speed streak) */
+  if(!R.needleTrail) R.needleTrail=[];
+  R.needleTrail.push(rpm);
+  if(R.needleTrail.length>16) R.needleTrail.shift();
+  /* fill up to the needle, coloured by the grade it sits in,
+     brightening toward the needle like a charging note */
   var curGrade=null;
-  if(R.gear<R.maxGear){
-    var down=R.shiftPhase==="down";
-    curGrade=R.gradeOf(Math.abs(rpm-(down?R.lowC:PERF_C[R.gear])),
-                       R.zoneW(R.gear,down));
+  if(R.gear<R.maxGear)
+    curGrade=R.gradeOf(Math.abs(rpm-activeC),R.zoneW(R.gear,down));
+  var fillRgb=curGrade==="perfect"?"255,214,80":curGrade==="good"?"74,222,128"
+           :curGrade==="nice"?"255,176,102":"255,210,63";
+  if(cool>0.3) fillRgb="150,158,185";
+  var fx2=X(rpm);
+  if(fx2>x){
+    var fg=ctx.createLinearGradient(x,0,fx2,0);
+    fg.addColorStop(0,"rgba("+fillRgb+",.35)");
+    fg.addColorStop(0.75,"rgba("+fillRgb+",.8)");
+    fg.addColorStop(1,"rgba("+fillRgb+",1)");
+    ctx.fillStyle=fg; ctx.fillRect(x,y,fx2-x,h);
+    /* hot tip right behind the needle */
+    ctx.fillStyle="rgba(255,255,255,"+(0.25+0.5*heat).toFixed(3)+")";
+    ctx.fillRect(Math.max(x,fx2-16),y,Math.min(16,fx2-x),h);
   }
-  var fillC=curGrade==="perfect"?"#4ade80":curGrade==="good"?"#35d0e6"
-           :curGrade==="nice"?"#ffb066":"#ffd23f";
-  px(x,y,X(rpm)-x,h,fillC);
+  for(var ti=0;ti<R.needleTrail.length-1;ti++){
+    var ta=(ti+1)/R.needleTrail.length;
+    ctx.fillStyle="rgba("+fillRgb+","+(0.30*ta*ta).toFixed(3)+")";
+    var th=4+h*ta*0.8;
+    ctx.fillRect(Math.round(X(R.needleTrail[ti])-1.5),y+(h-th)/2,3,th);
+  }
   if(R.gear<R.maxGear){
-    /* both zones, nested; the next one to aim for pulses */
-    var pulse=0.5+0.5*Math.sin(R.t*8);
+    /* both zones, nested; the next one to aim for breathes and
+       flares up as the needle closes in (anticipation glow) */
     function drawZone(center,zw,active){
-      var aN=active?0.55+0.25*pulse:0.20;
-      var aG=active?0.75+0.25*pulse:0.30;
+      var zx0=X(center-zw.nice), zx1=X(center+zw.nice);
+      if(active){
+        /* outer halo swelling with heat + breath */
+        var halo=3+heat*9+breath*(2+heat*4);
+        ctx.fillStyle="rgba(255,220,120,"+(0.06+0.20*heat+0.05*breath).toFixed(3)+")";
+        ctx.fillRect(zx0-halo,y-halo*0.55,(zx1-zx0)+halo*2,h+halo*1.1);
+        ctx.fillStyle="rgba(255,255,255,"+(0.05+0.16*heat).toFixed(3)+")";
+        ctx.fillRect(zx0-2,y-3,(zx1-zx0)+4,h+6);
+      }
+      var aN=active?0.55+0.30*heat+0.15*breath:0.20;
+      var aG=active?0.75+0.25*heat:0.30;
       var aP=active?1:0.45;
-      px(X(center-zw.nice),y,X(center+zw.nice)-X(center-zw.nice),h,
-         "rgba(255,159,67,"+aN.toFixed(2)+")");              /* NICE */
+      px(zx0,y,zx1-zx0,h,"rgba(255,159,67,"+aN.toFixed(2)+")");   /* NICE */
       px(X(center-zw.good),y,X(center+zw.good)-X(center-zw.good),h,
-         "rgba(53,208,230,"+aG.toFixed(2)+")");              /* GOOD */
-      px(X(center-zw.perf),y,Math.max(3,X(center+zw.perf)-X(center-zw.perf)),h,
-         "rgba(74,222,128,"+aP.toFixed(2)+")");              /* PERFECT */
+         "rgba(53,208,230,"+aG.toFixed(2)+")");                    /* GOOD */
+      var pw=Math.max(3,X(center+zw.perf)-X(center-zw.perf));
+      var pGrow=active?heat*3:0; /* PERFECT slice blooms as you near it */
+      px(X(center)-pw/2,y-pGrow,pw,h+pGrow*2,
+         "rgba(74,222,128,"+aP.toFixed(2)+")");                    /* PERFECT */
+      if(active&&heat>0.35){ /* gold core inside PERFECT, shining */
+        ctx.fillStyle="rgba(255,230,120,"+(0.35+0.6*(heat-0.35)/0.65).toFixed(3)+")";
+        ctx.fillRect(X(center)-Math.max(1.5,pw/4),y-pGrow-2,
+                     Math.max(3,pw/2),h+pGrow*2+4);
+      }
       px(X(center)-1,y-4,2,h+8,active?"#ffffff":"rgba(255,255,255,.45)");
       if(active){
-        ctx.strokeStyle="rgba(255,255,255,"+(0.55+0.45*pulse).toFixed(2)+")";
+        ctx.strokeStyle="rgba(255,255,255,"+(0.55+0.45*breath).toFixed(2)+")";
         ctx.lineWidth=2;
-        ctx.strokeRect(X(center-zw.nice)-1,y-3,
-                       X(center+zw.nice)-X(center-zw.nice)+2,h+6);
-        /* triangle marker above the zone center */
-        ctx.fillStyle="#ffffff";
+        ctx.strokeRect(zx0-1,y-3,(zx1-zx0)+2,h+6);
+        /* converging brackets: close in on the zone as the needle
+           approaches -- the "note locking onto the line" feel */
+        var bGap=(1-heat)*26+4, bH=h+12;
+        ctx.strokeStyle="rgba(255,240,190,"+(0.35+0.6*heat).toFixed(3)+")";
+        ctx.lineWidth=3;
         ctx.beginPath();
-        ctx.moveTo(X(center)-6,y-11); ctx.lineTo(X(center)+6,y-11);
+        ctx.moveTo(zx0-bGap,y-6); ctx.lineTo(zx0-bGap+7,y-6);
+        ctx.moveTo(zx0-bGap,y-6); ctx.lineTo(zx0-bGap,y-6+bH);
+        ctx.moveTo(zx0-bGap,y-6+bH); ctx.lineTo(zx0-bGap+7,y-6+bH);
+        ctx.moveTo(zx1+bGap,y-6); ctx.lineTo(zx1+bGap-7,y-6);
+        ctx.moveTo(zx1+bGap,y-6); ctx.lineTo(zx1+bGap,y-6+bH);
+        ctx.moveTo(zx1+bGap,y-6+bH); ctx.lineTo(zx1+bGap-7,y-6+bH);
+        ctx.stroke();
+        /* triangle marker above the zone centre, bobbing */
+        var bobY=y-11-Math.sin(R.t*(6+heat*6))*2.2;
+        ctx.fillStyle=heat>0.85?"#ffe678":"#ffffff";
+        ctx.beginPath();
+        ctx.moveTo(X(center)-6-heat*2,bobY); ctx.lineTo(X(center)+6+heat*2,bobY);
         ctx.lineTo(X(center),y-4); ctx.closePath(); ctx.fill();
       }
     }
-    drawZone(R.lowC,R.zoneW(R.gear,true),R.shiftPhase==="down");
-    drawZone(PERF_C[R.gear],R.zoneW(R.gear,false),R.shiftPhase==="up");
+    drawZone(R.lowC,R.zoneW(R.gear,true),down);
+    drawZone(PERF_C[R.gear],R.zoneW(R.gear,false),!down);
   }
-  /* needle */
-  if(curGrade&&curGrade!=="miss"){
-    ctx.fillStyle="rgba(255,255,255,.35)";
-    ctx.fillRect(Math.round(X(rpm)-6),y-4,12,h+8);
+  /* target-switch sweep: a light orb travels along the bar from
+     the zone just judged to the next target */
+  if(R.sweep){
+    var su=clamp(R.sweep.t/0.45,0,1), se=1-Math.pow(1-su,2);
+    var sxp=R.sweep.from+(R.sweep.to-R.sweep.from)*se;
+    var sdir=R.sweep.to>R.sweep.from?1:-1;
+    for(var si2=0;si2<7;si2++){
+      var stx=sxp-sdir*si2*9;
+      ctx.fillStyle="rgba(255,230,140,"+(0.5*(1-si2/7)*(1-su*0.4)).toFixed(3)+")";
+      ctx.beginPath(); ctx.arc(stx,y+h/2,6-si2*0.7,0,7); ctx.fill();
+    }
+    ctx.fillStyle="#fff8dc";
+    ctx.beginPath(); ctx.arc(sxp,y+h/2,5,0,7); ctx.fill();
   }
-  px(X(rpm)-2,y-4,4,h+8,"#ffffff");
+  /* the needle: glows inside a zone, flares gold in PERFECT */
+  var inZone=curGrade&&curGrade!=="miss";
+  if(inZone){
+    var nGlow=curGrade==="perfect"?"255,214,80":curGrade==="good"?"74,222,128":"255,176,102";
+    var ng=ctx.createRadialGradient(fx2,y+h/2,1,fx2,y+h/2,26);
+    ng.addColorStop(0,"rgba("+nGlow+",.85)");
+    ng.addColorStop(1,"rgba("+nGlow+",0)");
+    ctx.fillStyle=ng; ctx.fillRect(fx2-26,y-14,52,h+28);
+    if(curGrade==="perfect"&&Math.random()<0.65&&R.gfxParts)
+      R.gfxParts.push({x:fx2+(Math.random()-0.5)*16,y:y+h/2+(Math.random()-0.5)*12,
+        vx:(Math.random()-0.5)*60,vy:-30-Math.random()*50,life:0.35,max:0.35,
+        size:3,color:"255,240,180",grav:60});
+  }
+  px(fx2-3,y-5,6,h+10,inZone?"#ffffff":"rgba(255,255,255,.92)");
+  px(fx2-1,y-5,2,h+10,inZone?"#ffe678":"#ffd23f");
+  /* judgement rings + particles, on top of everything gauge-side */
+  drawGaugeFx(R);
+  /* judgement word popping right above the gauge, at the tap point */
+  if(R.gradePopT>0&&!R.slow){
+    var gu=1-R.gradePopT;
+    var gs3=R.gradePopScale*(gu<0.2?0.55+gu/0.2*0.65:1.2-(gu-0.2)*0.25);
+    var tw=R.gradePopText.length*11.5*gs3+20;
+    var gx3=clamp(R.gradePopX,tw/2+4,480-tw/2-4);
+    var gy3=220-(gu<0.5?gu*8:4+(gu-0.5)*14); /* rises, then drifts up */
+    ctx.save();
+    ctx.globalAlpha=Math.min(1,R.gradePopT*2.4)*0.5;
+    ctx.fillStyle="#0a0e22";
+    ctx.fillRect(gx3-tw/2,gy3-21*gs3,tw,26*gs3);
+    ctx.restore();
+    popMsg(R.gradePopText,gx3,gy3,19,R.gradePopColor,gs3,
+      Math.min(1,R.gradePopT*2.4));
+  }
 }
 /* ================= TOUGE ================= */
 var TOUGE_LEN=1400;
@@ -3525,7 +3772,8 @@ function newTougeRace(rival){
     prevGap:0, passMsg:"", passMsgT:0, passCool:0, skirlAcc:0,
     smokeAcc:0, won:null, finalTime:0, doneT:0, confettiAcc:0, flash:0,
     flashColor:"255,240,200", zoomPulse:0, lineGlow:0, trailAcc:0,
-    spotPopT:0, spotPopText:"", countPopT:0, lastCountShown:-1
+    spotPopT:0, spotPopText:"", countPopT:0, lastCountShown:-1,
+    gfxRings:[], gfxParts:[], dotTrail:[], panelCool:0, ringAcc:0
   };
   R.update=function(dt){
     R.t+=dt; if(R.msgT>0)R.msgT-=dt;
@@ -3535,6 +3783,7 @@ function newTougeRace(rival){
     R.flash=Math.max(0,R.flash-dt*1.6);
     R.zoomPulse*=Math.exp(-4.2*dt);
     if(R.spotPopT>0)R.spotPopT=Math.max(0,R.spotPopT-dt*1.4);
+    updateGaugeFx(R,dt);
     updateParts(R,dt);
     if(R.scrapeCool>0)R.scrapeCool-=dt;
     /* needle physics: hold = rise, release = fall. Base drive
@@ -3609,6 +3858,7 @@ function newTougeRace(rival){
       }
     } else {
       target=Math.max(13.0, maxV*0.75-(err-R.widthHalf)*(55-7*tune.susp));
+      if(R.combo>2.5) R.panelCool=1; /* line lost: panel goes cold */
       R.combo=0; R.lineGlow=Math.max(0,R.lineGlow-dt*2.6);
     }
     if(R.boostT>0){ target*=R.boostMult; R.boostT-=dt; }
@@ -3623,6 +3873,8 @@ function newTougeRace(rival){
       if(sp.state===0&&prevX<sp.d&&R.x>=sp.d){
         if(Math.abs(R.needle-sp.h)<=R.spotHalf){
           sp.state=1; sp.flashT=0.9; R.spotsHit++; R.zoneHits++;
+          /* gold burst on the preview panel at the now line */
+          gaugeFx(R,62,tougePanelY(R,sp.h),"spot");
           var five=R.zoneHits>=SPOT_OFFSETS.length;
           R.flash=Math.max(R.flash,five?0.65:0.3);
           R.flashColor="255,225,130";
@@ -3639,6 +3891,7 @@ function newTougeRace(rival){
           noiseBurst(0.22,0.08,1600);
         } else {
           sp.state=-1; sp.flashT=0.9;   /* missed: grey ×, no penalty */
+          gaugeFx(R,62,tougePanelY(R,sp.h),"spotmiss");
           beep(300,0.09,"square",0.03);
         }
       }
@@ -3729,7 +3982,9 @@ function newTougeRace(rival){
     }
   };
   function scrape(R){
-    R.scrapes++; R.scrapeCool=1.2; R.shake=0.35; R.v*=0.82; R.combo=0;
+    R.scrapes++; R.scrapeCool=1.2; R.shake=0.35; R.v*=0.82;
+    if(R.combo>2.5) R.panelCool=1;
+    R.combo=0;
     R.msg="ガードレールに接触！"; R.msgT=1.0;
     noiseBurst(0.3,0.16,700); beep(140,0.25,"sawtooth",0.08);
   }
@@ -4090,11 +4345,8 @@ function drawTouge(R){
     ctx.fillStyle=gap>0?"#ff9f43":"#4ade80";
     ctx.fillText(gap>0?("相手が "+Math.round(gap)+"m 先行"):("相手に "+Math.round(-gap)+"m 先行"),12,222);
   }
-  if(R.combo>1.2){
-    var comboScale=1+Math.min(0.35,R.combo*0.045)+(R.combo>3?Math.sin(R.t*10)*0.03:0);
-    popMsg("ライン維持 "+R.combo.toFixed(1)+"秒"+(R.combo>5?" ★":""),
-      240,46,18,R.combo>5?"#ffe678":R.combo>3?"#ffd23f":"#4ade80",comboScale,1);
-  }
+  /* line-keep combo lives on the preview panel now (drawPreview),
+     next to the dot the player is actually watching */
   if(R.spotPopT>0){
     var su=1-R.spotPopT;
     popMsg(R.spotPopText,240,124,21,"#ffe678",
@@ -4162,10 +4414,15 @@ function drawTouge(R){
    function and widthHalf the race itself uses — on a fixed distance
    scale, so a rise or dip reaches the now line exactly when the car
    reaches that point of the course, whatever the current speed. */
+/* preview-panel Y for a needle/band value; shared by the spot
+   judgement FX (spawned in update) and the panel draw.
+   Panel: y0=270, plot 288..502, mid 395, amp 105. */
+function tougePanelY(R,v){
+  var yScale=0.92+R.widthHalf;
+  return 395-clamp(v/yScale,-1.02,1.02)*105;
+}
 function drawPreview(R){
   var y0=270, ph=cv.height-y0;   /* half the canvas: the wide band reads huge */
-  px(0,y0,480,ph,"#0b1026");
-  px(0,y0,480,3,"#39437a");
   var nowX=62, x1=468;
   var plotTop=y0+18, plotBot=y0+ph-38, mid=(plotTop+plotBot)/2;
   var amp=(plotBot-plotTop)/2-2;
@@ -4177,6 +4434,45 @@ function drawPreview(R){
   var yScale=0.92+R.widthHalf;
   function Y(v){ return mid-clamp(v/yScale,-1.02,1.02)*amp; }
   var aheadMax=170, scale=(x1-nowX)/aheadMax;
+  var errNow=Math.abs(R.needle-bandCenter(R.x));
+  var inBand=errNow<=R.widthHalf;
+  var closeness=inBand?1-errNow/R.widthHalf:0;      /* 1 = dead centre */
+  var comboHeat=Math.min(1,R.combo/6);
+  var cool=R.panelCool||0;
+  var inSharp=R.phase==="run"&&R.zoneIdx>=0;
+  var breath=0.5+0.5*Math.sin(R.t*6);
+  /* --- panel body: warm and glowing on the line, cold off it --- */
+  px(0,y0,480,ph,"#0b1026");
+  if(inBand&&R.phase==="run"){
+    var wash=(0.05+0.13*closeness+0.10*comboHeat)*(0.8+0.2*breath);
+    px(0,y0,480,ph,"rgba(74,222,128,"+wash.toFixed(3)+")");
+    if(comboHeat>0.4)
+      px(0,y0,480,ph,"rgba(255,205,80,"+(0.08*(comboHeat-0.4)/0.6).toFixed(3)+")");
+  } else if(R.phase==="run"){
+    px(0,y0,480,ph,"rgba(70,85,140,.10)");           /* off-line: cold */
+  }
+  if(cool>0.01)
+    px(0,y0,480,ph,"rgba(125,133,160,"+(0.26*cool).toFixed(3)+")");
+  if(inSharp)
+    px(0,y0,480,ph,"rgba(255,120,40,"+(0.05+0.045*breath).toFixed(3)+")");
+  /* frame: sharp zone = pulsing orange, boost = gold, on-line =
+     green/gold by combo, otherwise the plain divider */
+  var frameC=R.boostT>0?"#ffd23f":inSharp?"rgba(255,150,60,"+(0.65+0.35*breath).toFixed(2)+")"
+    :cool>0.3?"#7d859f":comboHeat>=0.99?"#ffe678":comboHeat>=0.5?"#4ade80"
+    :inBand?"#2e9e63":"#39437a";
+  px(0,y0,480,3,frameC);
+  if(R.boostT>0||inSharp||comboHeat>0.3){
+    ctx.fillStyle=R.boostT>0?"rgba(255,210,63,.35)"
+      :inSharp?"rgba(255,150,60,.25)":"rgba(255,230,140,.22)";
+    ctx.fillRect(0,y0+3,480,4);
+  }
+  if(R.boostT>0){ /* animated gold dashes racing along both edges */
+    var dashOff=(R.t*260)%36;
+    for(var dxp=-36;dxp<480;dxp+=36){
+      px(dxp+dashOff,y0,20,3,"#fff3c4");
+      px(dxp+dashOff,540-3,20,3,"rgba(255,210,63,.85)");
+    }
+  }
   /* rails + center line */
   px(nowX,plotTop,x1-nowX,1,"rgba(169,178,216,.28)");
   px(nowX,plotBot,x1-nowX,1,"rgba(169,178,216,.28)");
@@ -4187,9 +4483,10 @@ function drawPreview(R){
     px(txp,plotTop,1,plotBot-plotTop,"rgba(169,178,216,.13)");
     px(txp,plotBot+2,2,3,"rgba(169,178,216,.4)");
   }
-  var errNow=Math.abs(R.needle-bandCenter(R.x));
-  var inBand=errNow<=R.widthHalf;
-  /* the band ahead, column by column */
+  /* the band ahead, column by column. On the line, the stretch
+     near the now line glows wider and brighter (the held-note
+     sustain glow), strongest dead-centre and with combo. */
+  var glowA=inBand?(0.10+0.30*closeness+0.18*comboHeat):0;
   for(var pxx=nowX;pxx<=x1;pxx+=2){
     var ahead=(pxx-nowX)/scale, d=R.x+ahead;
     var c=bandCenter(d);
@@ -4199,12 +4496,27 @@ function drawPreview(R){
       ctx.fillStyle="rgba(255,120,40,.16)";
       ctx.fillRect(pxx,plotTop,2,plotBot-plotTop);
     }
+    if(glowA>0&&ahead<85){
+      var ga=glowA*(1-ahead/85);
+      var gTop=Y(c+R.widthHalf*1.45), gBot=Y(c-R.widthHalf*1.45);
+      ctx.fillStyle="rgba(120,255,180,"+ga.toFixed(3)+")";
+      ctx.fillRect(pxx,Math.round(gTop),2,Math.max(3,Math.round(gBot-gTop)));
+    }
     if(d>TOUGE_LEN) ctx.fillStyle="rgba(53,208,230,.16)";       /* past the goal */
-    else if(ahead<5) ctx.fillStyle=inBand?"rgba(74,222,128,.85)":"rgba(53,208,230,.8)";
+    else if(ahead<5) ctx.fillStyle=inBand?"rgba(74,222,128,.95)":"rgba(53,208,230,.8)";
+    else if(ahead<40&&inBand)
+      ctx.fillStyle="rgba(74,222,128,"+(0.55+0.35*(1-ahead/40)).toFixed(2)+")";
     else ctx.fillStyle=zoneHere?"rgba(255,159,67,.5)":"rgba(53,208,230,.42)";
     ctx.fillRect(pxx,Math.round(top),2,Math.max(3,Math.round(bot-top)));
-    ctx.fillStyle=d>TOUGE_LEN?"rgba(255,255,255,.25)":"rgba(255,255,255,.7)";
-    ctx.fillRect(pxx,Math.round(Y(c))-1,2,2);                    /* band center */
+    /* crisp band edges so the target never blurs into the glow */
+    ctx.fillStyle=d>TOUGE_LEN?"rgba(255,255,255,.25)"
+      :ahead<40&&inBand?"rgba(190,255,215,.95)":"rgba(160,230,255,.55)";
+    ctx.fillRect(pxx,Math.round(top),2,2);
+    ctx.fillRect(pxx,Math.round(bot)-2,2,2);
+    /* band centre: bright gold near the now line when centred */
+    ctx.fillStyle=d>TOUGE_LEN?"rgba(255,255,255,.25)"
+      :ahead<30&&closeness>0.55?"rgba(255,240,180,.98)":"rgba(255,255,255,.7)";
+    ctx.fillRect(pxx,Math.round(Y(c))-1,2,2);
   }
   /* Sweet spots: gold diamonds inside the band, flowing right to
      left toward the now line. The ring around each spot is its
@@ -4220,20 +4532,40 @@ function drawPreview(R){
     var tolPx=Math.max(7,R.spotHalf/yScale*amp);
     if(spt.state===0){
       var near=sAhead<45;
+      var prox=clamp(1-sAhead/70,0,1);        /* approach intensity */
       var aligned=Math.abs(R.needle-spt.h)<=R.spotHalf;
       /* vertical guide, brighter as the spot approaches */
-      ctx.fillStyle=near?"rgba(255,205,50,.38)":"rgba(255,205,50,.16)";
+      ctx.fillStyle=near?"rgba(255,205,50,"+(0.30+0.35*prox).toFixed(2)+")"
+                        :"rgba(255,205,50,.16)";
       ctx.fillRect(Math.round(sxp)-1,plotTop,2,plotBot-plotTop);
-      /* tolerance ring: filled so the dot-inside-ring overlap is
-         obvious; turns green while the dot is aligned with it */
-      ctx.fillStyle=near&&aligned?"rgba(74,222,128,.38)":"rgba(255,210,63,.20)";
-      ctx.beginPath(); ctx.arc(sxp,syp,tolPx,0,7); ctx.fill();
+      /* tolerance ring: pulses harder the closer it gets; turns
+         green while the dot is aligned with it */
+      var ringR=tolPx*(1+prox*0.16*Math.sin(R.t*(7+prox*7)));
+      if(near){ /* approach halo */
+        ctx.fillStyle="rgba(255,215,90,"+(0.10+0.16*prox*breath).toFixed(3)+")";
+        ctx.beginPath(); ctx.arc(sxp,syp,ringR+10+prox*8,0,7); ctx.fill();
+      }
+      ctx.fillStyle=near&&aligned?"rgba(74,222,128,.42)":"rgba(255,210,63,.20)";
+      ctx.beginPath(); ctx.arc(sxp,syp,ringR,0,7); ctx.fill();
       ctx.strokeStyle=near&&aligned?"#4ade80":"#ffd23f";
-      ctx.lineWidth=near?3:2;
-      ctx.beginPath(); ctx.arc(sxp,syp,tolPx,0,7); ctx.stroke();
-      /* gold diamond core */
-      var pulse=1+0.12*Math.sin(R.t*7+sdi);
-      ctx.fillStyle="#ffd23f";
+      ctx.lineWidth=near?3+prox*1.5:2;
+      ctx.beginPath(); ctx.arc(sxp,syp,ringR,0,7); ctx.stroke();
+      if(near){ /* converging brackets lock onto the ring */
+        var bGap2=(1-prox)*30+ringR+5;
+        ctx.strokeStyle="rgba(255,240,190,"+(0.35+0.6*prox).toFixed(3)+")";
+        ctx.lineWidth=3;
+        ctx.beginPath();
+        ctx.moveTo(sxp-bGap2,syp-ringR-6); ctx.lineTo(sxp-bGap2+8,syp-ringR-6);
+        ctx.moveTo(sxp-bGap2,syp-ringR-6); ctx.lineTo(sxp-bGap2,syp+ringR+6);
+        ctx.moveTo(sxp-bGap2,syp+ringR+6); ctx.lineTo(sxp-bGap2+8,syp+ringR+6);
+        ctx.moveTo(sxp+bGap2,syp-ringR-6); ctx.lineTo(sxp+bGap2-8,syp-ringR-6);
+        ctx.moveTo(sxp+bGap2,syp-ringR-6); ctx.lineTo(sxp+bGap2,syp+ringR+6);
+        ctx.moveTo(sxp+bGap2,syp+ringR+6); ctx.lineTo(sxp+bGap2-8,syp+ringR+6);
+        ctx.stroke();
+      }
+      /* gold diamond core, swelling as it arrives */
+      var pulse=(1+0.12*Math.sin(R.t*7+sdi))*(1+prox*0.45);
+      ctx.fillStyle=aligned&&near?"#ffe678":"#ffd23f";
       ctx.beginPath();
       ctx.moveTo(sxp,syp-7*pulse); ctx.lineTo(sxp+6*pulse,syp);
       ctx.lineTo(sxp,syp+7*pulse); ctx.lineTo(sxp-6*pulse,syp);
@@ -4278,8 +4610,9 @@ function drawPreview(R){
     var zAhead=SHARP_ZONES[zl][0]-R.x;
     if(zAhead>-110&&zAhead<=aheadMax-30){
       var zx=nowX+Math.max(0,zAhead)*scale;
-      ctx.font="12px DotGothic16, sans-serif"; ctx.fillStyle="#ff9f43";
-      ctx.fillText("急カーブ",Math.min(zx+3,408),plotTop+13);
+      ctx.font="12px DotGothic16, sans-serif";
+      ctx.fillStyle=inSharp?"rgba(255,190,110,"+(0.7+0.3*breath).toFixed(2)+")":"#ff9f43";
+      ctx.fillText("急カーブ",clamp(zx+3,218,408),plotTop+13);
     }
   }
   /* goal line scrolling toward the now line */
@@ -4309,67 +4642,153 @@ function drawPreview(R){
     ctx.lineTo(cxx-cdir*csz*0.55,cyy+csz*0.62);
     ctx.stroke();
   }
-  /* now line */
-  px(nowX-1,plotTop-3,2,plotBot-plotTop+6,"rgba(255,255,255,.55)");
+  /* now line: lights up green/gold while the line is held */
+  px(nowX-1,plotTop-3,2,plotBot-plotTop+6,
+     inBand?"rgba(160,255,200,"+(0.55+0.4*closeness).toFixed(2)+")"
+           :"rgba(255,255,255,.55)");
   /* needle marker: just a glowing dot on the now line. Its center
      is exactly the needle height, so "dot center inside the spot's
      ring" is precisely the pass judgement — nothing to misread.
      Gold while aligned with the approaching spot, green in the
-     band, white outside it. */
+     band, white outside it. Holding reshapes it into a diamond
+     with rising chevrons; released it is a soft round dot with a
+     falling chevron, so the input state reads at a glance. */
   var mx=nowX, my=Y(R.needle);
-  for(var hx=44;hx<mx-13;hx+=6) px(hx,Math.round(my)-1,3,2,"rgba(255,210,63,.8)");
+  if(!R.dotTrail) R.dotTrail=[];
+  R.dotTrail.push({n:R.needle,inB:inBand,hold:input.hold});
+  if(R.dotTrail.length>18) R.dotTrail.shift();
+  /* light trail: where the dot just was, fading left into the gutter */
+  for(var dti=0;dti<R.dotTrail.length-1;dti++){
+    var dtp=R.dotTrail[dti], dta=(dti+1)/R.dotTrail.length;
+    var dtx=mx-5-(R.dotTrail.length-1-dti)*3.1;
+    if(dtx<4) continue;
+    ctx.fillStyle=dtp.inB?"rgba(120,255,180,"+(0.55*dta*dta).toFixed(3)+")"
+                         :"rgba(200,210,240,"+(0.35*dta*dta).toFixed(3)+")";
+    ctx.beginPath(); ctx.arc(dtx,Y(dtp.n),1.5+3.5*dta,0,7); ctx.fill();
+  }
   var nextSpot=null;
   for(var nsi=0;nsi<R.spots.length;nsi++)
     if(R.spots[nsi].state===0&&R.spots[nsi].d>R.x){ nextSpot=R.spots[nsi]; break; }
   var onSpot=nextSpot&&nextSpot.d-R.x<45&&Math.abs(R.needle-nextSpot.h)<=R.spotHalf;
   var dotCol=onSpot?"255,210,63":(inBand?"74,222,128":"242,244,250");
-  var glowR=onSpot?17:14;
-  ctx.fillStyle="rgba("+dotCol+",.20)";
-  ctx.beginPath(); ctx.arc(mx,my,glowR,0,7); ctx.fill();
+  if(cool>0.3&&!inBand) dotCol="170,178,200";
+  var glowR=(onSpot?19:14)+closeness*7+comboHeat*6;
+  var dg=ctx.createRadialGradient(mx,my,1,mx,my,glowR+8);
+  dg.addColorStop(0,"rgba("+dotCol+","+(inBand?0.55:0.28).toFixed(2)+")");
+  dg.addColorStop(1,"rgba("+dotCol+",0)");
+  ctx.fillStyle=dg; ctx.fillRect(mx-glowR-8,my-glowR-8,(glowR+8)*2,(glowR+8)*2);
   ctx.fillStyle="rgba("+dotCol+",.38)";
-  ctx.beginPath(); ctx.arc(mx,my,10,0,7); ctx.fill();
-  ctx.fillStyle="rgb("+dotCol+")";
-  ctx.beginPath(); ctx.arc(mx,my,6,0,7); ctx.fill();
-  ctx.strokeStyle="rgba(11,16,38,.85)"; ctx.lineWidth=1.5;
-  ctx.beginPath(); ctx.arc(mx,my,6,0,7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(mx,my,10+closeness*2.5,0,7); ctx.fill();
+  /* periodic ring while dead-centre: the sustain "perfect" pulse */
+  if(R.phase==="run"&&closeness>0.72){
+    R.ringAcc+=0.016;
+    if(R.ringAcc>0.38){ R.ringAcc=0; gaugeFx(R,mx,my,"center"); }
+    if(Math.random()<0.5&&R.gfxParts)
+      R.gfxParts.push({x:mx+(Math.random()-0.5)*18,y:my+(Math.random()-0.5)*18,
+        vx:-24-Math.random()*40,vy:(Math.random()-0.5)*36,life:0.4,max:0.4,
+        size:3,color:"255,240,180",grav:0});
+  } else R.ringAcc=0.3;
+  if(input.hold){
+    /* holding: diamond, bright core, chevrons rising off it */
+    var dr=8+closeness*2;
+    ctx.fillStyle="rgb("+dotCol+")";
+    ctx.beginPath();
+    ctx.moveTo(mx,my-dr); ctx.lineTo(mx+dr*0.78,my);
+    ctx.lineTo(mx,my+dr); ctx.lineTo(mx-dr*0.78,my);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(11,16,38,.85)"; ctx.lineWidth=1.5; ctx.stroke();
+    for(var hci=0;hci<2;hci++){
+      var hph=((R.t*2.2+hci*0.5)%1);
+      ctx.strokeStyle="rgba(255,230,140,"+(0.85*(1-hph)).toFixed(3)+")";
+      ctx.lineWidth=2.5;
+      var hcy=my-14-hph*16;
+      ctx.beginPath();
+      ctx.moveTo(mx-6,hcy+4); ctx.lineTo(mx,hcy-3); ctx.lineTo(mx+6,hcy+4);
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle="rgb("+dotCol+")";
+    ctx.beginPath(); ctx.arc(mx,my,6.5+closeness*1.5,0,7); ctx.fill();
+    ctx.strokeStyle="rgba(11,16,38,.85)"; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(mx,my,6.5+closeness*1.5,0,7); ctx.stroke();
+    for(var rci=0;rci<2;rci++){
+      var rph=((R.t*2.2+rci*0.5)%1);
+      ctx.strokeStyle="rgba(170,200,255,"+(0.7*(1-rph)).toFixed(3)+")";
+      ctx.lineWidth=2.5;
+      var rcy=my+14+rph*16;
+      ctx.beginPath();
+      ctx.moveTo(mx-6,rcy-4); ctx.lineTo(mx,rcy+3); ctx.lineTo(mx+6,rcy-4);
+      ctx.stroke();
+    }
+  }
   ctx.fillStyle="#ffffff";
   ctx.beginPath(); ctx.arc(mx,my,2.6,0,7); ctx.fill();   /* exact center */
-  /* rising / falling arrow beside the marker */
-  if(Math.abs(R.nVel)>0.18){
-    var up=R.nVel>0, ay=my+(up?-20:20);
-    ctx.fillStyle="#ffd23f";
-    ctx.beginPath();
-    if(up){ ctx.moveTo(mx,ay-5); ctx.lineTo(mx-5,ay+4); ctx.lineTo(mx+5,ay+4); }
-    else  { ctx.moveTo(mx,ay+5); ctx.lineTo(mx-5,ay-4); ctx.lineTo(mx+5,ay-4); }
-    ctx.closePath(); ctx.fill();
+  /* judgement rings + particles over the panel */
+  drawGaugeFx(R);
+  /* line-keep combo, right where the eyes are: grows and turns
+     gold the longer the line is held */
+  if(R.phase==="run"&&(R.combo>0.4||cool>0.05)){
+    var cTxt=cool>0.3&&R.combo<=0.4?"ライン切れた…"
+      :"ライン維持 "+R.combo.toFixed(1)+"秒"+(R.combo>5?" ★":"");
+    var cScale2=1+Math.min(0.45,R.combo*0.06)+(R.combo>3?Math.sin(R.t*10)*0.03:0);
+    ctx.save();
+    ctx.translate(nowX+10,y0+15); ctx.scale(cScale2,cScale2);
+    ctx.font="15px DotGothic16, sans-serif";
+    ctx.fillStyle="rgba(0,0,0,.6)"; ctx.fillText(cTxt,1.5,1.5);
+    ctx.fillStyle=cool>0.3&&R.combo<=0.4?"#a9b2d8"
+      :R.combo>5?"#ffe678":R.combo>3?"#ffd23f":"#4ade80";
+    ctx.fillText(cTxt,0,0);
+    ctx.restore();
+    /* combo heat bar under the text */
+    px(nowX+10,y0+19,120,4,"rgba(255,255,255,.18)");
+    px(nowX+10,y0+19,120*comboHeat,4,
+       comboHeat>=0.99?"#ffe678":comboHeat>=0.5?"#ffd23f":"#4ade80");
   }
-  /* gutter labels */
-  ctx.font="13px DotGothic16, sans-serif"; ctx.fillStyle="#a9b2d8";
+  /* gutter labels: hold state highlighted */
+  ctx.font="13px DotGothic16, sans-serif";
+  ctx.fillStyle=input.hold?"#ffe678":"#a9b2d8";
   ctx.fillText("▲押す",5,plotTop+10);
+  ctx.fillStyle="#a9b2d8";
   ctx.fillText("さきよみ",5,mid+4);
+  ctx.fillStyle=!input.hold?"#a9e6ff":"#a9b2d8";
   ctx.fillText("▼離す",5,plotBot);
   ctx.fillStyle="rgba(169,178,216,.75)";
   ctx.fillText("この先→",424,y0+ph-4);
 }
 function drawNeedleGauge(R){
   var x=446,y0=38,y1=212,h=y1-y0;
+  var c=bandCenter(R.x);
+  var err=Math.abs(R.needle-c);
+  var inBand=err<=R.widthHalf;
+  var closeness=inBand?1-err/R.widthHalf:0;
+  var comboHeat=Math.min(1,R.combo/6);
   px(x-14,y0-20,42,h+44,"rgba(10,14,32,.72)");
-  ctx.font="10px DotGothic16, sans-serif"; ctx.fillStyle="#a9b2d8"; ctx.textAlign="center";
+  if(inBand&&R.phase==="run")
+    px(x-14,y0-20,42,h+44,"rgba(74,222,128,"+(0.08+0.16*closeness+0.08*comboHeat).toFixed(3)+")");
+  ctx.strokeStyle=R.boostT>0?"rgba(255,210,63,.9)"
+    :(R.phase==="run"&&R.zoneIdx>=0)?"rgba(255,150,60,.85)"
+    :inBand?"rgba(120,255,180,.8)":"rgba(80,95,150,.6)";
+  ctx.lineWidth=2; ctx.strokeRect(x-14,y0-20,42,h+44);
+  ctx.font="10px DotGothic16, sans-serif"; ctx.textAlign="center";
+  ctx.fillStyle="#a9b2d8";
   ctx.fillText("針",x+7,y0-8);
-  ctx.fillText("押す▲",x+7,y1+16);
+  ctx.fillStyle=input.hold?"#ffe678":"#a9b2d8";
+  ctx.fillText(input.hold?"押す▲":"離す▼",x+7,y1+16);
   ctx.textAlign="left";
   function Y(v){ return y0+(1-(v+1)/2)*h; }
   px(x,Y(1),14,h,"#39415a");
   /* band rect clamped to the gauge: at tire Lv2 the wide band's
      edge passes the needle rail near a wave peak */
-  function bandRect(cen,color){
-    var top=Math.max(Y(cen+R.widthHalf),y0), bot=Math.min(Y(cen-R.widthHalf),y1);
-    if(bot>top) px(x,top,14,bot-top,color);
+  function bandRect(cen,color,pad){
+    var top=Math.max(Y(cen+R.widthHalf)-(pad||0),y0),
+        bot=Math.min(Y(cen-R.widthHalf)+(pad||0),y1);
+    if(bot>top) px(x-(pad||0),top,14+(pad||0)*2,bot-top,color);
   }
   bandRect(bandCenter(R.x+55),"rgba(255,255,255,.22)");   /* upcoming band (faint) */
-  var c=bandCenter(R.x);
-  var err=Math.abs(R.needle-c);
-  bandRect(c,err<=R.widthHalf?"#4ade80":"#35d0e6");        /* current band */
+  if(inBand) /* glow halo around the held band */
+    bandRect(c,"rgba(120,255,180,"+(0.18+0.3*closeness).toFixed(3)+")",4);
+  bandRect(c,inBand?"#4ade80":"#35d0e6");                  /* current band */
+  px(x,Y(c)-1,14,2,inBand?"rgba(255,240,180,.95)":"rgba(255,255,255,.7)");
   /* next sweet spot within 60m: gold diamond at its height beside
      the gauge, with its tolerance span, so the aim is visible on
      the gauge too as it arrives */
@@ -4377,20 +4796,29 @@ function drawNeedleGauge(R){
     var gsp=R.spots[gsi];
     if(gsp.state!==0||gsp.d<=R.x) continue;
     if(gsp.d-R.x<60){
+      var prox2=clamp(1-(gsp.d-R.x)/60,0,1);
       var gy2=Y(gsp.h);
       var gTop=Math.max(Y(gsp.h+R.spotHalf),y0), gBot=Math.min(Y(gsp.h-R.spotHalf),y1);
       px(x-3,gTop,3,Math.max(3,gBot-gTop),"rgba(255,190,40,.75)");
+      var gs4=7+prox2*3.5*(1+0.15*Math.sin(R.t*9));
       ctx.fillStyle=Math.abs(R.needle-gsp.h)<=R.spotHalf?"#ffe678":"#ffbe28";
       ctx.beginPath();
-      ctx.moveTo(x-9,gy2-7); ctx.lineTo(x-2,gy2); ctx.lineTo(x-9,gy2+7); ctx.lineTo(x-16,gy2);
+      ctx.moveTo(x-9,gy2-gs4); ctx.lineTo(x-2,gy2); ctx.lineTo(x-9,gy2+gs4); ctx.lineTo(x-16,gy2);
       ctx.closePath(); ctx.fill();
     }
     break;
   }
-  /* needle */
+  /* needle: glows green/gold on the line, plain yellow off it */
   var ny=Y(R.needle);
-  px(x-6,ny-2,26,4,"#ffd23f");
-  ctx.fillStyle="#ffd23f";
+  if(inBand){
+    var ng2=ctx.createRadialGradient(x+7,ny,1,x+7,ny,24);
+    ng2.addColorStop(0,"rgba(140,255,190,"+(0.5+0.4*closeness).toFixed(2)+")");
+    ng2.addColorStop(1,"rgba(140,255,190,0)");
+    ctx.fillStyle=ng2; ctx.fillRect(x-17,ny-24,48,48);
+  }
+  var needleC=inBand?(closeness>0.7?"#ffe678":"#4ade80"):"#ffd23f";
+  px(x-6,ny-2,26,4,needleC);
+  ctx.fillStyle=needleC;
   ctx.beginPath(); ctx.moveTo(x-12,ny-6); ctx.lineTo(x-4,ny); ctx.lineTo(x-12,ny+6);
   ctx.closePath(); ctx.fill();
 }
