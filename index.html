@@ -1817,6 +1817,42 @@ for(var va=0;va<=3;va++){
 }
 RIVALS.forEach(function(r){ loadSprite(r.img); });
 for(var nv=1;nv<=3;nv++) loadSprite("assets/parts/nitro-"+nv+".png");
+/* Nitro piston parts (approved sprites, drawn as-is): the unit
+   is head + rod rising above it (84x150, head occupies the
+   bottom 74..150px), the frame is a hollow cylinder (144x191,
+   bore x36..108 y31..162). The unit slides inside the bore,
+   clipped to it, head centre on the judgement needle. State
+   colours are a tint laid over the sprite (see tints), so
+   recolouring never needs new art. If either image is missing
+   (e.g. not yet placed on the GitHub copy) drawPistons falls
+   back to the old shape drawing. */
+var PISTON_ART={
+  unit:"assets/piston-unit.png", frame:"assets/cylinder-frame.png",
+  frameW:76, frameY:92,                 /* frameH = 76*191/144 */
+  boreX:36/144, boreY:31/191, boreW:72/144, boreH:131/191,
+  headTop:74/150, headH:76/150,         /* of the unit height */
+  tints:{ perfect:"255,214,80", good:"110,200,240",
+          nice:"255,170,90", miss:"120,128,155",
+          inPerf:"255,214,80", inGood:"255,210,63",
+          waiting:"16,22,46" }
+};
+loadSprite(PISTON_ART.unit); loadSprite(PISTON_ART.frame);
+/* solid-colour silhouette of the piston unit, cached per tint;
+   drawn over the sprite at low alpha to colour it by state */
+var PISTON_TINTS={};
+function pistonTint(color){
+  if(PISTON_TINTS[color]) return PISTON_TINTS[color];
+  var im=loadSprite(PISTON_ART.unit);
+  if(!im.complete||!im.naturalWidth) return null;
+  var c=document.createElement("canvas");
+  c.width=im.naturalWidth; c.height=im.naturalHeight;
+  var g=c.getContext("2d");
+  g.drawImage(im,0,0);
+  g.globalCompositeOperation="source-atop";
+  g.fillStyle="rgb("+color+")"; g.fillRect(0,0,c.width,c.height);
+  PISTON_TINTS[color]=c;
+  return c;
+}
 function updateHeroCar(){
   renderCarName();
   var im=$("heroCarImg");
@@ -3833,6 +3869,136 @@ function drawSlowClock(R,alpha,scale){
   ctx.textAlign="left";
   ctx.restore();
 }
+/* one piston from the approved sprite parts: bore backdrop and
+   judgement bands, the unit clipped to the bore sliding with
+   its head centre on the needle, the hollow frame over it, then
+   the just-zone markers redrawn over the top so the judgement
+   position is never hidden behind the head. Grade / in-zone
+   colours are tints over the sprite (PISTON_ART.tints). */
+function drawPistonSprite(R,sl,nt,cx,grade,isActive,isNext,
+    headTop,headBot,travel,frameW,frameH,frameY,
+    boreW,boreH,boreTop,boreBot,unitW,unitH){
+  var boreX=cx-boreW/2;
+  px(boreX,boreTop,boreW,boreH,"#0d1226");               /* bore */
+  var zc=0, perfH=0, prox=0;
+  if(isActive){
+    zc=headTop+sl.center*travel;
+    var niceH=nt.niceHalf*travel, goodH=nt.goodHalf*travel;
+    perfH=nt.perfHalf*travel;
+    prox=clamp(1-Math.abs(sl.needle-sl.center)/nt.niceHalf,0,1);
+    px(boreX,zc-niceH,boreW,niceH*2,"rgba(255,159,67,.20)");  /* NICE */
+    px(boreX,zc-goodH,boreW,goodH*2,"rgba(80,190,240,.34)");  /* GOOD */
+    var pulse=0.55+0.45*Math.sin(R.t*(6+14*prox));
+    px(boreX,zc-perfH,boreW,perfH*2,
+       "rgba(255,214,80,"+(0.55+0.45*prox*pulse).toFixed(2)+")");
+  }
+  /* head-centre position, same mapping as the shape drawing */
+  var hy;
+  if(grade) hy=headBot;                                /* slammed home */
+  else if(isActive) hy=headTop+clamp(sl.needle,0,1.06)*travel;
+  else if(sl.phase==="intro") hy=headTop-14+Math.min(1,sl.t/0.5)*14;
+  else hy=headTop;
+  var inPerf=isActive&&Math.abs(sl.needle-sl.center)<=nt.perfHalf;
+  var inGood=isActive&&!inPerf&&Math.abs(sl.needle-sl.center)<=nt.goodHalf;
+  /* squash on the slam, anchored at the bore bottom */
+  var squash=(grade&&sl.results.length&&cx===pistonCx(sl.plan.length,sl.results.length-1)
+      &&sl.clickT>0)?1-0.18*(sl.clickT/0.45):1;
+  var drawH=unitH*squash;
+  /* unit top so the head centre sits on hy (head centre is at
+     headTop+headH/2 of the unit height) */
+  var headCenFrac=PISTON_ART.headTop+PISTON_ART.headH/2;
+  var unitY=(grade?boreBot-drawH:hy-headCenFrac*drawH);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(boreX,boreTop,boreW,boreH); ctx.clip();
+  ctx.imageSmoothingEnabled=false;
+  /* motion ghosts above the falling head: it moves in real
+     time while the world is frozen */
+  if(isActive&&sl.needle>0.03){
+    for(var tr=3;tr>=1;tr--){
+      ctx.globalAlpha=0.07+0.05*(3-tr);
+      ctx.drawImage(loadSprite(PISTON_ART.unit),
+        Math.round(cx-unitW/2),Math.round(unitY-tr*11),
+        Math.round(unitW),Math.round(drawH));
+    }
+    ctx.globalAlpha=1;
+  }
+  ctx.drawImage(loadSprite(PISTON_ART.unit),
+    Math.round(cx-unitW/2),Math.round(unitY),
+    Math.round(unitW),Math.round(drawH));
+  /* state tint over the sprite */
+  var tint=null, tintA=0;
+  if(grade){ tint=PISTON_ART.tints[grade]; tintA=grade==="miss"?0.45:0.5; }
+  else if(inPerf){ tint=PISTON_ART.tints.inPerf; tintA=0.38; }
+  else if(inGood){ tint=PISTON_ART.tints.inGood; tintA=0.22; }
+  else if(!isActive&&!isNext){ tint=PISTON_ART.tints.waiting; tintA=0.38; }
+  if(tint){
+    var tc=pistonTint(tint);
+    if(tc){
+      ctx.globalAlpha=tintA;
+      ctx.drawImage(tc,Math.round(cx-unitW/2),Math.round(unitY),
+        Math.round(unitW),Math.round(drawH));
+      ctx.globalAlpha=1;
+    }
+  }
+  ctx.restore();
+  /* hollow frame over the bore */
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(loadSprite(PISTON_ART.frame),
+    Math.round(cx-frameW/2),Math.round(frameY),
+    Math.round(frameW),Math.round(frameH));
+  if(isActive||isNext){
+    ctx.strokeStyle=isActive?"rgba(127,231,255,.9)":"rgba(90,106,168,.8)";
+    ctx.lineWidth=isActive?2:1;
+    ctx.strokeRect(cx-frameW/2,frameY,frameW,frameH);
+  }
+  if(isActive){
+    /* just zone over the head as well: translucent gold band,
+       white centre line reaching onto the frame, gold brackets
+       on the frame either side of the bore */
+    var pulse2=0.55+0.45*Math.sin(R.t*(6+14*prox));
+    px(boreX,zc-perfH,boreW,perfH*2,
+       "rgba(255,214,80,"+(0.30+0.35*prox*pulse2).toFixed(2)+")");
+    px(cx-boreW/2-7,zc-1,boreW+14,2,"#ffffff");
+    ctx.strokeStyle="rgba(255,240,190,"+(0.6+0.4*prox).toFixed(2)+")";
+    ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(cx-boreW/2-5,zc-perfH-3); ctx.lineTo(cx-boreW/2-5,zc+perfH+3);
+    ctx.moveTo(cx+boreW/2+5,zc-perfH-3); ctx.lineTo(cx+boreW/2+5,zc+perfH+3);
+    ctx.stroke();
+    if(inPerf){
+      px(cx-25,frameY-18,50,16,"rgba(5,8,20,.92)");
+      ctx.font="14px DotGothic16, sans-serif"; ctx.textAlign="center";
+      ctx.fillStyle="#ffe678"; ctx.fillText("今だ！",cx,frameY-5);
+      ctx.textAlign="left";
+    }
+  }
+  if(grade){
+    var sym=grade==="perfect"?"◎":grade==="good"?"○"
+           :grade==="nice"?"△":"×";
+    var scol=grade==="perfect"?"#ffe678":grade==="good"?"#a9e6ff"
+            :grade==="nice"?"#ffb066":"#ff9f43";
+    ctx.font="15px DotGothic16, sans-serif"; ctx.textAlign="center";
+    ctx.fillStyle="rgba(5,8,20,.85)"; ctx.fillText(sym,cx+1,hy+6);
+    ctx.fillStyle=scol; ctx.fillText(sym,cx,hy+5);
+    ctx.textAlign="left";
+    if(cx===pistonCx(sl.plan.length,sl.results.length-1)&&sl.clickT>0){
+      var cu=1-sl.clickT/0.45;
+      var word=grade==="perfect"?"PERFECT！":grade==="good"?"GOOD"
+              :grade==="nice"?"NICE":"ミス…";
+      var wscale=(grade==="perfect"?1.25+Math.min(0.5,sl.comboP*0.16):1)
+                *(cu<0.25?0.6+cu/0.25*0.55:1.15-(cu-0.25)*0.2);
+      popMsg(word,cx,84,17,scol,wscale,Math.min(1,sl.clickT*3));
+      ctx.font="13px DotGothic16, sans-serif"; ctx.textAlign="center";
+      ctx.fillStyle="rgba(5,8,20,.85)";
+      ctx.fillText(grade==="perfect"?"カチッ！！":grade==="miss"?"ガタッ…":"カチッ",
+        cx+1,boreTop+14);
+      ctx.fillStyle=scol;
+      ctx.fillText(grade==="perfect"?"カチッ！！":grade==="miss"?"ガタッ…":"カチッ",
+        cx,boreTop+13);
+      ctx.textAlign="left";
+    }
+  }
+}
 /* nitro piston mechanism, drawn in colour over the B/W slow
    motion: pistons descend one by one at their own speeds; tap
    when the active piston head is inside the narrow gold just
@@ -3868,12 +4034,33 @@ function drawPistons(R){
      +"　ピストン"+n+"回、カチッと押し込め！",
     240,py0+22);
   ctx.textAlign="left";
-  var headTop=104, headBot=182, travel=headBot-headTop;
+  /* sprite parts when both images loaded; the head centre then
+     travels the bore (waiting: head at the bore top, slammed:
+     head at the bore bottom) and the judgement bands are mapped
+     onto that same travel, so the needle, the bands and the
+     head centre always line up. Missing images: the original
+     shape drawing below, unchanged. */
+  var unitIm=loadSprite(PISTON_ART.unit), frameIm=loadSprite(PISTON_ART.frame);
+  var spriteMode=!!(unitIm.complete&&unitIm.naturalWidth
+                 &&frameIm.complete&&frameIm.naturalWidth);
+  var frameW=PISTON_ART.frameW, frameH=frameW*191/144, frameY=PISTON_ART.frameY;
+  var boreW=frameW*PISTON_ART.boreW, boreH=frameH*PISTON_ART.boreH;
+  var boreTop=frameY+frameH*PISTON_ART.boreY, boreBot=boreTop+boreH;
+  var unitW=boreW, unitH=unitW*150/84, headPxH=unitH*PISTON_ART.headH;
+  var headTop=spriteMode?boreTop+headPxH/2:104;
+  var headBot=spriteMode?boreBot-headPxH/2:182;
+  var travel=headBot-headTop;
   for(var i=0;i<n;i++){
     var cx=pistonCx(n,i);
     var grade=sl.results[i];
     var isActive=sl.phase==="piston"&&i===sl.idx;
     var isNext=(sl.phase==="intro"&&i===0)||(sl.phase==="gap"&&i===sl.idx+1);
+    if(spriteMode){
+      drawPistonSprite(R,sl,nt,cx,grade,isActive,isNext,
+        headTop,headBot,travel,frameW,frameH,frameY,
+        boreW,boreH,boreTop,boreBot,unitW,unitH);
+      continue;
+    }
     /* cylinder block */
     px(cx-27,96,54,98,grade?"#232c4a":"#1a2140");
     ctx.strokeStyle=isActive?"#7fe7ff":isNext?"#5a6aa8":"#39437a";
