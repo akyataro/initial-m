@@ -580,14 +580,19 @@
    the internal course is 1120m (never shown; progress bar and
    GOAL only) and the clock that matters runs from launch, about
    40 seconds to the goal. Eight gears now, and the rev needle
-   rises slowly in every gear (about 3.8-4.6s per gear to the
-   perfect zone, needle speed set per gear rather than tied to
-   road speed), so the seven shifts are spread across the whole
-   race: good stock play shifts at roughly 4.0 / 8.9 / 13.4 /
-   18.6 / 27.6 / 32.6 / 36.8s (the 5th-gear interval includes
-   the mid-nitro piston slow motion), leaving only ~3.5s in top
-   gear before the goal -- no long stretch of just watching.
-   Top speed reaches ~204km/h stock (cap ~215).
+   rises slowly in every gear (stock: 3.2-3.9s up to the perfect
+   zone plus ~0.95s falling back to the bottom zone, one full
+   shift cycle every ~4.2-4.9s; needle speed set per gear
+   rather than tied to road speed), so the seven shifts are
+   spread across the whole race: perfect stock play engages at
+   roughly 4.2 / 8.8 / 13.5 / 18.4 / 27.8 / 32.5 / 37.0s (the
+   5th-gear interval includes the mid-nitro piston slow
+   motion), finishing in ~39.6-39.9s from launch with only ~3s
+   in top gear -- no long stretch of just watching. The gauge
+   FX (glow, rings, particles, trail) never touches needle
+   timing; there is no travelling orb on the gauge (it read as
+   a ping-pong ball rallying and made shifts look frantic).
+   Top speed reaches ~207km/h stock (cap ~215).
    Good stock play (ball kept near the circle center, reaction
    0.18s, GOOD-grade two-tap shifts (up zone + down zone),
    all-perfect pistons, mid nitro) finishes in ~40.2s from green
@@ -792,7 +797,7 @@ function computeTune(t){
   var niceAdj=0.0095*ecu+0.004*susp+0.004*clutch
              -0.006*turbo-0.005*gear-0.008*flywheel;
   var durScale=clamp(1-0.045*turbo-0.040*gear-0.055*flywheel
-                     +0.060*ecu+0.010*clutch+0.008*susp,0.55,1.15);
+                     +0.040*ecu+0.010*clutch+0.008*susp,0.62,1.15);
   /* GOOD-zone width vs stock (gear 0), same floors as zoneW() */
   var zoneRatio=(Math.max(0.0012,0.0085+perfAdj)
                 +Math.max(0.004,0.024+goodAdj))/0.0325;
@@ -843,7 +848,7 @@ function computeTune(t){
   var aeroPen=Math.max(0,aero-muffler);
   var tirePen=Math.max(0,tire-Math.max(aero,gear));
   var brakePen=Math.max(0,brake-muffler);
-  var power=1 + 0.028*ecu + 0.075*turbo + 0.018*muffler;
+  var power=1 + 0.036*ecu + 0.075*turbo + 0.018*muffler;
   var accelMult=(1+0.035*gear)*(1+0.032*flywheel)*(1-0.005*aeroPen)
                *(1+0.014*muffler)*(1-0.006*brakePen)*(1+0.022*light);
   var topMult=(1+0.009*gear)*(1+0.019*aero)*(1-0.008*tirePen)
@@ -860,7 +865,7 @@ function computeTune(t){
     aeroPen: aeroPen, tirePen: tirePen, brakePen: brakePen,
     /* shift gauge: ease = needle surge through the zones,
        durScale = time per gear, zoneAdj narrows/widens zones */
-    ease: 1.35+0.11*turbo+0.07*gear+0.14*flywheel
+    ease: 1.18+0.11*turbo+0.07*gear+0.14*flywheel
                -0.10*ecu-0.02*susp-0.015*clutch,
     durScale: durScale,
     perfAdj: perfAdj, goodAdj: goodAdj, niceAdj: niceAdj,
@@ -2382,7 +2387,7 @@ function newZeroRace(rival){
          first and easing as it approaches, so the tap window
          at the bottom is readable */
       var du=clamp(R.downT/R.downDur,0,1);
-      return R.upRpm-(R.upRpm-0.10)*Math.pow(du,0.7);
+      return R.upRpm-(R.upRpm-0.10)*Math.pow(du,0.85);
     }
     if(R.gear>=R.maxGear) /* top gear: needle keeps climbing slowly */
       return Math.min(1.08,0.34+0.10*R.gearT);
@@ -2508,18 +2513,18 @@ function newZeroRace(rival){
     recordGrade(grade);
     R.shiftPhase="down"; R.downT=0;
     R.upRpm=Math.max(rpm,0.42); R.upGrade=grade;
-    var fallRate=(gauge.ease/1.35)*(1-0.07*tune.susp)*(1-0.06*(tune.clutch||0));
-    R.downDur=clamp(0.55+(R.upRpm-LOW_C)*0.85,0.45,1.15)/fallRate;
+    var fallRate=(gauge.ease/1.18)*(1-0.07*tune.susp)*(1-0.06*(tune.clutch||0));
+    R.downDur=clamp(0.68+(R.upRpm-LOW_C)*1.0,0.55,1.45)/fallRate;
     if(grade==="miss") R.bogT=Math.max(R.bogT,ct.missBogDur*0.45);
     say(auto?"過ぎた！ 下端でタップ"
       :GRADE_LABEL[grade]+"！ 下端でもう一度タップ",GRADE_COLOR[grade]);
     beep(grade==="perfect"?1320:grade==="good"?990:grade==="nice"?760:300,
          0.1,"square",0.06);
     gradePop(grade,R.combo,rpm);
-    /* hit feedback right on the gauge, plus a light that sweeps
-       from the top zone down to the next target at the bottom */
+    /* hit feedback right on the gauge (rings + particles only;
+       no travelling orb -- it read as a ping-pong ball rallying
+       across the gauge and made the needle look frantic) */
     gaugeFx(R,gaugeX(rpm),255,grade);
-    R.sweep={t:0,from:gaugeX(PERF_C[R.gear]),to:gaugeX(LOW_C)};
     if(grade==="perfect"){
       R.flash=0.32+Math.min(0.3,R.combo*0.06); R.flashColor="190,255,210";
       R.zoomPulse=Math.max(R.zoomPulse,0.35+Math.min(0.45,R.combo*0.09));
@@ -2545,8 +2550,6 @@ function newZeroRace(rival){
     gaugeFx(R,gaugeX(rpm!=null?rpm:LOW_C),255,grade);
     if(score===6) /* double PERFECT: second, bigger burst */
       gaugeFx(R,gaugeX(rpm!=null?rpm:LOW_C),255,"perfect");
-    if(R.gear<R.maxGear)
-      R.sweep={t:0,from:gaugeX(LOW_C),to:gaugeX(PERF_C[R.gear])};
     if(score===0){
       /* out of the power band: peaky builds bog long and hard,
          clutch softens it (missBogDur/missBogFactor) */
@@ -2581,6 +2584,12 @@ function newZeroRace(rival){
   }
   R.onShiftTap=function(){
     if(R.phase!=="run"||R.slow||R.gear>=R.maxGear) return;
+    /* guard against a duplicated tap event (or a resting second
+       finger) completing both halves of a shift at once: the two
+       taps of a shift are always at least 0.22s apart, far below
+       the ~0.9s the needle needs to fall to the bottom zone */
+    if(R.raceT-(R.lastShiftTapT||-9)<0.22) return;
+    R.lastShiftTapT=R.raceT;
     var rpm=R.rpmFrac();
     if(R.shiftPhase==="up"){
       startDown(rpm,gradeOf(Math.abs(rpm-PERF_C[R.gear]),zoneW(R.gear,false)),false);
@@ -2871,7 +2880,7 @@ function newZeroRace(rival){
         }
       }
       R.prevGap=gapZ;
-      if(R.shiftPhase==="down") a*=0.55; /* clutch out between the two taps */
+      if(R.shiftPhase==="down") a*=0.72; /* clutch out between the two taps */
       if(R.bogT>0){ R.bogT-=pdt; a*=ct.missBogFactor; }
       if(R.boostT>0){ R.boostT-=pdt; a*=R.boostMult; }
       if(R.nitroT>0){ R.nitroT-=pdt; a+=nitro.add*R.nitroMult; }
@@ -3327,7 +3336,7 @@ function drawZero(R){
   if(R.phase==="run"&&!R.slow&&R.gear<=1){
     ctx.font="12px DotGothic16, sans-serif";
     ctx.fillStyle="rgba(238,241,255,.78)";
-    ctx.fillText("タップ2回＝シフト（上端→下端）　スワイプ＝ニトロ",12,224);
+    ctx.fillText("タップ2回＝シフト（上端→下端）　スワイプ＝ニトロ",12,214);
   }
   if(R.slow) drawPistons(R);
 }
@@ -3451,45 +3460,57 @@ function drawLongGauge(R){
   var cool=R.gaugeCool||0;
   var breath=0.5+0.5*Math.sin(R.t*(5+heat*7)); /* faster as it nears */
   /* panel strip: tinted by revs, warmed by combo, greyed on a break */
-  px(0,230,W,40,"rgba(8,12,28,.94)");
+  px(0,222,W,48,"rgba(8,12,28,.94)");
   var warm=comboHeat*0.20+heat*0.07;
   if(warm>0.01)
-    px(0,230,W,40,"rgba(255,196,64,"+(warm*(1-cool)).toFixed(3)+")");
+    px(0,222,W,48,"rgba(255,196,64,"+(warm*(1-cool)).toFixed(3)+")");
   if(cool>0.01)
-    px(0,230,W,40,"rgba(120,128,155,"+(0.30*cool).toFixed(3)+")");
+    px(0,222,W,48,"rgba(120,128,155,"+(0.30*cool).toFixed(3)+")");
   if(R.nitroT>0)
-    px(0,230,W,40,"rgba(53,180,230,"+(0.10+0.06*Math.sin(R.t*12)).toFixed(3)+")");
+    px(0,222,W,48,"rgba(53,180,230,"+(0.10+0.06*Math.sin(R.t*12)).toFixed(3)+")");
   /* top edge: blue -> cyan -> green -> gold as the combo grows */
   var edgeC=cool>0.3?"rgba(150,158,185,.9)"
     :comboHeat>=0.99?"#ffe678":comboHeat>=0.5?"#4ade80"
     :comboHeat>0?"#35d0e6":heat>0.75?"#7fe7ff":"#39437a";
-  px(0,230,W,2,edgeC);
+  px(0,222,W,2,edgeC);
   if(comboHeat>0||heat>0.6){ /* glowing edge line, breathing */
     ctx.fillStyle=cool>0.3?"rgba(150,158,185,.25)"
       :"rgba(255,220,120,"+(0.10+0.22*Math.max(comboHeat,heat)*breath).toFixed(3)+")";
-    ctx.fillRect(0,232,W,3);
+    ctx.fillRect(0,224,W,3);
   }
-  /* label row: gear + speed left, next-tap instruction centre,
-     combo / last grade right */
+  /* label row: big speed readout left (right where the eyes
+     already are, on the gauge), next-tap instruction centre,
+     combo / last grade right. The number is the true speed --
+     no fake jump on a shift. */
   var popS=R.shiftPop;
   var hot=R.nitroT>0||R.v*3.6>195;
-  ctx.font=Math.round(15+7*popS+(hot?3+Math.sin(R.t*14)*1.2:0))+"px DotGothic16, sans-serif";
-  ctx.fillStyle=R.nitroT>0?"#7fe7ff":hot?"#ffe678":popS>0.25?"#ffd23f":"#fff";
   var gearTxt=(R.phase==="run"||R.phase==="done")?(R.gear+1)+"速":"N";
-  ctx.fillText(gearTxt+"  "+Math.round(R.v*3.6+popS*12)+"km/h",x,244);
+  ctx.font="15px DotGothic16, sans-serif";
+  ctx.fillStyle="#a9b2d8";
+  ctx.fillText(gearTxt,x,243);
+  ctx.textAlign="right";
+  ctx.font=Math.round(30+4*popS)+"px DotGothic16, sans-serif";
+  ctx.fillStyle="rgba(0,0,0,.65)";
+  ctx.fillText(String(Math.round(R.v*3.6)),120,245);
+  ctx.fillStyle=R.nitroT>0?"#7fe7ff":hot?"#ffe678":popS>0.25?"#ffd23f":"#ffffff";
+  ctx.fillText(String(Math.round(R.v*3.6)),118,243);
+  ctx.textAlign="left";
+  ctx.font="13px DotGothic16, sans-serif";
+  ctx.fillStyle="#a9b2d8";
+  ctx.fillText("km/h",122,243);
   ctx.font="12px DotGothic16, sans-serif";
   ctx.textAlign="center";
   if(launching){
     ctx.fillStyle="#a9b2d8";
-    ctx.fillText("発進キープ度 ― 緑で離して発進",248,244);
+    ctx.fillText("発進キープ度 ― 緑で離して発進",300,243);
   } else if(R.gear<R.maxGear){
     ctx.fillStyle=heat>0.85?"#ffffff":(!down?"#aef3ff":"#ffe678");
     ctx.fillText(!down?"1回目：上端のゾーンでタップ ▲"
                        :"2回目：下端のゾーンでタップ ▼",
-                 R.combo>=2?212:248,244);
+                 R.combo>=2?264:300,243);
   } else {
     ctx.fillStyle="#a9b2d8";
-    ctx.fillText("回転数 ― トップギア",248,244);
+    ctx.fillText("回転数 ― トップギア",300,243);
   }
   ctx.textAlign="right";
   if(!launching&&R.combo>=2){
@@ -3622,20 +3643,6 @@ function drawLongGauge(R){
     drawZone(R.lowC,R.zoneW(R.gear,true),down);
     drawZone(PERF_C[R.gear],R.zoneW(R.gear,false),!down);
   }
-  /* target-switch sweep: a light orb travels along the bar from
-     the zone just judged to the next target */
-  if(R.sweep){
-    var su=clamp(R.sweep.t/0.45,0,1), se=1-Math.pow(1-su,2);
-    var sxp=R.sweep.from+(R.sweep.to-R.sweep.from)*se;
-    var sdir=R.sweep.to>R.sweep.from?1:-1;
-    for(var si2=0;si2<7;si2++){
-      var stx=sxp-sdir*si2*9;
-      ctx.fillStyle="rgba(255,230,140,"+(0.5*(1-si2/7)*(1-su*0.4)).toFixed(3)+")";
-      ctx.beginPath(); ctx.arc(stx,y+h/2,6-si2*0.7,0,7); ctx.fill();
-    }
-    ctx.fillStyle="#fff8dc";
-    ctx.beginPath(); ctx.arc(sxp,y+h/2,5,0,7); ctx.fill();
-  }
   /* the needle: glows inside a zone, flares gold in PERFECT */
   var inZone=curGrade&&curGrade!=="miss";
   if(inZone){
@@ -3659,7 +3666,7 @@ function drawLongGauge(R){
     var gs3=R.gradePopScale*(gu<0.2?0.55+gu/0.2*0.65:1.2-(gu-0.2)*0.25);
     var tw=R.gradePopText.length*11.5*gs3+20;
     var gx3=clamp(R.gradePopX,tw/2+4,480-tw/2-4);
-    var gy3=220-(gu<0.5?gu*8:4+(gu-0.5)*14); /* rises, then drifts up */
+    var gy3=212-(gu<0.5?gu*8:4+(gu-0.5)*14); /* rises, then drifts up; clear of the speed readout */
     ctx.save();
     ctx.globalAlpha=Math.min(1,R.gradePopT*2.4)*0.5;
     ctx.fillStyle="#0a0e22";
@@ -4333,17 +4340,33 @@ function drawTouge(R){
   px(60+360*clamp(R.x/TOUGE_LEN,0,1)-3,5,6,13,"#ffd23f");
   ctx.font="10px DotGothic16, sans-serif"; ctx.fillStyle="#fff";
   ctx.fillText("START",26,15); ctx.fillText("GOAL",424,15);
-  ctx.font=Math.round(21+(R.boostT>0?5+Math.sin(R.t*14)*1.6:0))+"px DotGothic16, sans-serif";
-  ctx.fillStyle=R.boostT>0?"#ffd23f":"#fff";
-  if(R.boostT>0){ ctx.fillStyle="rgba(0,0,0,.55)";
-    ctx.fillText(Math.round(R.v*3.6)+"km/h BOOST ↑",14,264);
-    ctx.fillStyle="#ffd23f"; }
-  ctx.fillText(Math.round(R.v*3.6)+"km/h"+(R.boostT>0?" BOOST ↑":""),12,262);
+  /* big speed readout on a plate directly above the preview
+     panel's now-line end, so it sits in the same glance as the
+     needle dot; true speed, gold under boost */
+  px(8,226,162,40,"rgba(8,12,28,.88)");
+  ctx.strokeStyle=R.boostT>0?"#ffd23f":"#39437a"; ctx.lineWidth=2;
+  ctx.strokeRect(8,226,162,40);
+  ctx.textAlign="right";
+  ctx.font=Math.round(32+(R.boostT>0?3+Math.sin(R.t*14)*1.2:0))+"px DotGothic16, sans-serif";
+  ctx.fillStyle="rgba(0,0,0,.65)";
+  ctx.fillText(String(Math.round(R.v*3.6)),110,260);
+  ctx.fillStyle=R.boostT>0?"#ffd23f":"#ffffff";
+  ctx.fillText(String(Math.round(R.v*3.6)),108,258);
+  ctx.textAlign="left";
+  ctx.font="13px DotGothic16, sans-serif";
+  ctx.fillStyle="#a9b2d8";
+  ctx.fillText("km/h",112,258);
+  if(R.boostT>0){
+    ctx.font="14px DotGothic16, sans-serif";
+    ctx.fillStyle="#ffd23f";
+    ctx.fillText("BOOST ↑",112,240);
+  }
   ctx.font="13px DotGothic16, sans-serif";
   if(R.phase==="run"){
-    ctx.fillText(R.raceT.toFixed(1)+"秒",12,240);
+    ctx.fillStyle="#ffffff";
+    ctx.fillText(R.raceT.toFixed(1)+"秒",12,220);
     ctx.fillStyle=gap>0?"#ff9f43":"#4ade80";
-    ctx.fillText(gap>0?("相手が "+Math.round(gap)+"m 先行"):("相手に "+Math.round(-gap)+"m 先行"),12,222);
+    ctx.fillText(gap>0?("相手が "+Math.round(gap)+"m 先行"):("相手に "+Math.round(-gap)+"m 先行"),12,204);
   }
   /* line-keep combo lives on the preview panel now (drawPreview),
      next to the dot the player is actually watching */
