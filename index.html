@@ -693,7 +693,7 @@
    Lv2+Lv2 ~39.9s (beats Fumie, loses to Iwao ~39.6s), +ECU Lv2
    ~39.1s (beats Iwao). */
 var RIVALS = [
-  { id:"haruto", name:"「青シャツの」ハルト", mode:"zero", venue:"国道4号・富谷バイパス",
+  { id:"haruto", name:"「青シャツの」ハルト", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
     car:"スズキ アルトワークス（チューニング済み）", img:"assets/rival-alto.png", hint:"推奨：ニトロ Lv1（初期は付いてない！）＋ピストンを決める。か、ターボ／ギア＋もう一品", reward:30000,
     quote:"「青信号の瞬間だけは、誰にも負けないつもりだよ」",
     winQuote:"「うわ、負けた……発進は勝ってたのに」", loseQuote:"「ほらね、青信号は俺のものだって」",
@@ -703,7 +703,7 @@ var RIVALS = [
     quote:"「エンジンの音、いい音階だね。鼻歌が合っちゃう」",
     winQuote:"「あれ、リズム崩されちゃった……」", loseQuote:"「ふふ、今日もいい音階だった」",
     pace:35.25 },
-  { id:"gensan", name:"「軽トラの」源さん", mode:"zero", venue:"国道4号・富谷バイパス",
+  { id:"gensan", name:"「軽トラの」源さん", mode:"zero", scene:"country", venue:"国道4号・富谷バイパス",
     car:"スズキ キャリイ（魔改造）", img:"assets/rival-carry.png", hint:"推奨：ターボ＋ECUのセット。攻めだけ盛るとゾーンが狭くてミス連発", reward:60000,
     quote:"「荷台は空っぽだ。積んでるのはターボだけだよ」",
     winQuote:"「まいった。明日は白菜積んで出直すよ」", loseQuote:"「軽トラ舐めんなよ、若いの」",
@@ -713,7 +713,7 @@ var RIVALS = [
     quote:"「あらあら、急がなくても峠は逃げませんよ」",
     winQuote:"「まあまあ、上手になりましたねえ」", loseQuote:"「ブレーキを踏まないのが一番速いのよ」",
     pace:36.15 },
-  { id:"yume", name:"「眠そうな」ユメ", mode:"zero", venue:"国道4号・富谷バイパス",
+  { id:"yume", name:"「眠そうな」ユメ", mode:"zero", scene:"metro", venue:"国道4号・富谷バイパス",
     car:"ホンダ ビート（フルチューン）", img:"assets/rival-beat.png", hint:"推奨：攻め＋制御パーツ（ECU／クラッチ）＋完璧なシフトとニトロ", reward:100000,
     quote:"「……ん。スタートの瞬間だけ、起こして」",
     winQuote:"「……負けた。じゃあ、寝るね」", loseQuote:"「……勝った。じゃあ、寝るね」",
@@ -1837,6 +1837,218 @@ var PISTON_ART={
           waiting:"16,22,46" }
 };
 loadSprite(PISTON_ART.unit); loadSprite(PISTON_ART.frame);
+/* ---- straight-battle background art (image objects) ----
+   Four scenes (metro / city / residential / country) x three
+   times of day. The scene is fixed per rival (rival.scene;
+   city is defined for a future rival), the time of day is
+   rolled per race. Approved scale: near layer 1m = 30px,
+   mid layer 1m = 12px; an object's display height is its real
+   height x the layer scale and its width follows the image
+   aspect, so towers run off the top of the screen and only
+   their lower floors show. Near objects stand on one level
+   sidewalk line behind the cars (their bases stay visible in
+   the gaps), the mid layer stands a little higher behind
+   them, and the far silhouette higher still. Spacing is
+   deliberately uneven -- dense stretches and open stretches
+   where the mid/far layers show through. The expressway is
+   mid-layer only, never near: at near size its deck would
+   pass right over the cars. If any bg image fails to load,
+   drawZero falls back to the old shape-drawn background. */
+var BG_OBJ={ /* name: [real height m, image width/height] */
+  house:[5,220/155], apartment:[6.5,220/147], store:[4,220/135],
+  lamp:[6,129/220], pole:[9,158/220], vending:[1.8,165/220],
+  sign:[3,160/219], tree:[5,171/220],
+  skyscraper:[60,60/220], glasstower:[45,94/220],
+  apttower:[35,126/219], dept:[5,220/91], neon:[5,58/220],
+  expressway:[6,219/117],
+  office:[16,129/220], shopping:[8,220/172], station:[6,220/163],
+  parking:[12,220/219], ramen:[4.5,220/162], traffic:[5.5,90/220],
+  farmhouse:[5.5,220/175], barn:[6,220/209], silo:[9,148/220],
+  torii:[5,220/189], windmill:[10,168/220], scarecrow:[1.8,220/184],
+  pine:[7,219/195]
+};
+var BG_SCENES={
+  metro:{ far:"skyline",
+    near:["skyscraper","skyscraper","glasstower","glasstower",
+          "apttower","apttower","dept","dept","neon","neon",
+          "lamp","lamp","vending"],
+    /* expressway: mid layer only (never near) */
+    mid:["expressway","expressway","expressway","skyscraper",
+         "glasstower","apttower","dept","neon","lamp"] },
+  city:{ far:"skyline",
+    near:["office","office","shopping","shopping","station",
+          "parking","ramen","ramen","traffic","lamp","lamp","vending"],
+    mid:["office","shopping","station","parking","ramen",
+         "traffic","lamp"] },
+  residential:{ far:"mountains",
+    near:["house","house","apartment","store","tree","tree",
+          "lamp","pole","vending","sign"],
+    mid:["house","house","apartment","store","tree","pole","lamp"] },
+  country:{ far:"hills",
+    near:["farmhouse","barn","silo","torii","windmill",
+          "scarecrow","pine","pine","pole","vending"],
+    mid:["farmhouse","barn","silo","torii","windmill","pine","pole"] }
+};
+var BG_FAR_RATIO={ mountains:28/220, hills:26/220, skyline:27/220 };
+var BG_SKY={
+  day:["#2a4d9b","#3a6bc0","#5b93d8","#8fc3ec","#c4e4f7","#dff2fc"],
+  dusk:["#2c2a5e","#5b3a7a","#a34a6e","#e06a4a","#f59a52","#ffc46b"],
+  night:["#05081c","#0a1030","#101a44","#18245a","#1f2c66","#27356e"]
+};
+var BG_TINT={ /* colour wash laid over the objects per time */
+  day:null,
+  dusk:{ rgb:"255,116,40", a:0.26 },
+  night:{ rgb:"24,44,120", a:0.44 }
+};
+/* scene geometry (drawZero scene coords, canvas y = scene-30):
+   far silhouette base 194, mid ground 208, near sidewalk 226,
+   road surface from 190 down behind both object layers */
+var BG_ROAD_Y=190, BG_FAR_Y=194, BG_MID_Y=208, BG_NEAR_Y=226;
+var BG_NAMES=Object.keys(BG_OBJ).concat(
+  ["mountains","hills","skyline","road","guardrail",
+   "sun","moon","cloud"]);
+var BG_FAILED=false;
+BG_NAMES.forEach(function(n){
+  var im=loadSprite("assets/bg/"+n+".png");
+  im.onerror=function(){ BG_FAILED=true; };
+});
+function bgReady(){
+  if(BG_FAILED) return false;
+  for(var i=0;i<BG_NAMES.length;i++){
+    var im=loadSprite("assets/bg/"+BG_NAMES[i]+".png");
+    if(!im.complete||!im.naturalWidth) return false;
+  }
+  return true;
+}
+/* tinted copy of a bg image, cached per name/time/strength --
+   the same object art serves day, dusk and night */
+var BG_TINTS={};
+function bgImage(name,time,alpha){
+  var im=loadSprite("assets/bg/"+name+".png");
+  var tint=BG_TINT[time];
+  if(!tint||alpha===0) return im;
+  var a=(alpha==null?tint.a:alpha);
+  var key=name+"|"+time+"|"+a;
+  if(BG_TINTS[key]) return BG_TINTS[key];
+  var c=document.createElement("canvas");
+  c.width=im.naturalWidth; c.height=im.naturalHeight;
+  var g=c.getContext("2d");
+  g.drawImage(im,0,0);
+  g.globalCompositeOperation="source-atop";
+  g.fillStyle="rgba("+tint.rgb+","+a+")";
+  g.fillRect(0,0,c.width,c.height);
+  BG_TINTS[key]=c;
+  return c;
+}
+function drawBgImg(name,x,y,w,h,time,alpha){
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(bgImage(name,time,alpha),
+    Math.round(x),Math.round(y),Math.round(w),Math.round(h));
+}
+function bgRng(seed){
+  var a=seed>>>0;
+  return function(){
+    a=(a+0x6D2B79F5)>>>0;
+    var t=a;
+    t=Math.imul(t^(t>>>15),t|1);
+    t^=t+Math.imul(t^(t>>>7),t|61);
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+/* one layer's object sequence along the scroll: uneven gaps,
+   so dense stretches alternate with open ones */
+function makeBgLayer(names,scale,length,seed,near){
+  var rnd=bgRng(seed), items=[], x=near?330:120, prev="";
+  while(x<length){
+    var name=names[Math.floor(rnd()*names.length)];
+    if(name===prev) name=names[Math.floor(rnd()*names.length)];
+    prev=name;
+    var o=BG_OBJ[name], h=o[0]*scale, w=h*o[1];
+    items.push({name:name,x:x,w:w,h:h});
+    var r=rnd(), gap;
+    if(near) gap=r<0.25?24+rnd()*56:r<0.72?100+rnd()*130:250+rnd()*230;
+    else gap=r<0.30?14+rnd()*44:r<0.75?64+rnd()*84:160+rnd()*150;
+    if(w<80) gap*=0.55;
+    x+=w+gap;
+  }
+  return items;
+}
+function ensureBgSeq(R){
+  if(R.bgNear&&R.bgSeqScene===R.bgScene) return;
+  var sc=BG_SCENES[R.bgScene]||BG_SCENES.residential;
+  var seed=Math.floor(Math.random()*1000000000);
+  R.bgNear=makeBgLayer(sc.near,30,26000,seed,true);
+  R.bgMid=makeBgLayer(sc.mid,12,11000,seed^0x9e3779b9,false);
+  R.bgSeqScene=R.bgScene;
+}
+function bgGlow(x,y,r,rgb,a){
+  var g=ctx.createRadialGradient(x,y,2,x,y,r);
+  g.addColorStop(0,"rgba("+rgb+","+(a)+")");
+  g.addColorStop(1,"rgba("+rgb+",0)");
+  ctx.fillStyle=g;
+  ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+}
+function drawBgLayer(R,items,factor,groundY){
+  var off=R.scroll*factor;
+  for(var i=0;i<items.length;i++){
+    var it=items[i], sx=it.x-off;
+    if(sx+it.w<-24) continue;
+    if(sx>504) break;
+    drawBgImg(it.name,sx,groundY-it.h,it.w,it.h,R.bgTime);
+    if(R.bgTime==="night"){
+      if(it.name==="lamp")
+        bgGlow(sx+it.w*0.84,groundY-it.h+it.h*0.07,
+               Math.min(48,it.h*0.30),"255,214,130",0.42);
+      else if(it.name==="neon")
+        bgGlow(sx+it.w/2,groundY-it.h*0.72,
+               Math.min(40,it.h*0.30),"255,90,200",0.30);
+      else if(it.name==="vending")
+        bgGlow(sx+it.w/2,groundY-it.h*0.55,
+               Math.min(30,it.h*0.55),"170,220,255",0.26);
+    }
+  }
+}
+/* the image-object background; returns false (after drawing
+   the old shape background) when the art is unavailable */
+function drawZeroSceneBg(R){
+  if(!bgReady()){ drawZeroBgFallback(R); return false; }
+  ensureBgSeq(R);
+  var W=480, time=R.bgTime, sc=BG_SCENES[R.bgScene]||BG_SCENES.residential;
+  var bands=BG_SKY[time]||BG_SKY.day;
+  for(var i=0;i<bands.length;i++)
+    px(0,i*32,W,32,bands[i]);               /* sky bands */
+  if(time==="night")
+    drawBgImg("moon",398,50,48,50,time,0);
+  else if(time==="dusk")
+    drawBgImg("sun",372,92,68,66,time,0.30);
+  else
+    drawBgImg("sun",392,52,56,54,time,0);
+  var coff=R.scroll*0.015;                  /* clouds: barely move */
+  [[20,64,120],[190,46,92],[330,86,132],[450,56,84]].forEach(function(c){
+    var cx=((c[0]-coff)%560+560)%560-80;
+    drawBgImg("cloud",cx,c[1],c[2],c[2]*91/160,time,
+      time==="night"?0.58:time==="dusk"?0.38:0);
+  });
+  /* far silhouette, tiled, slowest layer */
+  var farW=360, farH=farW*BG_FAR_RATIO[sc.far];
+  var foff=-(R.scroll*0.14%farW);
+  for(var fx=foff-farW;fx<W+farW;fx+=farW)
+    drawBgImg(sc.far,fx,BG_FAR_Y-farH,farW,farH,time,
+      time==="night"?0.50:time==="dusk"?0.34:null);
+  /* road surface, full ground speed */
+  var roadW=360;
+  var roff=-(R.scroll%roadW);
+  for(var rx=roff-roadW;rx<W+roadW;rx+=roadW)
+    drawBgImg("road",rx,BG_ROAD_Y,roadW,112,time);
+  drawBgLayer(R,R.bgMid,0.38,BG_MID_Y);     /* mid: slower */
+  drawBgLayer(R,R.bgNear,1,BG_NEAR_Y);      /* near: road speed */
+  /* guardrail in front of the near bases, behind the cars */
+  var grW=85, groff=-(R.scroll%grW);
+  for(var gx=groff-grW;gx<W+grW;gx+=grW)
+    drawBgImg("guardrail",gx,BG_NEAR_Y+2-26,grW,26,time);
+  return true;
+}
+
 /* solid-colour silhouette of the piston unit, cached per tint;
    drawn over the sprite at low alpha to colour it by state */
 var PISTON_TINTS={};
@@ -2543,6 +2755,9 @@ function newZeroRace(rival){
     flashColor:"255,255,255", lightPulse:0, won:null, finalTime:0,
     doneT:0, confettiAcc:0,
     shiftPop:0, gearFlash:"", bgBoost:0, spdGhost:null,
+    bgScene:rival.scene||"residential",
+    bgTime:["day","dusk","night"][Math.floor(Math.random()*3)],
+    bgNear:null, bgMid:null,
     zoomPulse:0, shakeT:0, shakeAmp:0, markStrength:1,
     gradePopT:0, gradePopText:"", gradePopColor:"#4ade80", gradePopScale:1,
     gradePopX:240, gfxRings:[], gfxParts:[], needleTrail:[],
@@ -3128,7 +3343,7 @@ function newZeroRace(rival){
       R.puffAcc+=dt*(2+R.rev*16);
       while(R.puffAcc>1){ R.puffAcc--; smokePuff(R,62,243,4,2.5+R.rev*3.5); }
       R.rPuffAcc+=dt*9;
-      while(R.rPuffAcc>1){ R.rPuffAcc--; smokePuff(R,84,190,4,3); }
+      while(R.rPuffAcc>1){ R.rPuffAcc--; smokePuff(R,66,212,4,3); }
       if(R.phase==="lights"){
         R.lightT+=dt;
         var nl=0;
@@ -3288,25 +3503,10 @@ function finishZero(R){
     +(R.falseStart?"<br>フライング×"+R.falseStart:"");
   setTimeout(function(){ if(race===R) showResult(rival,win,rank,lines); },900);
 }
-function drawZero(R){
-  var W=480,H=270;
-  /* scene transform: shifted up to leave the bottom strip for
-     the long shift gauge, plus slight zoom/shake under nitro */
-  ctx.save();
-  ctx.translate(0,-30);
-  if(R.slow){
-    var szoom=1.02+Math.min(0.05,R.slow.t*0.03);
-    ctx.translate(240,150); ctx.scale(szoom,szoom); ctx.translate(-240,-150);
-  } else {
-    var zoom=1+(R.nitroT>0?0.045:0)+R.zoomPulse*0.035
-      +(R.shiftPop>0.55?0.02*R.shiftPop:0);
-    var shx=R.shakeT>0?(Math.random()-0.5)*2*R.shakeAmp
-      :(R.nitroT>0?(Math.random()-0.5)*3:R.squat>0.7?(Math.random()-0.5)*1.6:0);
-    var shy=R.shakeT>0?(Math.random()-0.5)*1.4*R.shakeAmp
-      :(R.nitroT>0?(Math.random()-0.5)*3:0);
-    ctx.translate(240+shx,150+shy);
-    ctx.scale(zoom,zoom); ctx.translate(-240,-150);
-  }
+/* old shape-drawn background, kept as the fallback when
+   the bg object images cannot be loaded */
+function drawZeroBgFallback(R){
+  var W=480;
   /* sky bands */
   var bands=["#2a4d9b","#3a6bc0","#5b93d8","#8fc3ec","#c4e4f7"];
   for(var i=0;i<bands.length;i++) px(0,i*22,W,22,bands[i]);
@@ -3373,14 +3573,40 @@ function drawZero(R){
   var poff=-(R.scroll%110);
   for(var pxx=-110;pxx<540;pxx+=110)          /* asphalt patches */
     px(pxx+poff,152+((pxx/110+9)%3)*34,46,16,"rgba(20,24,36,.35)");
+}
+function drawZero(R){
+  var W=480,H=270;
+  /* scene transform: shifted up to leave the bottom strip for
+     the long shift gauge, plus slight zoom/shake under nitro */
+  ctx.save();
+  ctx.translate(0,-30);
+  if(R.slow){
+    var szoom=1.02+Math.min(0.05,R.slow.t*0.03);
+    ctx.translate(240,150); ctx.scale(szoom,szoom); ctx.translate(-240,-150);
+  } else {
+    var zoom=1+(R.nitroT>0?0.045:0)+R.zoomPulse*0.035
+      +(R.shiftPop>0.55?0.02*R.shiftPop:0);
+    var shx=R.shakeT>0?(Math.random()-0.5)*2*R.shakeAmp
+      :(R.nitroT>0?(Math.random()-0.5)*3:R.squat>0.7?(Math.random()-0.5)*1.6:0);
+    var shy=R.shakeT>0?(Math.random()-0.5)*1.4*R.shakeAmp
+      :(R.nitroT>0?(Math.random()-0.5)*3:0);
+    ctx.translate(240+shx,150+shy);
+    ctx.scale(zoom,zoom); ctx.translate(-240,-150);
+  }
+  var bgImg=drawZeroSceneBg(R);
+  var roadY=bgImg?BG_ROAD_Y:146, roadH=bgImg?112:124;
   var dashLen=clamp(30+R.v*2.1+R.bgBoost*26+(R.nitroT>0?24:0),30,158);
   /* in ultra slow motion the dashes barely move (scroll crawls
      at x0.08) and smear into long fading afterimages -- the
      road itself shows time has almost stopped */
   var slowAmt=R.slow?slowAmount(R):0;
   if(slowAmt>0) dashLen=Math.min(230,dashLen*(1+0.85*slowAmt));
-  var dashRows=[{y:174,h:3,a:0.55,ph:90},{y:201,h:5,a:0.95,ph:0},
-                {y:234,h:4,a:0.70,ph:45},{y:262,h:5,a:0.90,ph:135}];
+  /* horizontal lane dashes (never slanted): with the image
+     background they sit in the far lane and between the cars */
+  var dashRows=bgImg
+    ? [{y:204,h:3,a:0.45,ph:90},{y:232,h:5,a:0.95,ph:0}]
+    : [{y:174,h:3,a:0.55,ph:90},{y:201,h:5,a:0.95,ph:0},
+       {y:234,h:4,a:0.70,ph:45},{y:262,h:5,a:0.90,ph:135}];
   for(var dr=0;dr<dashRows.length;dr++){
     var row=dashRows[dr];
     var loff=-((R.scroll+row.ph)%180);
@@ -3402,11 +3628,11 @@ function drawZero(R){
   }
   /* start line, then the checkered goal strip rushing in */
   var startX=118-R.scroll;
-  if(startX>-24&&startX<500) px(startX,146,8,124,"rgba(242,244,250,.85)");
+  if(startX>-24&&startX<500) px(startX,roadY,8,roadH,"rgba(242,244,250,.85)");
   var goalX=118+(COURSE-R.x)*13.5;
   if(goalX>-24&&goalX<500){
     for(var fy=0;fy<9;fy++)for(var fx=0;fx<2;fx++)
-      px(goalX+fx*8,146+fy*14,8,14,(fx+fy)%2?"#10162e":"#f2f4fa");
+      px(goalX+fx*8,roadY+fy*roadH/9,8,roadH/9,(fx+fy)%2?"#10162e":"#f2f4fa");
   }
   /* black tire marks left on the road from the launch */
   var markAge=R.scroll-R.markScroll0;
@@ -3428,7 +3654,10 @@ function drawZero(R){
     ctx.fillStyle="rgba(230,235,245,"+(0.5*s.life)+")";
     ctx.beginPath(); ctx.arc(78+s.x,238+s.y,7+(0.7-s.life)*13,0,7); ctx.fill();
   });
-  /* rival car (far lane, small: about 2/3 of the old size) */
+  /* rival car: same size as the player, a little higher
+     (far lane), overlapping the player's upper half when the
+     two run side by side; the background bases show behind
+     and below it in the gaps */
   var gapM=R.rx-R.x;
   var rivalX=118+(gapM>=0?1:-1)*Math.min(360,Math.sqrt(Math.abs(gapM))*38);
   var revShake=(R.phase==="lights"||R.phase==="wait")?Math.sin(R.t*85)*0.9:0; /* ready: idling still */
@@ -3437,12 +3666,12 @@ function drawZero(R){
   if(slowAmt>0){ /* frozen afterimages trailing behind */
     ctx.save();
     ctx.globalAlpha=0.10*slowAmt;
-    drawSprite(R.rival.img,rivalX-34,194+bobR,88);
+    drawSprite(R.rival.img,rivalX-34,218+bobR,118);
     ctx.globalAlpha=0.18*slowAmt;
-    drawSprite(R.rival.img,rivalX-17,194+bobR,88);
+    drawSprite(R.rival.img,rivalX-17,218+bobR,118);
     ctx.restore();
   }
-  drawSprite(R.rival.img,rivalX+revShake*0.5,194+bobR,88);
+  drawSprite(R.rival.img,rivalX+revShake*0.5,218+bobR,118);
   drawParts(R);
   /* player car: rev shake before launch, squat/dive pitch after */
   var pShake=(R.phase==="lights"||R.phase==="wait")?R.rev:0;
@@ -3452,16 +3681,16 @@ function drawZero(R){
   if(R.nitroT>0){ /* blue nitro flame */
     ctx.fillStyle="#2f7fe0";
     ctx.fillStyle="rgba(80,180,255,.35)";
-    ctx.beginPath(); ctx.arc(52+R.surge,244,20+Math.random()*6,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(46+R.surge,244,20+Math.random()*6,0,7); ctx.fill();
     ctx.fillStyle="#2f7fe0";
-    ctx.beginPath(); ctx.moveTo(66+R.surge,236); ctx.lineTo(66+R.surge-58-Math.random()*34,244);
-    ctx.lineTo(66+R.surge,252); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(62+R.surge,236); ctx.lineTo(62+R.surge-58-Math.random()*34,244);
+    ctx.lineTo(62+R.surge,252); ctx.closePath(); ctx.fill();
     ctx.fillStyle="#9fdcff";
-    ctx.beginPath(); ctx.moveTo(66+R.surge,240); ctx.lineTo(66+R.surge-36-Math.random()*18,244);
-    ctx.lineTo(66+R.surge,247); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(62+R.surge,240); ctx.lineTo(62+R.surge-36-Math.random()*18,244);
+    ctx.lineTo(62+R.surge,247); ctx.closePath(); ctx.fill();
     ctx.fillStyle="#ffffff";
-    ctx.beginPath(); ctx.moveTo(66+R.surge,242.5); ctx.lineTo(66+R.surge-11,244);
-    ctx.lineTo(66+R.surge,245.5); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(62+R.surge,242.5); ctx.lineTo(62+R.surge-11,244);
+    ctx.lineTo(62+R.surge,245.5); ctx.closePath(); ctx.fill();
   }
   ctx.save();
   ctx.translate(pcx2-30,248);              /* pivot near the rear wheel */
@@ -3470,17 +3699,17 @@ function drawZero(R){
   if(slowAmt>0){
     ctx.save();
     ctx.globalAlpha=0.10*slowAmt;
-    drawPlayerSide(pcx2-38,248+bob+R.squat*2.0,104);
+    drawPlayerSide(pcx2-38,248+bob+R.squat*2.0,118);
     ctx.globalAlpha=0.19*slowAmt;
-    drawPlayerSide(pcx2-19,248+bob+R.squat*2.0,104);
+    drawPlayerSide(pcx2-19,248+bob+R.squat*2.0,118);
     ctx.restore();
   }
-  drawPlayerSide(pcx2,248+bob+R.squat*2.0,104);
+  drawPlayerSide(pcx2,248+bob+R.squat*2.0,118);
   ctx.restore();
   /* speed streaks: build with speed, strongest on nitro/shift */
   var spdI=clamp((R.v-14)/30,0,0.85)+(R.nitroT>0?0.55:0)+R.shiftPop*0.3;
   if((R.phase==="run"||R.phase==="done")&&!R.slow){
-    radialLines(150,205,spdI,R.t,R.nitroT>0?"150,220,255":"255,255,255",270);
+    radialLines(150,212,spdI,R.t,R.nitroT>0?"150,220,255":"255,255,255",270);
     var kmh=R.v*3.6;
     if(kmh>165) vignette(clamp((kmh-165)/70,0,0.85)+(R.nitroT>0?0.25:0),
       R.nitroT>0?"6,20,50":"4,6,18",270);
