@@ -46,7 +46,6 @@
   .car-wrap img.car-sprite.side{ width:112.5%; max-width:none; margin-left:-12.5%; }
   @media (max-width:640px){
     .hero .car-wrap{ left:8%; bottom:17%; width:60%; }
-    .hero .car{ display:none; }
     .hero .cap{ background:linear-gradient(transparent, rgba(5,8,24,.94) 45%); }
   }
   .hero .cap{
@@ -55,7 +54,23 @@
     display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline;
   }
   .hero .area{ font-size:clamp(22px,5.4vw,34px); color:var(--yellow); text-shadow:2px 2px 0 #000; }
-  .hero .car{ font-size:14px; color:#fff; text-shadow:1px 1px 0 #000; }
+  /* maker + model plate shown with the car image (menu & shop);
+     text comes from the current-car data, see renderCarName() */
+  .car-nameplate{ font-family:"DotGothic16",sans-serif; }
+  .car-nameplate .maker{ display:block; font-size:11.5px; color:var(--cyan);
+    letter-spacing:.22em; line-height:1.3; }
+  .car-nameplate .cname{ display:block; color:var(--yellow); line-height:1.08;
+    text-shadow:2px 2px 0 #000; }
+  .car-nameplate .grade{ display:block; font-size:11px; color:#fff; line-height:1.45; }
+  .menu-plate{ position:absolute; top:10px; left:10px; z-index:2;
+    padding:6px 12px 7px; background:rgba(5,8,24,.84);
+    border:2px solid var(--yellow); box-shadow:3px 3px 0 rgba(0,0,0,.55); }
+  .menu-plate .cname{ font-size:clamp(23px,6vw,34px); }
+  .shop-plate{ margin-bottom:6px; padding:6px 10px 7px;
+    background:#05070f; border:2px solid var(--line); }
+  .shop-plate .maker{ display:inline; font-size:12.5px; letter-spacing:.14em; margin-right:8px; }
+  .shop-plate .cname{ display:inline; font-size:25px; }
+  .shop-plate .grade{ color:var(--sub); }
   .wallet{
     margin-left:auto; background:rgba(5,8,24,.75); border:2px solid var(--yellow);
     color:var(--yellow); padding:4px 10px; font-size:15px;
@@ -78,11 +93,11 @@
      so the radar change is visible the moment any part changes.
      Part descriptions are one line now, so the left frame takes
      the freed width and the car / chart show bigger. */
-  .garage-layout{ display:grid; grid-template-columns:384px minmax(0,1fr);
-    gap:14px; align-items:start; }
+  .garage-layout{ display:grid; grid-template-columns:470px minmax(0,1fr);
+    gap:12px; align-items:start; }
   .tendency{ background:#0d1226; border:2px solid var(--line); padding:12px 14px; }
   .garage-left{ position:sticky; top:10px; }
-  .tendency .tlabel{ font-size:16px; color:var(--yellow); }
+  .tendency .tlabel{ display:block; margin-top:8px; font-size:16px; color:var(--yellow); }
   .garage-car{ overflow:hidden; margin-top:6px; padding:6px 2px 0;
     background:radial-gradient(220px 84px at 50% 72%, #2a3568 0%, #10162e 78%);
     border:1px solid var(--line); }
@@ -111,25 +126,38 @@
   .garage-right::-webkit-scrollbar-thumb{ background:var(--line); }
   .garage-scroll-hint{ font-size:12px; color:var(--sub); margin:0 0 8px; }
   @media (max-width:900px){
-    .garage-layout{ grid-template-columns:330px minmax(0,1fr); }
+    .garage-layout{ grid-template-columns:424px minmax(0,1fr); }
   }
   @media (max-width:820px){
-    .garage-layout{ grid-template-columns:288px minmax(0,1fr); }
+    .garage-layout{ grid-template-columns:392px minmax(0,1fr); }
+  }
+  @media (max-width:720px){
+    .garage-layout{ grid-template-columns:320px minmax(0,1fr); }
   }
   @media (max-width:640px){
-    .garage-layout{ grid-template-columns:minmax(146px,46%) minmax(0,1fr); gap:7px; }
-    .garage-left{ padding:8px 7px; top:6px; }
+    .wrap{ padding:10px 8px 36px; }
+    .panel{ padding:10px 8px; }
+    .garage-layout{ grid-template-columns:minmax(150px,52%) minmax(0,1fr); gap:6px; }
+    .garage-left{ padding:8px 6px; top:6px; }
+    .shop-plate{ padding:5px 7px 6px; }
+    .shop-plate .maker{ font-size:11px; margin-right:5px; }
+    .shop-plate .cname{ font-size:21px; }
+    .shop-plate .grade{ font-size:10px; }
     .tendency .tlabel{ font-size:13px; line-height:1.45; display:block; }
     .garage-car .car-wrap{ width:96%; }
     .tendency .tbars{ gap:5px; margin-top:8px; }
     .garage-left .tbar{ gap:5px; font-size:10.5px; }
-    .garage-left .tbar .tname{ flex:0 0 4.6em; }
+    .garage-left .tbar .tname{ flex:0 0 5.4em; white-space:nowrap; }
     .garage-left .zone-line{ font-size:11px; }
     .garage-left .peaky-warn{ font-size:11.5px; padding:6px 8px; }
-    .garage-left .radar-legend{ font-size:10px; }
-    .garage-left .radar-note{ display:none; }
+    .garage-left .radar-legend{ font-size:10px; white-space:nowrap; }
+    .garage-left .radar-legend .sw{ width:10px; margin:0 3px 2px 6px; }
+    .garage-left .radar-note{ font-size:10px; }
     .garage-right{ max-height:min(82vh,840px); max-height:min(82dvh,840px); padding-right:3px; }
-    .preset-row button{ min-height:38px; padding:5px 9px; font-size:12.5px; }
+    .preset-row button{ min-height:38px; padding:5px 7px; font-size:12px; }
+  }
+  @media (max-width:360px){
+    .garage-layout{ grid-template-columns:minmax(132px,49%) minmax(0,1fr); }
   }
   .peaky-warn{ display:none; margin-top:10px; padding:8px 10px; background:#3a1220;
     border:2px solid var(--red); color:#ffb3b3; font-size:13.5px; line-height:1.6; }
@@ -137,10 +165,10 @@
   .zone-line{ margin-top:8px; font-size:12.5px; color:var(--sub); line-height:1.7; }
   .zone-line b{ color:var(--cyan); }
   .radar-box{ text-align:center; }
-  .radar-box svg{ width:100%; max-width:344px; height:auto; }
+  .radar-box svg{ width:100%; max-width:432px; height:auto; }
   .radar-legend{ font-size:11.5px; color:var(--sub); line-height:1.7; }
   .radar-legend .sw{ display:inline-block; width:14px; height:4px; vertical-align:middle; margin:0 4px 2px 8px; }
-  .radar-note{ font-size:11.5px; color:var(--orange); line-height:1.6; margin-top:2px; }
+  .radar-note{ font-size:11.5px; color:var(--sub); line-height:1.6; margin-top:2px; }
   .preset-row button.danger{ border-color:var(--red); color:#ffb3b3; }
   .part .prole{ font-size:11px; padding:1px 7px; margin-left:6px; vertical-align:2px; color:#10162e;
     font-family:"DotGothic16",sans-serif; }
@@ -159,11 +187,12 @@
   .parts-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   @media (max-width:820px){ .parts-grid{ grid-template-columns:minmax(0,1fr); } }
   @media (max-width:640px){
-    .garage-right .part{ padding:8px; }
+    .garage-right .part{ padding:7px; }
     .garage-right .part .pimgwrap{ height:62px; }
     .garage-right .part img.pimg{ max-height:56px; }
     .garage-right .part .pname{ font-size:14px; }
-    .garage-right .part .lvbtns{ grid-template-columns:1fr 1fr; }
+    .garage-right .part .lvbtns{ gap:3px; }
+    .garage-right .part .lvbtns button{ min-height:44px; font-size:11px; padding:2px 0; }
     .garage-right .nitro-type .ntbtns button{ min-width:0; font-size:12.5px; }
     .garage-right .nitro-type .ntbtns{ flex-direction:column; }
   }
@@ -178,8 +207,8 @@
   .part .plvname{ font-size:12.5px; color:var(--yellow); min-height:1.4em; }
   .part .peff{ font-size:12px; color:var(--sub); line-height:1.55; flex:1; }
   .part .peff .demerit{ color:var(--orange); }
-  .part .lvbtns{ display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-top:8px; }
-  .part .lvbtns button{ min-height:38px; padding:4px 0; font-size:11.5px; white-space:nowrap; min-width:0; background:#0d1226; color:var(--sub);
+  .part .lvbtns{ display:grid; grid-template-columns:repeat(4,1fr); gap:3px; margin-top:8px; }
+  .part .lvbtns button{ min-height:40px; padding:3px 0; font-size:11.5px; letter-spacing:0; white-space:nowrap; min-width:0; background:#0d1226; color:var(--sub);
     border:2px solid var(--line); font-family:"DotGothic16",sans-serif; }
   .part .lvbtns button.on{ background:var(--yellow); color:#10162e; border-color:var(--yellow); }
   .nitro-type{ margin-top:12px; background:var(--panel2); border:2px solid var(--line); padding:10px 12px; }
@@ -440,9 +469,13 @@
         <img class="car-sprite side" id="heroCarImg" src="assets/sonica-side-a0-t0-v2.png" alt="青いダイハツ・ソニカの粗いドット絵（横向き）">
         <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
       </div>
+      <div class="car-nameplate menu-plate">
+        <span class="maker" data-car="maker">ダイハツ</span>
+        <span class="cname" data-car="name">ソニカ</span>
+        <span class="grade" data-car="grade">RSリミテッド（青・FF）</span>
+      </div>
       <div class="cap">
         <span class="area dot">富谷エリア</span>
-        <span class="car">愛車：ダイハツ ソニカ RSリミテッド（青・FF）</span>
         <span class="test-badge" id="testBadgeMenu" hidden>テストモード中</span>
         <span class="wallet dot" id="wallet">所持金 0円</span>
       </div>
@@ -484,16 +517,21 @@
       <p class="note" id="garageNote">速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。付け替えは無料です。</p>
       <div class="garage-layout">
         <div class="tendency garage-left" aria-live="polite">
-          <span class="tlabel dot" id="tendencyLabel">いまの装備：ノーマル</span>
+          <div class="car-nameplate shop-plate">
+            <span class="maker" data-car="maker">ダイハツ</span><span class="cname" data-car="name">ソニカ</span>
+            <span class="grade" data-car="grade">RSリミテッド（青・FF）</span>
+          </div>
           <div class="garage-car">
             <div class="car-wrap" id="garageCar" data-brake="0">
               <img class="car-sprite side" id="garageCarImg" src="assets/sonica-side-a0-t0-v2.png" alt="青いダイハツ・ソニカの粗いドット絵（横向き）">
               <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
             </div>
           </div>
+          <span class="tlabel dot" id="tendencyLabel">いまの装備：ノーマル</span>
           <div class="radar-box">
             <div id="radarChart" role="img" aria-label="ソニカのレーダーチャート（加速・最高速・峠グリップ・安定・操作性）"></div>
-            <div class="radar-legend"><span class="sw" style="background:#8a93b8"></span>初期<span class="sw" style="background:#35d0e6"></span>いまの装備<span class="sw" style="background:#ff9f43"></span>マックス（全部Lv3）</div>
+            <div class="radar-legend"><span class="sw" style="background:#8a93b8"></span>初期<span class="sw" style="background:#35d0e6"></span>いまの装備<span class="sw" style="background:#ff9f43"></span>全部Lv3</div>
+            <div class="radar-note">軸MAX 160：これからの速い車用に余裕あり</div>
           </div>
           <div class="tbars">
             <div class="tbar"><span class="tname">直線向き</span><span class="track"><span class="fill f-zero" id="barZero" style="display:block"></span></span></div>
@@ -686,7 +724,27 @@ var RIVALS = [
     winQuote:"「……見事だ。富谷の峠は、お前に預ける」", loseQuote:"「まだまだだ。出直してこい」",
     pace:37.0 }
 ];
+/* Player cars: maker / model shown on the menu and shop name
+   plates. Add future cars here and switch state.carId; the
+   plates, alt text and radar label follow via renderCarName(). */
+var CARS={
+  sonica:{ maker:"ダイハツ", name:"ソニカ", grade:"RSリミテッド（青・FF）" }
+};
+function currentCar(){ return CARS[state.carId]||CARS.sonica; }
+function renderCarName(){
+  var car=currentCar();
+  var els=document.querySelectorAll("[data-car]");
+  for(var i=0;i<els.length;i++)
+    els[i].textContent=car[els[i].getAttribute("data-car")]||"";
+  var alt=car.maker+" "+car.name+" "+car.grade+"のドット絵（横向き）";
+  var him=$("heroCarImg"); if(him) him.alt=alt;
+  var gim=$("garageCarImg"); if(gim) gim.alt=alt;
+  var rc=$("radarChart");
+  if(rc) rc.setAttribute("aria-label",car.maker+" "+car.name
+    +"のレーダーチャート（加速・最高速・峠グリップ・安定・操作性、軸の最大160）");
+}
 var state = {
+  carId:"sonica",
   cleared:{}, wallet:0, owned:{}, claimedIncome:{}, freeMode:false,
   tune:{ ecu:0, turbo:0, muffler:0, tire:0, susp:0, brake:0,
          gear:0, aero:0, nitroLv:0, flywheel:0, clutch:0, light:0, nitro:"mid" },
@@ -920,27 +978,30 @@ function computeTune(t){
               +lightNet
   };
 }
-/* Radar axes (0-100): accel / top speed / touge grip /
-   stability / operability, all computed from the equipment.
-   Stock sits around 36-52; a full tune reaches the low 60s-low
-   70s -- about the middle of the next candidate cars
-   (Charade De Tomaso / first-gen Insight), not beyond them.
-   Operability follows the shift-zone width, so peaky-only
+/* Radar axes: accel / top speed / touge grip / stability /
+   operability, all computed from the equipment. Scores keep
+   their old meaning (stock Sonica 36-52, full tune low 60s-low
+   70s -- about the middle of the next candidate cars), but the
+   axis maximum is RADAR_MAX=160, so a full-tune Sonica fills
+   only about half the chart. Many much faster cars are coming;
+   their scores can grow toward 160 without ever rescaling the
+   axes. Operability follows the shift-zone width, so peaky-only
    builds collapse it and counter parts bring it back. */
+var RADAR_MAX=160;
 var RADAR_LABELS=["加速","最高速","峠グリップ","安定","操作性"];
 function radarScores(t){
   var c=computeTune(t);
   function g(k){ return t[k]||0; }
   return [
-    clamp(38+(c.accelIndex/100-1)*32+g("nitroLv")*1.5,4,92),
-    clamp(38+(c.topCapKmh-215.2)*0.9,4,92),
+    clamp(38+(c.accelIndex/100-1)*32+g("nitroLv")*1.5,4,RADAR_MAX),
+    clamp(38+(c.topCapKmh-215.2)*0.9,4,RADAR_MAX),
     clamp(36+g("tire")*6+g("susp")*2+g("brake")*1.8+g("aero")*0.8
-             +g("light")*2.2-c.tougeNet*1.5,4,92),
+             +g("light")*2.2-c.tougeNet*1.5,4,RADAR_MAX),
     clamp(48+g("susp")*5+g("ecu")*1.5+g("clutch")*1
              -g("aero")*4+g("tire")*1.5-c.tougeNet*1.0
-             -c.lightNet*3,4,92),
+             -c.lightNet*3,4,RADAR_MAX),
     clamp(52+c.goodAdj*700+(c.durScale-1)*8+g("clutch")*1.2
-             -c.lightNet*2.5,4,92)
+             -c.lightNet*2.5,4,RADAR_MAX)
   ];
 }
 /* Nitro is not fitted stock (bottle Lv0 = no nitro at all, no
@@ -1066,7 +1127,7 @@ function renderOyaji(){
   return st;
 }
 function saveData(){
-  return { version:1, wallet:state.wallet, owned:state.owned,
+  return { version:1, carId:state.carId, wallet:state.wallet, owned:state.owned,
     tune:state.tune, cleared:state.cleared,
     claimedIncome:state.claimedIncome, freeMode:state.freeMode,
     sound:state.sound };
@@ -1088,6 +1149,7 @@ function applySave(d){
   Object.keys(claimed).forEach(function(k){
     if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&claimed[k]) state.claimedIncome[k]=true;
   });
+  state.carId=CARS[d.carId]?d.carId:"sonica";
   state.freeMode=!!d.freeMode;
   state.sound=d.sound!==false;
   if(!state.freeMode) PARTS.forEach(function(part){
@@ -1284,7 +1346,7 @@ function tendencyInfoHTML(){
     +"<p>発進の緑の円：<b>"+Math.round(c.circleR)+"px</b>／ボールの暴れ <b>"
     +Math.round(c.ballKick*100)+"%</b>"
     +(c.launchNet>0?"（攻めが制御を上回る分だけ保持が難しくなります）":"")+"</p>"
-    +"<p>レーダーチャートは灰色が初期、水色がいまの装備、オレンジの点線がマックス（全部Lv3）。フルチューンでも、買い替え候補（シャレード デ・トマソ／初代インサイト）の中くらいです。</p>";
+    +"<p>レーダーチャートは灰色が初期、水色がいまの装備、オレンジの点線がマックス（全部Lv3）。軸の最大は160で、ソニカはフルチューンでも半分くらい。これから出てくる速い車のために余裕を持たせてあります。</p>";
 }
 function peakyInfoHTML(){
   var c=computeTune(state.tune);
@@ -1500,7 +1562,7 @@ function renderParts(){
       + '<span class="prole '+part.role+'">'+part.roleLabel+'</span>'
       + (part.id===recId?'<span class="rec-badge">おやじのおすすめ</span>':"")
       + '<button class="plus-btn" type="button" data-info="part:'+part.id+'" aria-label="'+part.label+'の詳しい説明">＋</button></div>'
-      + '<div class="plvname">'+(part.id==="nitroLv"&&lv===0?"未装備":(lv===0?"ノーマル":("Lv"+lv+" ")))+" "+part.names[lv]
+      + '<div class="plvname">'+(part.id==="nitroLv"&&lv===0?"未装備":(lv===0?part.names[0]:("Lv"+lv+" "+part.names[lv])))
       + (state.freeMode?"":' <span style="color:var(--sub)">（所有Lv'+owned+'）</span>')+'</div>'
       + '<div class="peff">'+part.short+'</div>'
       + '<div class="lvbtns" role="group" aria-label="'+part.label+'の段階">';
@@ -1510,7 +1572,8 @@ function renderParts(){
         + ' class="'+(locked?"locked":"")+(i===lv?" on":"")+'"'
         + (locked?' disabled title="未所持"':"")
         + (i===lv?' aria-pressed="true"':' aria-pressed="false"')
-        + '>'+(i===0?(part.id==="nitroLv"?"なし":"ノーマル"):"Lv"+i)+'</button>';
+        + ' aria-label="'+part.label+' '+(i===0?(part.id==="nitroLv"?"なし":"ノーマル"):"Lv"+i)+'"'
+        + '>'+(i===0?(part.id==="nitroLv"?"なし":"純正"):"Lv"+i)+'</button>';
     }
     html += '</div>';
     if(!state.freeMode){
@@ -1610,17 +1673,17 @@ function radarSVG(){
   ];
   var cx=148, cy=118, R=74, i, k;
   function pt(axis,val){
-    var a=-Math.PI/2+axis*2*Math.PI/5, r=R*val/100;
+    var a=-Math.PI/2+axis*2*Math.PI/5, r=R*val/RADAR_MAX;
     return (cx+r*Math.cos(a)).toFixed(1)+","+(cy+r*Math.sin(a)).toFixed(1);
   }
   var svg='<svg viewBox="0 0 296 238" aria-hidden="true">';
-  [25,50,75,100].forEach(function(ring){
+  [0.25,0.5,0.75,1].forEach(function(frac){ var ring=RADAR_MAX*frac;
     var pts=[];
     for(i=0;i<5;i++) pts.push(pt(i,ring));
     svg+='<polygon points="'+pts.join(" ")+'" fill="none" stroke="#39437a" stroke-width="1"/>';
   });
   for(i=0;i<5;i++){
-    var p=pt(i,100).split(",");
+    var p=pt(i,RADAR_MAX).split(",");
     svg+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#39437a" stroke-width="1"/>';
   }
   series.forEach(function(sr){
@@ -1755,6 +1818,7 @@ for(var va=0;va<=3;va++){
 RIVALS.forEach(function(r){ loadSprite(r.img); });
 for(var nv=1;nv<=3;nv++) loadSprite("assets/parts/nitro-"+nv+".png");
 function updateHeroCar(){
+  renderCarName();
   var im=$("heroCarImg");
   if(im) im.src=playerSideSrc();
   var gim=$("garageCarImg");
