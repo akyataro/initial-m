@@ -1720,6 +1720,7 @@ for(var va=0;va<=3;va++){
   for(var vt=0;vt<=3;vt++) loadSprite("assets/sonica-side-a"+va+"-t"+vt+"-v2.png");
 }
 RIVALS.forEach(function(r){ loadSprite(r.img); });
+for(var nv=1;nv<=3;nv++) loadSprite("assets/parts/nitro-"+nv+".png");
 function updateHeroCar(){
   var im=$("heroCarImg");
   if(im) im.src=playerSideSrc();
@@ -2013,7 +2014,7 @@ function buildControls(mode){
        the page -- drag to keep the ball in the green circle and
        release to launch, tap to shift, swipe (any direction) for
        nitro, tap the pistons in slow motion */
-    $("keysHint").textContent="ドラッグで丸を緑の中にキープ→青で離して発進 ／ タップ2回＝シフト（上端→下端） ／ 画面の縁が光ったらスワイプ＝ニトロ";
+    $("keysHint").textContent="ドラッグで丸を緑の中にキープ→青で離して発進 ／ タップ2回＝シフト（上端→下端）";
   } else {
     /* no button: holding anywhere on screen raises the needle */
     $("keysHint").textContent="画面のどこでも長押し＝針が上がる／離すと下がる（スペースキー長押しでもOK）";
@@ -2338,7 +2339,9 @@ function newZeroRace(rival){
     reaction:null, launchEval:"", launchFactor:1, spinT:0, bogT:0,
     gear:0, gearT:0, v:0, x:0, raceT:0, topSpeed:0,
     nitroLeft:1, nitroT:0, nitroGear:0, nitroMult:1, nitroJudge:"", slow:null,
-    nitroState:"wait", nitroPrev:"wait",
+    nitroState:"wait", nitroPrev:"wait", nitroLv:tune.nitroLv||0,
+    nitroPopT:0, nitroShakeT:0, nitroPeekT:0, nitroBurstT:0,
+    nitroBurstWeak:false, nitroMissAge:99, nitroFx:[],
     boostT:0, boostMult:1,
     shiftPhase:"up", downT:0, downDur:1, upRpm:0, upGrade:null, lastGrade:"",
     combo:0, maxCombo:0,
@@ -2614,17 +2617,21 @@ function newZeroRace(rival){
   R.onNitroSwipe=function(){
     if(R.slow||R.phase!=="run") return;
     if(R.shiftPhase==="down"){
-      say("シフト中！ ギアが入ってからスワイプ","#ff9f43");
+      R.nitroShakeT=0.35; if(R.nitroState==="wait") R.nitroPeekT=0.7;
       beep(240,0.14,"square",0.06);
       return;
     }
-    if(R.nitroLeft<=0){ say("ニトロは使用済み","#a9b2d8"); return; }
+    if(R.nitroLeft<=0){
+      R.nitroPeekT=0.7; R.nitroShakeT=0.35;
+      beep(240,0.12,"square",0.05); return;
+    }
     if(R.gear<nitro.gear||(R.gear===nitro.gear&&R.gearT<0.7)){
-      say("まだ使えない（"+(nitro.gear+1)+"速でスワイプ）","#ff9f43");
+      R.nitroShakeT=0.35; if(R.nitroState==="wait") R.nitroPeekT=0.7;
       beep(240,0.14,"square",0.06);
       return;
     }
     R.nitroLeft=0; R.nitroGear=R.gear+1;
+    R.nitroBurstWeak=R.gear>nitro.gear; nitroBurst(R);
     R.slow={ t:0, phase:"intro", idx:0, needle:0,
              center:0.55+Math.random()*0.25, results:[],
              weak:R.gear>nitro.gear, comboP:0, shake:0, clickT:0,
@@ -2732,6 +2739,27 @@ function newZeroRace(rival){
   }
   R.update=function(dt){
     R.t+=dt; if(R.msgT>0)R.msgT-=dt;
+    if(R.nitroPopT>0)R.nitroPopT-=dt;
+    if(R.nitroShakeT>0)R.nitroShakeT-=dt;
+    if(R.nitroPeekT>0)R.nitroPeekT-=dt;
+    if(R.nitroBurstT>0)R.nitroBurstT-=dt;
+    if(R.nitroMissAge<90)R.nitroMissAge+=dt;
+    if(R.nitroFx) for(var nfi=R.nitroFx.length-1;nfi>=0;nfi--){
+      var np2=R.nitroFx[nfi]; np2.life-=dt;
+      if(np2.life<=0){ R.nitroFx.splice(nfi,1); continue; }
+      np2.x+=np2.vx*dt; np2.y+=np2.vy*dt; np2.vy+=np2.grav*dt;
+    }
+    /* charge sparks rising around the bottle as the window nears */
+    if(R.phase==="run"&&!R.slow&&R.nitroLeft>0){
+      var nap=R.nitroState==="approach"?nitroApproach(R):1;
+      var nrate=R.nitroState==="approach"?3+16*nap
+        :(R.nitroState==="ready"||R.nitroState==="closing")?30:0;
+      if(nrate&&Math.random()<dt*nrate)
+        nitroSpark(R,NITRO_CX+(Math.random()-0.5)*40,216,
+          (Math.random()-0.5)*14,-22-Math.random()*(18+34*nap),
+          0.5+Math.random()*0.4,Math.random()<0.3?3:2,
+          Math.random()<0.25?"255,255,255":"110,220,255",-30);
+    }
     /* nitro slow-mo: the world (both cars) crawls at 10% while the
        pistons move in real time, for a long 3.5-5.5 seconds */
     var pdt=dt;
@@ -2840,14 +2868,17 @@ function newZeroRace(rival){
           :R.gearT<0.7?"approach":(rpm<0.88?"ready":"closing");
       else R.nitroState="missed";
       if(R.nitroState!==R.nitroPrev&&!R.slow){
-        if(R.nitroState==="approach") beep(660,0.12,"square",0.05);
+        if(R.nitroState==="approach"){
+          R.nitroPopT=0.35; beep(660,0.12,"square",0.05);
+        }
         else if(R.nitroState==="ready"){
+          R.flash=Math.max(R.flash,0.16); R.flashColor="140,225,255";
           beep(1046,0.12,"square",0.09);
           setTimeout(function(){ beep(1568,0.16,"square",0.09); },110);
         }
         else if(R.nitroState==="closing") beep(880,0.1,"square",0.06);
         else if(R.nitroState==="missed"){
-          say("ニトロ区間を逃した…","#ff9f43"); beep(220,0.25,"sawtooth",0.07);
+          R.nitroMissAge=0; beep(220,0.25,"sawtooth",0.07);
         }
       }
       R.nitroPrev=R.nitroState;
@@ -3141,23 +3172,51 @@ function drawZero(R){
     ctx.fillStyle="rgba("+R.flashColor+","+(R.flash*0.55).toFixed(3)+")";
     ctx.fillRect(0,0,W,H);
   }
-  /* progress bar, with the nitro part's window marked (approx.) */
+  /* progress bar; the nitro window segment matches the bottle:
+     deep blue, filling cyan on approach, bright with moving
+     stripes while open, orange as it closes, grey once missed
+     or used, with the equipped bottle as its icon (no label) */
   px(60,8,360,7,"rgba(10,14,32,.65)");
-  var nw0=60+360*R.nitroType.lo, nw1=60+360*R.nitroType.hi;
-  var winGlow=(R.nitroState==="ready"||R.nitroState==="closing")
-    ?(0.65+0.35*Math.sin(R.t*12))
-    :(R.nitroState==="approach"?(0.45+0.3*Math.sin(R.t*7)):0.4);
-  px(nw0,4,nw1-nw0,15,R.nitroLeft>0?"rgba(53,208,230,"+winGlow.toFixed(2)+")":"rgba(120,130,160,.3)");
-  px(nw0,4,2,15,"#aef3ff"); px(nw1-2,4,2,15,"#aef3ff");
-  ctx.font="10px DotGothic16, sans-serif";
-  ctx.fillStyle=(R.nitroState==="ready"||R.nitroState==="closing")?"#aef3ff":"#a9e6ff";
-  ctx.textAlign="center";
-  ctx.fillText("ニトロ区間（"+(R.nitroType.gear+1)+"速）",(nw0+nw1)/2,25); ctx.textAlign="left";
   px(60,8,360*clamp(R.x/COURSE,0,1),7,"#35d0e6");
   px(60+360*clamp(R.rx/COURSE,0,1)-3,5,6,13,"#ff5252");
   px(60+360*clamp(R.x/COURSE,0,1)-3,5,6,13,"#ffd23f");
+  var nw0=60+360*R.nitroType.lo, nw1=60+360*R.nitroType.hi;
+  var nst=R.nitroState, nDead=R.nitroLeft<=0||nst==="missed";
+  var segFill=nDead?0:nst==="approach"?nitroApproach(R)
+    :(nst==="ready"||nst==="closing")?1:0;
+  px(nw0,3,nw1-nw0,17,nDead?"rgba(90,98,120,.5)":"rgba(16,52,110,.92)");
+  if(segFill>0){
+    var segPulse=0.72+0.28*Math.sin(R.t*(nst==="closing"?14:10));
+    px(nw0,3,(nw1-nw0)*segFill,17,nst==="closing"
+      ?"rgba(255,150,60,"+segPulse.toFixed(2)+")"
+      :"rgba(53,208,230,"+(nst==="approach"?0.55+0.35*segFill:segPulse).toFixed(2)+")");
+  }
+  if(nst==="ready"||nst==="closing"){
+    ctx.save(); ctx.beginPath(); ctx.rect(nw0,3,nw1-nw0,17); ctx.clip();
+    ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.lineWidth=3;
+    var soff2=(R.t*46)%18;
+    for(var sxi=nw0-18+soff2;sxi<nw1+6;sxi+=18){
+      ctx.beginPath(); ctx.moveTo(sxi,21); ctx.lineTo(sxi+9,2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  px(nw0-1,2,3,19,nDead?"rgba(160,168,190,.6)":"#aef3ff");
+  px(nw1-2,2,3,19,nDead?"rgba(160,168,190,.6)":"#aef3ff");
+  var nIcon=loadSprite("assets/parts/nitro-"+Math.max(1,R.nitroLv||0)+".png");
+  if(nIcon.complete&&nIcon.naturalWidth){
+    var nih=15, niw=nih*nIcon.naturalWidth/nIcon.naturalHeight;
+    px((nw0+nw1)/2-8,2,16,18,"rgba(5,16,36,.55)");
+    ctx.save();
+    ctx.globalAlpha=nDead?0.35:0.95;
+    if(nDead||!(R.nitroLv>0)) ctx.filter=nDead?"grayscale(1)":"saturate(.35)";
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(nIcon,Math.round((nw0+nw1)/2-niw/2),4,Math.round(niw),nih);
+    ctx.restore();
+  }
+
   ctx.font="10px DotGothic16, sans-serif"; ctx.fillStyle="#fff";
   ctx.fillText("START",24,15); ctx.fillText("GOAL",426,15);
+  drawNitroBottle(R);
   /* long shift gauge along the bottom */
   drawLongGauge(R);
   /* lights */
@@ -3234,61 +3293,19 @@ function drawZero(R){
       R.phase==="ready"?"#ffd23f":R.falseStart>0?"#ffb3b3":!R.revHolding?"#ffd23f":deadCenter?"#ffe678":inCircle?"#4ade80":"#ff9f43",
       15,210);
   }
-  /* nitro guidance, deliberately unmissable: an approach banner
-     with a filling gauge, then a pulsing edge glow + big "now"
-     banner with a draining remaining gauge, then a missed note.
-     Swipe direction does not matter, so the arrows point every
-     way at once. */
-  if(R.phase==="run"&&!R.slow&&R.nitroLeft>0){
-    var nt2=R.nitroType;
-    if(R.nitroState==="approach"){
-      var ap2=R.gear<nt2.gear
-        ? clamp((R.gearT/R.gearDur[R.gear]-0.35)/(1-0.35+0.7/R.gearDur[nt2.gear]),0,1)
-        : clamp(R.gearT/0.7,0,1);
-      px(96,32,288,34,"rgba(5,20,32,.82)");
-      ctx.strokeStyle="#35d0e6"; ctx.lineWidth=2; ctx.strokeRect(96,32,288,34);
-      centerMsg("まもなくニトロ区間… スワイプの準備","#a9e6ff",16,50);
-      px(112,56,256,6,"rgba(53,208,230,.25)");
-      px(112,56,256*ap2,6,"#35d0e6");
-    } else if(R.nitroState==="ready"||R.nitroState==="closing"){
-      var closing=R.nitroState==="closing";
-      var pulse=0.5+0.5*Math.sin(R.t*(closing?14:9));
-      var edgeC=closing?"255,140,60":"53,208,230";
-      /* glowing screen edge, impossible to miss */
-      ctx.strokeStyle="rgba("+edgeC+","+(0.45+0.5*pulse).toFixed(2)+")";
-      ctx.lineWidth=5; ctx.strokeRect(3,3,W-6,H-6);
-      ctx.strokeStyle="rgba("+edgeC+","+(0.18+0.3*pulse).toFixed(2)+")";
-      ctx.lineWidth=10; ctx.strokeRect(10,10,W-20,H-20);
-      var bw=300+10*pulse;
-      px(240-bw/2,30,bw,44,"rgba(5,20,32,"+(0.78+0.18*pulse).toFixed(2)+")");
-      ctx.strokeStyle=closing?"#ff9f43":"#7fe7ff"; ctx.lineWidth=3;
-      ctx.strokeRect(240-bw/2,30,bw,44);
-      centerMsg(closing?"ニトロ区間まもなく終了！":"今！ スワイプ！",
-        closing?"#ffb066":"#aef3ff",Math.round(23+3*pulse),56);
-      /* remaining gauge: drains as the window runs out */
-      var remain=clamp((0.98-R.rpmFrac())/(0.98-0.40),0,1);
-      px(240-bw/2+12,64,bw-24,6,"rgba(255,255,255,.22)");
-      px(240-bw/2+12,64,(bw-24)*remain,6,closing?"#ff9f43":"#35d0e6");
-      /* arrows flying outward in every direction: any swipe works */
-      for(var ai=0;ai<8;ai++){
-        var ang=ai*Math.PI/4, ph=(R.t*1.6+ai*0.13)%1;
-        var ax0=240+Math.cos(ang)*(70+ph*46), ay0=118+Math.sin(ang)*(26+ph*30);
-        ctx.strokeStyle="rgba("+edgeC+","+(0.85*(1-ph)).toFixed(2)+")";
-        ctx.lineWidth=3;
-        ctx.beginPath();
-        ctx.moveTo(ax0-Math.cos(ang)*13,ay0-Math.sin(ang)*13);
-        ctx.lineTo(ax0,ay0); ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(ax0-Math.cos(ang-0.6)*8,ay0-Math.sin(ang-0.6)*8);
-        ctx.lineTo(ax0,ay0);
-        ctx.lineTo(ax0-Math.cos(ang+0.6)*8,ay0-Math.sin(ang+0.6)*8);
-        ctx.stroke();
-      }
-    } else if(R.nitroState==="missed"){
-      px(110,34,260,26,"rgba(40,24,8,.8)");
-      ctx.strokeStyle="#ff9f43"; ctx.lineWidth=2; ctx.strokeRect(110,34,260,26);
-      centerMsg("ニトロ区間を逃した…（スワイプで弱いニトロ）","#ffb066",13,52);
-    }
+  /* nitro guidance is the bottle on the gauge (drawNitroBottle):
+     no sentences. While the window is open the screen edge also
+     glows -- cyan, then orange as it closes -- so "now" reads in
+     peripheral vision while the eyes stay on the gauge. */
+  if(R.phase==="run"&&!R.slow&&R.nitroLeft>0
+     &&(R.nitroState==="ready"||R.nitroState==="closing")){
+    var nClosing=R.nitroState==="closing";
+    var nPulse=0.5+0.5*Math.sin(R.t*(nClosing?14:9));
+    var nEdge=nClosing?"255,140,60":"53,208,230";
+    ctx.strokeStyle="rgba("+nEdge+","+(0.40+0.45*nPulse).toFixed(2)+")";
+    ctx.lineWidth=4; ctx.strokeRect(2,2,W-4,H-4);
+    ctx.strokeStyle="rgba("+nEdge+","+(0.14+0.24*nPulse).toFixed(2)+")";
+    ctx.lineWidth=8; ctx.strokeRect(8,8,W-16,H-16);
   }
   if(R.msgT>0 && (R.phase!=="lights"||R.msg.indexOf("フライング")>=0)){
     /* shift instructions stay modest: the big judgement word is
@@ -3336,9 +3353,162 @@ function drawZero(R){
   if(R.phase==="run"&&!R.slow&&R.gear<=1){
     ctx.font="12px DotGothic16, sans-serif";
     ctx.fillStyle="rgba(238,241,255,.78)";
-    ctx.fillText("タップ2回＝シフト（上端→下端）　スワイプ＝ニトロ",12,214);
+    ctx.fillText("タップ2回＝シフト（上端→下端）",12,214);
   }
   if(R.slow) drawPistons(R);
+}
+/* ---- nitro bottle HUD ----
+   The equipped nitro part's own image, docked at the right end
+   just above the shift-gauge strip where the eyes already are.
+   It pops in as the window approaches and charges up (ring, glow,
+   rising sparks, growing/brighter bottle); inside the window it
+   swells past the strip, flares, rings and shows a wordless
+   swipe glyph; as the window closes it turns orange and shakes
+   while the plate drains. Missed, it greys, sinks and fades to
+   a faint ghost (a late swipe still fires the weak nitro).
+   Fired, it bursts into particles into the slow motion.
+   Stock (Lv0) shows the Lv1 bottle desaturated. */
+var NITRO_CX=449, NITRO_BASE=220;
+function nitroApproach(R){
+  var nt=R.nitroType;
+  if(R.gear<nt.gear)
+    return clamp((R.gearT/R.gearDur[R.gear]-0.35)
+                 /(1-0.35+0.7/R.gearDur[nt.gear]),0,1);
+  return clamp(R.gearT/0.7,0,1);
+}
+function nitroRemain(R){
+  return clamp((0.98-R.rpmFrac())/(0.98-0.40),0,1);
+}
+function nitroSpark(R,x,y,vx,vy,life,size,color,grav){
+  if(!R.nitroFx) R.nitroFx=[];
+  if(R.nitroFx.length>90) R.nitroFx.shift();
+  R.nitroFx.push({x:x,y:y,vx:vx,vy:vy,life:life,max:life,
+                  size:size,color:color,grav:grav||0});
+}
+function nitroBurst(R){
+  R.nitroBurstT=0.55;
+  for(var i=0;i<30;i++){
+    var a=Math.random()*Math.PI*2, sp=40+Math.random()*110;
+    nitroSpark(R,NITRO_CX,192,Math.cos(a)*sp,Math.sin(a)*sp-30,
+      0.4+Math.random()*0.4,3+(i%3),
+      i%4===0?"255,230,120":i%2?"127,231,255":"255,255,255",150);
+  }
+}
+function drawNitroBottle(R){
+  var st=R.nitroState, lv=R.nitroLv||0;
+  var bursting=R.nitroBurstT>0, peeking=R.nitroPeekT>0;
+  var show=bursting||peeking||
+    (R.phase==="run"&&!R.slow&&R.nitroLeft>0&&
+     (st==="approach"||st==="ready"||st==="closing"||st==="missed"));
+  if(show){
+    var ap=st==="approach"?nitroApproach(R):1;
+    var ready=st==="ready"||st==="closing", closing=st==="closing";
+    var missed=st==="missed"&&!bursting;
+    var remain=ready?nitroRemain(R):1;
+    var pulse=0.5+0.5*Math.sin(R.t*(closing?14:9));
+    var h, alpha=1, sink=0, bu=0;
+    if(bursting){
+      bu=1-R.nitroBurstT/0.55;
+      h=(R.nitroBurstWeak?50:62)+36*bu; alpha=1-bu;
+    } else if(missed){
+      var ma=Math.min(1,(R.nitroMissAge||0)/1.4);
+      h=52-9*ma; sink=10*ma; alpha=1-0.82*ma;
+    } else if(ready) h=60+6*pulse;
+    else if(peeking&&(st==="wait"||R.nitroLeft<=0)){
+      h=48; alpha=Math.min(1,R.nitroPeekT/0.25)*0.85;
+    } else { h=40+14*ap; alpha=0.40+0.60*ap; }
+    if(st==="approach"&&R.nitroPopT>0){
+      var pu=1-R.nitroPopT/0.35, pw=pu-1;
+      h*=Math.max(0.05,1+2.70158*pw*pw*pw+1.70158*pw*pw);
+    }
+    var shakeX=R.nitroShakeT>0?Math.sin(R.t*75)*3*(R.nitroShakeT/0.35)
+              :closing?Math.sin(R.t*60)*1.2:0;
+    var bobY=ready?-2*pulse:Math.sin(R.t*3)*1;
+    var cx=NITRO_CX+shakeX, base=NITRO_BASE+sink+bobY;
+    /* charge ring around the bottle: fills as the window nears,
+       full and bright while open, drains orange as it closes */
+    if(!bursting){
+      var ringF=missed?0:closing?remain:ready?1:ap;
+      var ringY=base-h/2, ringR=33;
+      ctx.strokeStyle="rgba(10,18,40,"+(0.45*alpha).toFixed(2)+")";
+      ctx.lineWidth=6;
+      ctx.beginPath(); ctx.arc(cx,ringY,ringR,0,7); ctx.stroke();
+      if(ringF>0){
+        ctx.strokeStyle=closing
+          ?"rgba(255,150,60,"+(0.75+0.25*pulse).toFixed(2)+")"
+          :ready?"rgba(140,235,255,"+(0.8+0.2*pulse).toFixed(2)+")"
+          :"rgba(53,208,230,"+((0.35+0.65*ap)*alpha).toFixed(2)+")";
+        ctx.lineWidth=ready?5:4; ctx.lineCap="round";
+        ctx.beginPath();
+        ctx.arc(cx,ringY,ringR,-Math.PI/2,-Math.PI/2+ringF*Math.PI*2);
+        ctx.stroke(); ctx.lineCap="butt";
+      }
+    }
+    /* glow behind the bottle */
+    var glowA=bursting?0.65*(1-bu):missed?0.08
+      :ready?0.42+0.34*pulse:(0.10+0.34*ap)*alpha;
+    var glowC=closing?"255,150,60":missed?"150,158,185":"80,205,255";
+    var gr=Math.max(20,h*0.85);
+    var gg=ctx.createRadialGradient(cx,base-h/2,2,cx,base-h/2,gr);
+    gg.addColorStop(0,"rgba("+glowC+","+glowA.toFixed(2)+")");
+    gg.addColorStop(1,"rgba("+glowC+",0)");
+    ctx.fillStyle=gg; ctx.fillRect(cx-gr,base-h/2-gr,gr*2,gr*2);
+    /* expanding rings while the window is open (or bursting) */
+    if(ready||bursting){
+      for(var ri=0;ri<2;ri++){
+        var rp=bursting?bu:((R.t*1.15+ri*0.5)%1);
+        ctx.strokeStyle="rgba("+(closing?"255,170,90":"140,230,255")+","
+          +((bursting?0.8:0.55)*(1-rp)*alpha).toFixed(2)+")";
+        ctx.lineWidth=3-2*rp;
+        ctx.beginPath();
+        ctx.ellipse(cx,base-h/2,20+34*rp,(20+34*rp)*0.82,0,0,7);
+        ctx.stroke();
+      }
+    }
+    /* the equipped bottle itself */
+    var im=loadSprite("assets/parts/nitro-"+Math.max(1,lv)+".png");
+    if(im.complete&&im.naturalWidth){
+      var w=h*im.naturalWidth/im.naturalHeight;
+      if(w>48){ h*=48/w; w=48; }
+      var bright=bursting?1.7:missed?0.72:ready?1.14+0.26*pulse
+        :st==="approach"?0.68+0.52*ap:0.85;
+      ctx.save();
+      ctx.globalAlpha=alpha;
+      ctx.filter=(missed||(peeking&&R.nitroLeft<=0)?"grayscale(1) "
+                 :lv===0?"saturate(.35) ":"")
+        +"brightness("+bright.toFixed(2)+")";
+      ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(im,Math.round(cx-w/2),Math.round(base-h),
+                    Math.round(w),Math.round(h));
+      ctx.restore();
+    }
+    /* wordless swipe glyph: a fingertip dot sweeping back and
+       forth across the bottle with a trail and chevron */
+    if(ready){
+      var ph=(R.t*1.5)%2, dir=ph<1?1:-1, uu=ph<1?ph:2-ph;
+      var eu=uu*uu*(3-2*uu), dotX=cx-23+46*eu, dotY=base-16;
+      for(var ti=1;ti<=4;ti++){
+        ctx.fillStyle="rgba(174,243,255,"+(0.42-0.09*ti).toFixed(2)+")";
+        ctx.beginPath();
+        ctx.arc(dotX-dir*ti*7,dotY,4.5-ti*0.8,0,7); ctx.fill();
+      }
+      ctx.fillStyle="rgba(5,20,32,.55)";
+      ctx.beginPath(); ctx.arc(dotX,dotY,7,0,7); ctx.fill();
+      ctx.fillStyle="#ffffff";
+      ctx.beginPath(); ctx.arc(dotX,dotY,5,0,7); ctx.fill();
+      ctx.strokeStyle=closing?"#ffb066":"#aef3ff"; ctx.lineWidth=3;
+      ctx.beginPath();
+      ctx.moveTo(dotX+dir*10,dotY-6); ctx.lineTo(dotX+dir*17,dotY);
+      ctx.lineTo(dotX+dir*10,dotY+6); ctx.stroke();
+    }
+  }
+  /* charge / burst particles, HUD space, finish even in slow-mo */
+  if(R.nitroFx) for(var fi=0;fi<R.nitroFx.length;fi++){
+    var fp=R.nitroFx[fi], fa=clamp(fp.life/fp.max,0,1);
+    var fs=Math.max(2,Math.round(fp.size*fa)+1);
+    ctx.fillStyle="rgba("+fp.color+","+(0.95*fa).toFixed(2)+")";
+    ctx.fillRect(Math.round(fp.x-fs/2),Math.round(fp.y-fs/2),fs,fs);
+  }
 }
 var grayCv=document.createElement("canvas"); grayCv.width=480; grayCv.height=270;
 var grayCtx=grayCv.getContext("2d");
