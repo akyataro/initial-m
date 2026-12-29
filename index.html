@@ -4,10 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
-<link rel="apple-touch-icon" href="icon-192.png" />
-<link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#0d1226" />
+<link rel="icon" href="data:," />
 <title>車レースミニゲーム試作</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -108,7 +105,7 @@
     background:linear-gradient(90deg,#fffbe0 0 34%,#f2e600 34% 100%); }
   .tendency .tbars{ display:grid; grid-template-columns:1fr; gap:6px 14px; margin-top:10px; }
   .garage-right{ max-height:min(80vh,840px); max-height:min(80dvh,840px);
-    overflow-y:auto; overscroll-behavior:contain; padding-right:5px;
+    overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; padding-right:5px;
     scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
   .garage-right::-webkit-scrollbar{ width:8px; }
   .garage-right::-webkit-scrollbar-thumb{ background:var(--line); }
@@ -159,8 +156,8 @@
   .preset-row button{ min-height:40px; padding:6px 14px; background:var(--panel2); color:var(--ink);
     border:2px solid var(--line); font-size:13.5px; font-family:"DotGothic16",sans-serif; }
   .preset-row button:active{ border-color:var(--cyan); }
-  .parts-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  @media (max-width:820px){ .parts-grid{ grid-template-columns:1fr; } }
+  .parts-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  @media (max-width:820px){ .parts-grid{ grid-template-columns:minmax(0,1fr); } }
   @media (max-width:640px){
     .garage-right .part{ padding:8px; }
     .garage-right .part .pimgwrap{ height:62px; }
@@ -170,19 +167,19 @@
     .garage-right .nitro-type .ntbtns button{ min-width:0; font-size:12.5px; }
     .garage-right .nitro-type .ntbtns{ flex-direction:column; }
   }
-  .part{ background:var(--panel2); border:2px solid var(--line); padding:10px; display:flex; flex-direction:column; }
+  .part{ background:var(--panel2); border:2px solid var(--line); padding:10px; display:flex; flex-direction:column; min-width:0; }
   .part.equipped{ border-color:var(--cyan); }
   .part .pimgwrap{ height:84px; display:flex; align-items:center; justify-content:center;
     background:radial-gradient(120px 60px at 50% 60%, #2a3568 0%, #141b3a 75%); border:1px solid var(--line); }
   .part img.pimg{ max-width:88%; max-height:78px; width:auto; height:auto; image-rendering:pixelated;
     filter:drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
   .part img.pimg.stock{ filter:grayscale(.9) brightness(.55); }
-  .part .pname{ font-size:15px; margin-top:8px; }
+  .part .pname{ font-size:15px; margin-top:8px; flex-wrap:wrap; }
   .part .plvname{ font-size:12.5px; color:var(--yellow); min-height:1.4em; }
   .part .peff{ font-size:12px; color:var(--sub); line-height:1.55; flex:1; }
   .part .peff .demerit{ color:var(--orange); }
   .part .lvbtns{ display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-top:8px; }
-  .part .lvbtns button{ min-height:38px; padding:4px 0; font-size:11.5px; white-space:nowrap; background:#0d1226; color:var(--sub);
+  .part .lvbtns button{ min-height:38px; padding:4px 0; font-size:11.5px; white-space:nowrap; min-width:0; background:#0d1226; color:var(--sub);
     border:2px solid var(--line); font-family:"DotGothic16",sans-serif; }
   .part .lvbtns button.on{ background:var(--yellow); color:#10162e; border-color:var(--yellow); }
   .nitro-type{ margin-top:12px; background:var(--panel2); border:2px solid var(--line); padding:10px 12px; }
@@ -254,7 +251,7 @@
   .info-table th{ color:var(--ink); background:#0d1226; }
   .info-table tr.cur td{ color:var(--yellow); background:rgba(255,210,63,.08); }
   .part .lvbtns button.locked{ opacity:.38; }
-  .part .buyrow{ display:flex; align-items:center; gap:8px; margin-top:8px;
+  .part .buyrow{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px;
     padding-top:8px; border-top:1px solid var(--line); font-size:12.5px; color:var(--sub); }
   .part .buyrow .price{ color:var(--yellow); font-family:"DotGothic16",sans-serif; }
   .part .buyrow .short{ color:var(--orange); }
@@ -275,6 +272,39 @@
   .save-tools .msg{ min-height:1.5em; margin-top:8px; font-size:12.5px; color:var(--cyan); }
   .future{ margin-top:16px; font-size:13px; color:var(--sub); line-height:1.8; }
   .future b{ color:var(--ink); }
+
+  /* ---- command menu / place screens (ゼロヨンチャンプ風) ---- */
+  .cmd-menu{ margin-top:14px; background:#05070f; border:3px solid #fff;
+    box-shadow:0 0 0 3px #000, 0 10px 28px rgba(0,0,0,.5); padding:8px; }
+  .cmd-btn{ display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 14px;
+    width:100%; text-align:left; background:transparent; border:0; color:var(--ink);
+    font-family:"DotGothic16",sans-serif; font-size:clamp(20px,5vw,26px);
+    padding:12px 14px 12px 40px; position:relative; min-height:56px; }
+  .cmd-btn .sub{ font-size:12.5px; color:var(--sub); }
+  .cmd-btn::before{ content:"\25B6"; position:absolute; left:13px; top:50%;
+    transform:translateY(-50%); color:var(--yellow); font-size:17px; opacity:0; }
+  .cmd-btn:hover, .cmd-btn:focus-visible{ background:#171e3d; outline:2px solid var(--cyan); outline-offset:-2px; }
+  .cmd-btn:hover::before, .cmd-btn:focus-visible::before{ opacity:1; }
+  .screen-head{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .back-btn{ min-height:44px; padding:6px 16px; background:#05070f; color:var(--ink);
+    border:2px solid #fff; box-shadow:0 0 0 2px #000;
+    font-family:"DotGothic16",sans-serif; font-size:16px; }
+  .back-btn:active{ background:#171e3d; }
+  .place-title{ font-size:clamp(20px,5vw,26px); color:var(--yellow); }
+  /* stubborn shopkeeper: name + one short line, no portrait yet */
+  .oyaji{ display:flex; gap:8px 16px; flex-wrap:wrap; align-items:flex-start;
+    background:#05070f; border:3px solid #fff; box-shadow:0 0 0 3px #000;
+    padding:12px 14px; margin-top:12px; }
+  .oyaji .who{ color:var(--yellow); font-size:17px; white-space:nowrap;
+    font-family:"DotGothic16",sans-serif; padding-top:2px; }
+  .oyaji .line{ flex:1; min-width:min(240px,100%); font-size:16.5px; line-height:1.65;
+    font-family:"DotGothic16",sans-serif; }
+  .oyaji .meta{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+  .oyaji .progress{ font-size:12px; color:var(--sub); }
+  .part.recommended{ border-color:var(--yellow); box-shadow:0 0 0 1px var(--yellow); }
+  .rec-badge{ background:var(--yellow); color:#10162e; font-size:11px; padding:1px 7px;
+    margin-left:6px; vertical-align:2px; font-family:"DotGothic16",sans-serif; white-space:nowrap; }
+  .part .buyrow .lockmsg{ color:var(--orange); margin-left:auto; text-align:right; }
 
   /* ---- race screen ---- */
   #raceScreen{ display:none; flex-direction:column; justify-content:center;
@@ -364,6 +394,8 @@
 
   <!-- ===== HOME ===== -->
   <div id="homeScreen">
+    <!-- ===== MENU: car + wallet + commands ===== -->
+    <div id="menuScreen">
     <div class="hero">
       <img class="bg" src="assets/menu-bg.webp" alt="海沿いの道、松の木、漁船のドット絵背景">
       <div class="car-wrap" id="heroCar" data-brake="0">
@@ -376,21 +408,30 @@
         <span class="wallet dot" id="wallet">所持金 0円</span>
       </div>
     </div>
-
-    <div class="howto">
-      <div class="card">
-        <h2>直線バトル<span class="tag zero dot">直線勝負</span><button class="plus-btn" type="button" data-info="howtoZero" aria-label="直線バトルの詳しい説明">＋</button></h2>
-        <p>発進は<b>丸を緑の円にキープ→青で離す</b>。シフトは<b>タップ2回</b>、ニトロは<b>スワイプ</b>。</p>
-      </div>
-      <div class="card">
-        <h2>峠バトル<span class="tag touge dot">糸通し</span><button class="plus-btn" type="button" data-info="howtoTouge" aria-label="峠バトルの詳しい説明">＋</button></h2>
-        <p><b>長押しで針アップ、離すとダウン</b>。光る理想ラインの帯の中をキープ。</p>
-      </div>
+      <nav class="cmd-menu" aria-label="コマンド">
+        <button class="cmd-btn" type="button" data-go="shop">店に行く<span class="sub">パーツ購入・チューン</span></button>
+        <button class="cmd-btn" type="button" data-go="town">街に行く<span class="sub">直線バトル</span></button>
+        <button class="cmd-btn" type="button" data-go="touge">峠に行く<span class="sub">峠バトル</span></button>
+      </nav>
     </div>
 
-    <section class="panel" aria-label="パーツ試着">
-      <h2>ガレージ（パーツ試着）<button class="plus-btn" type="button" data-info="garage" aria-label="ガレージの詳しい説明">＋</button></h2>
-      <p class="note" id="garageNote">速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。パーツは購入制、所有Lv以下の付け替えは無料です。</p>
+    <!-- ===== SHOP ===== -->
+    <div id="shopScreen" style="display:none">
+      <div class="screen-head">
+        <button class="back-btn" type="button" data-go="menu">◀ 戻る</button>
+        <span class="place-title dot">チューニングショップ</span>
+      </div>
+      <div class="oyaji" aria-live="polite">
+        <span class="who">頑固おやじ「鉄さん」</span>
+        <span class="line" id="oyajiLine"></span>
+        <span class="meta">
+          <span class="wallet dot" id="walletShop" style="margin-left:0">所持金 0円</span>
+          <span class="progress" id="oyajiProgress"></span>
+        </span>
+      </div>
+    <section class="panel" aria-label="チューニングショップ">
+      <h2>パーツ一覧<button class="plus-btn" type="button" data-info="garage" aria-label="店の詳しい説明">＋</button></h2>
+      <p class="note" id="garageNote">速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。付け替えは無料です。</p>
       <div class="garage-layout">
         <div class="tendency garage-left" aria-live="polite">
           <span class="tlabel dot" id="tendencyLabel">いまの装備：ノーマル</span>
@@ -431,13 +472,31 @@
         </div>
       </div>
     </section>
+    </div>
 
+    <!-- ===== RIVALS (街=直線 / 峠) ===== -->
+    <div id="rivalScreen" style="display:none">
+      <div class="screen-head">
+        <button class="back-btn" type="button" data-go="menu">◀ 戻る</button>
+        <span class="place-title dot" id="placeTitle">街</span>
+      </div>
+    <div class="howto">
+      <div class="card" id="howtoZeroCard">
+        <h2>直線バトル<span class="tag zero dot">直線勝負</span><button class="plus-btn" type="button" data-info="howtoZero" aria-label="直線バトルの詳しい説明">＋</button></h2>
+        <p>発進は<b>丸を緑の円にキープ→青で離す</b>。シフトは<b>タップ2回</b>、ニトロは<b>スワイプ</b>。</p>
+      </div>
+      <div class="card" id="howtoTougeCard">
+        <h2>峠バトル<span class="tag touge dot">糸通し</span><button class="plus-btn" type="button" data-info="howtoTouge" aria-label="峠バトルの詳しい説明">＋</button></h2>
+        <p><b>長押しで針アップ、離すとダウン</b>。光る理想ラインの帯の中をキープ。</p>
+      </div>
+    </div>
     <section class="panel" aria-label="ライバル">
-      <h2>ライバル<button class="plus-btn" type="button" data-info="rivals" aria-label="ライバルの詳しい説明">＋</button></h2>
-      <p class="note">リトライは無制限、報酬は初回クリアのみ。ライバルは直線バトルか峠バトル、どちらか一方の専門です。</p>
+      <h2><span id="rivalTitle">ライバル</span><button class="plus-btn" type="button" data-info="rivals" aria-label="ライバルの詳しい説明">＋</button></h2>
+      <p class="note" id="rivalNote">リトライは無制限、報酬は初回クリアのみ。</p>
       <div class="rivals" id="rivalList"></div>
       <p class="future">中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>初代インサイト（赤）</b>。富谷エリアを制覇したら並ぶ予定です。</p>
     </section>
+    </div>
   </div>
 
   <!-- ===== RACE ===== -->
@@ -852,15 +911,92 @@ function lerp(a,b,t){ return a+(b-a)*t; }
    (array of {date, steps, sleepScore, activityMinutes}).
    Without that file, dummy data for the last 7 days is used. */
 var SAVE_KEY="sonica-race-save-v1";
-var PRICE_BASE=[0,50000,120000,250000];
+/* Rebalanced with the stubborn-shopkeeper tier rule (buy every
+   Lv1 before any Lv2, every Lv2 before any Lv3): Lv1 averages
+   30k (12 parts = 360k), Lv2 averages 70k (840k), Lv3 averages
+   150k (1.8M); all 36 parts total exactly 3,000,000 yen.
+   PRICE_FACTOR sums to exactly 12.00, so the averages hold. */
+var PRICE_BASE=[0,30000,70000,150000];
 var PRICE_FACTOR={ turbo:1.20, ecu:0.90, flywheel:1.05, clutch:0.85,
   gear:1.10, aero:1.05, muffler:0.90, tire:1.00, susp:0.90,
   brake:0.85, light:1.15, nitroLv:1.05 };
 function partPrice(part,lv){
   if(lv<1||lv>3) return 0;
-  return Math.round(PRICE_BASE[lv]*(PRICE_FACTOR[part.id]||1)/1000)*1000;
+  return Math.round(PRICE_BASE[lv]*(PRICE_FACTOR[part.id]||1)/500)*500;
 }
 function ownedLv(id){ return state.owned[id]||0; }
+/* Stubborn shopkeeper: he only sells parts that match the car
+   and driver, so every Lv1 must be owned before any Lv2 can be
+   bought, and every Lv2 before any Lv3. Free mode: no rule. */
+function ownedCountAtLeast(lv){
+  var n=0;
+  PARTS.forEach(function(part){ if(ownedLv(part.id)>=lv) n++; });
+  return n;
+}
+function tierUnlocked(lv){
+  if(state.freeMode||lv<=1) return true;
+  return ownedCountAtLeast(lv-1)>=PARTS.length;
+}
+function remainingForTier(lv){ return PARTS.length-ownedCountAtLeast(lv-1); }
+var oyajiFlash=null; /* one-off line after a purchase */
+var OYAJI_PRIORITY=["tire","ecu","susp","muffler","clutch","brake",
+  "turbo","gear","aero","flywheel","light","nitroLv"];
+function recommendPart(){
+  if(state.freeMode) return null;
+  var cands=PARTS.filter(function(part){
+    var next=ownedLv(part.id)+1;
+    return next<=3&&tierUnlocked(next);
+  });
+  if(!cands.length) return null;
+  cands.sort(function(a,b){
+    var d=ownedLv(a.id)-ownedLv(b.id);
+    if(d) return d;
+    return OYAJI_PRIORITY.indexOf(a.id)-OYAJI_PRIORITY.indexOf(b.id);
+  });
+  return cands[0];
+}
+function oyajiState(){
+  if(state.freeMode)
+    return { text:"自由装備モードか。好きに試しな。金は取らねぇよ", recId:null };
+  var rec=recommendPart();
+  var recId=rec?rec.id:null;
+  if(oyajiFlash) return { text:oyajiFlash, recId:recId };
+  if(!rec)
+    return { text:"全部揃えたか……もう俺が教えることはねぇ。行ってこい", recId:null };
+  var next=ownedLv(rec.id)+1;
+  var name=rec.label+"（"+rec.names[next]+"）";
+  var total=0;
+  PARTS.forEach(function(part){ total+=ownedLv(part.id); });
+  if(total===0)
+    return { text:"パーツが欲しい？それならまずは"+name+"から買いな！初心者には間違いねぇから！", recId:recId };
+  if(state.wallet<partPrice(rec,next))
+    return { text:name+"が欲しけりゃ、まず金だ。歩いて稼いでこい", recId:recId };
+  var lines=next===1
+    ? ["次は"+name+"だ。順番に揃えるのが一番の近道だ",
+       "焦るな。次は"+name+"、それで間違いねぇ"]
+    : next===2
+    ? ["Lv2は"+name+"からだ。基礎が出来てるから効くんだ",
+       "次は"+name+"だ。Lv1を揃えた奴にだけ売るんだ"]
+    : ["仕上げは"+name+"だ。ここまで来たら本物だ",
+       "次は"+name+"だ。最後まで順番通りにな"];
+  return { text:lines[total%lines.length], recId:recId };
+}
+function renderOyaji(){
+  var st=oyajiState();
+  $("oyajiLine").textContent="「"+st.text+"」";
+  var prog="";
+  if(!state.freeMode){
+    if(ownedCountAtLeast(1)<PARTS.length)
+      prog="Lv1 あと"+(PARTS.length-ownedCountAtLeast(1))+"個でLv2解禁";
+    else if(ownedCountAtLeast(2)<PARTS.length)
+      prog="Lv2 あと"+(PARTS.length-ownedCountAtLeast(2))+"個でLv3解禁";
+    else if(ownedCountAtLeast(3)<PARTS.length)
+      prog="Lv3 あと"+(PARTS.length-ownedCountAtLeast(3))+"個でフルチューン";
+    else prog="フルチューン完了";
+  }
+  $("oyajiProgress").textContent=prog;
+  return st;
+}
 function saveData(){
   return { version:1, wallet:state.wallet, owned:state.owned,
     tune:state.tune, cleared:state.cleared,
@@ -1017,10 +1153,10 @@ function noiseBurst(dur, vol, freq){
 var INFO_STATIC={
   howtoZero:{ title:"直線バトル", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>はパーツで決まるギアの区間が近づくと予告が出て、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、超スローモーション＆白黒になって<b>ピストン</b>が順に現れる。適正位置でタップしてカチッカチッと押し込むほど強いブーストになる。発進からゴールまで約40秒、白線が高速で流れる直線勝負。"+"</p>" },
   howtoTouge:{ title:"峠バトル", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>さきよみパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
-  garage:{ title:"ガレージ（パーツ試着）", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買い、所有Lv以下の付け替えは無料です。検証用の自由装備モードにも切り替えられます。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
+  garage:{ title:"チューニングショップ", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店の頑固おやじは、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。所有Lv以下の付け替えは無料です。検証用の自由装備モードにも切り替えられます。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限、報酬は初回クリアのみ。ライバルは直線バトルか峠バトル、どちらか一方の専門です。</p>"
-    +"<p>カードの最高速・加速（峠はペース目安・グリップ）は強さの目安です。自分の最高速上限と加速指数はガレージで確認できます。</p>" }
+    +"<p>カードの最高速・加速（峠はペース目安・グリップ）は強さの目安です。自分の最高速上限と加速指数は店で確認できます。</p>" }
 };
 function openInfo(title, html){
   $("infoTitle").textContent=title;
@@ -1190,10 +1326,50 @@ document.addEventListener("click",function(e){
 });
 
 /* ================= home ================= */
+var currentPlace="menu", rivalMode="zero";
+function showPlace(place){
+  currentPlace=place;
+  if(place==="town") rivalMode="zero";
+  if(place==="touge") rivalMode="touge";
+  $("menuScreen").style.display=place==="menu"?"block":"none";
+  $("shopScreen").style.display=place==="shop"?"block":"none";
+  $("rivalScreen").style.display=(place==="town"||place==="touge")?"block":"none";
+  if(place==="shop"){ oyajiFlash=null; renderParts(); renderTendency(); }
+  if(place==="town"||place==="touge") renderHome();
+  if(place==="menu") updateWallet();
+  window.scrollTo(0,0);
+}
+function bindNav(){
+  var btns=document.querySelectorAll("[data-go]");
+  for(var i=0;i<btns.length;i++){
+    btns[i].addEventListener("click",function(){
+      showPlace(this.getAttribute("data-go"));
+    });
+  }
+  document.addEventListener("keydown",function(e){
+    if(race||$("infoOverlay").classList.contains("show")) return;
+    if(e.key==="Escape"&&currentPlace!=="menu"){ showPlace("menu"); return; }
+    if(currentPlace!=="menu") return;
+    if(e.key!=="ArrowDown"&&e.key!=="ArrowUp") return;
+    var cmds=document.querySelectorAll(".cmd-btn");
+    var idx=-1;
+    for(var j=0;j<cmds.length;j++) if(cmds[j]===document.activeElement) idx=j;
+    idx=e.key==="ArrowDown"?(idx+1)%cmds.length:(idx-1+cmds.length)%cmds.length;
+    cmds[idx].focus();
+    e.preventDefault();
+  });
+}
 function renderHome(){
-  $("wallet").textContent = "所持金 " + yen(state.wallet);
+  updateWallet();
+  var zero=rivalMode==="zero";
+  $("placeTitle").textContent=zero?"街":"峠";
+  $("rivalTitle").textContent=zero?"街のライバル":"峠のライバル";
+  $("rivalNote").textContent=(zero?"直線バトル":"峠バトル")
+    +"のライバル。リトライは無制限、報酬は初回クリアのみ。";
+  $("howtoZeroCard").style.display=zero?"block":"none";
+  $("howtoTougeCard").style.display=zero?"none":"block";
   var html="";
-  RIVALS.forEach(function(r){
+  RIVALS.filter(function(r){ return r.mode===rivalMode; }).forEach(function(r){
     var done = !!state.cleared[r.id];
     var stars = r.mode==="zero" ? (r.A>=3.6?5:r.A>=3.4?4:3)
                                 : (r.pace>=36.5?5:r.pace>=35.8?4:3);
@@ -1231,18 +1407,22 @@ function renderHome(){
 }
 function updateWallet(){
   $("wallet").textContent="所持金 "+yen(state.wallet);
+  var ws=$("walletShop");
+  if(ws) ws.textContent="所持金 "+yen(state.wallet);
 }
 function renderParts(){
   updateWallet();
+  var recId=renderOyaji().recId;
   var html="";
   PARTS.forEach(function(part){
     var lv=state.tune[part.id];
     var owned=ownedLv(part.id);
     var imgLv=Math.max(1,lv);
-    html += '<div class="part'+(lv>0?" equipped":"")+'">'
+    html += '<div class="part'+(lv>0?" equipped":"")+(part.id===recId?" recommended":"")+'">'
       + '<div class="pimgwrap"><img class="pimg'+(lv===0?" stock":"")+'" src="assets/parts/'+part.img+'-'+imgLv+'.png" alt="'+part.label+' '+part.names[imgLv]+'のドット絵"></div>'
       + '<div class="pname dot">'+part.label
       + '<span class="prole '+part.role+'">'+part.roleLabel+'</span>'
+      + (part.id===recId?'<span class="rec-badge">おやじのおすすめ</span>':"")
       + '<button class="plus-btn" type="button" data-info="part:'+part.id+'" aria-label="'+part.label+'の詳しい説明">＋</button></div>'
       + '<div class="plvname">'+(lv===0?"ノーマル":("Lv"+lv+" "))+" "+part.names[lv]
       + (state.freeMode?"":' <span style="color:var(--sub)">（所有Lv'+owned+'）</span>')+'</div>'
@@ -1260,6 +1440,12 @@ function renderParts(){
     if(!state.freeMode){
       if(owned>=3){
         html += '<div class="buyrow"><span>所有MAX</span></div>';
+      }else if(!tierUnlocked(owned+1)){
+        var lockLv=owned+1;
+        html += '<div class="buyrow"><span>Lv'+lockLv
+          +' <span class="price">'+yen(partPrice(part,lockLv))+'</span></span>'
+          +'<span class="lockmsg">Lv'+(lockLv-1)+'を全部揃えろ（あと'
+          +remainingForTier(lockLv)+'個）</span></div>';
       }else{
         var nextLv=owned+1, price=partPrice(part,nextLv);
         var afford=state.wallet>=price;
@@ -1287,12 +1473,24 @@ function renderParts(){
       var part=PARTS.filter(function(x){ return x.id===buyId; })[0];
       if(!part||state.freeMode) return;
       var nextLv=ownedLv(part.id)+1;
-      if(nextLv>3) return;
+      if(nextLv>3||!tierUnlocked(nextLv)) return;
       var price=partPrice(part,nextLv);
       if(state.wallet<price) return;
       state.wallet-=price;
       state.owned[part.id]=nextLv;
       state.tune[part.id]=nextLv;
+      if(ownedCountAtLeast(3)>=PARTS.length)
+        oyajiFlash="全部揃えたか……もう俺が教えることはねぇ。行ってこい";
+      else if(nextLv===1&&ownedCountAtLeast(1)>=PARTS.length)
+        oyajiFlash="……ほう、Lv1を全部揃えたか。いい根性だ。Lv2も売ってやる";
+      else if(nextLv===2&&ownedCountAtLeast(2)>=PARTS.length)
+        oyajiFlash="Lv2まで全部揃えたか。……よし、Lv3も売ってやる";
+      else{
+        var praise=["いい買い物だ","そう、その調子だ","付けた瞬間、違いが分かるはずだ"];
+        var tot=0;
+        PARTS.forEach(function(pp){ tot+=ownedLv(pp.id); });
+        oyajiFlash=praise[tot%praise.length];
+      }
       saveGame(); renderParts(); renderTendency();
     });
   }
@@ -1392,7 +1590,7 @@ function renderModeControls(){
   });
   $("garageNote").innerHTML=state.freeMode
     ? '自由装備モード（検証用）：全パーツ付け替え放題。所持金・所有Lvは変わりません。'
-    : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。パーツは購入制、所有Lv以下の付け替えは無料です。';
+    : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。付け替えは無料です。';
 }
 function bindTuning(){
   function preset(map){
@@ -1404,6 +1602,7 @@ function bindTuning(){
   }
   $("modeToggle").addEventListener("click",function(){
     state.freeMode=!state.freeMode;
+    oyajiFlash=null;
     if(!state.freeMode) PARTS.forEach(function(part){
       state.tune[part.id]=Math.min(state.tune[part.id],ownedLv(part.id));
     });
@@ -1612,8 +1811,7 @@ function endRaceToHome(){
   engineSound(0,false);
   $("raceScreen").style.display="none";
   $("homeScreen").style.display="block";
-  renderHome();
-  window.scrollTo(0,0);
+  showPlace(rivalMode==="zero"?"town":"touge");
 }
 function loop(now){
   if(!race) return;
@@ -3915,6 +4113,7 @@ function drawNeedleGauge(R){
 /* ================= init ================= */
 $("soundBtn").textContent="音："+(state.sound?"ON":"OFF");
 bindTuning();
+bindNav();
 renderHome();
 claimIncome();
 
