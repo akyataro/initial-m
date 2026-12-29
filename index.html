@@ -1,0 +1,3924 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0d1226" />
+<title>車レースミニゲーム試作</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#0d1226; --panel:#171e3d; --panel2:#1e274e; --ink:#eef1ff; --sub:#a9b2d8;
+    --yellow:#ffd23f; --cyan:#35d0e6; --red:#ff5252; --green:#4ade80; --orange:#ff9f43;
+    --line:#39437a;
+  }
+  html{ background:var(--bg); }
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+    background:
+      radial-gradient(1200px 500px at 50% -120px, #24306b 0%, transparent 60%),
+      var(--bg);
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  .wrap{ max-width:960px; margin:0 auto; padding:14px 14px 40px; }
+  .dot{ font-family:"DotGothic16",sans-serif; letter-spacing:.04em; }
+  h1,h2,h3{ font-family:"DotGothic16",sans-serif; font-weight:400; }
+  button{ font-family:inherit; cursor:pointer; }
+  button:focus-visible, select:focus-visible{ outline:3px solid var(--cyan); outline-offset:2px; }
+
+  .hero{ position:relative; border:3px solid #000; box-shadow:0 0 0 3px var(--line), 0 10px 28px rgba(0,0,0,.5); overflow:hidden; }
+  .hero img.bg{ display:block; width:100%; aspect-ratio:16/8.2; object-fit:cover; object-position:50% 62%; image-rendering:pixelated; }
+  /* player car (original Sonica sprite, as-is) */
+  .hero .car-wrap{
+    position:absolute; left:7%; bottom:13%; width:min(57%,520px);
+    filter:drop-shadow(0 6px 0 rgba(0,0,0,.35));
+  }
+  .car-wrap{ position:relative; }
+  .car-wrap img.car-sprite{ display:block; width:100%; height:auto; image-rendering:pixelated; }
+  /* side variants are 630x281 with the 560x251 body at (70,30):
+     scale up and shift left so the body keeps its old size/place
+     and only the wing (in the margin) grows out of it */
+  .car-wrap img.car-sprite.side{ width:112.5%; max-width:none; margin-left:-12.5%; }
+  @media (max-width:640px){
+    .hero .car-wrap{ left:8%; bottom:17%; width:60%; }
+    .hero .car{ display:none; }
+    .hero .cap{ background:linear-gradient(transparent, rgba(5,8,24,.94) 45%); }
+  }
+  .hero .cap{
+    position:absolute; left:0; right:0; bottom:0; padding:26px 14px 10px;
+    background:linear-gradient(transparent, rgba(5,8,24,.88));
+    display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline;
+  }
+  .hero .area{ font-size:clamp(22px,5.4vw,34px); color:var(--yellow); text-shadow:2px 2px 0 #000; }
+  .hero .car{ font-size:14px; color:#fff; text-shadow:1px 1px 0 #000; }
+  .wallet{
+    margin-left:auto; background:rgba(5,8,24,.75); border:2px solid var(--yellow);
+    color:var(--yellow); padding:4px 10px; font-size:15px;
+  }
+
+  .howto{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0 4px; }
+  @media (max-width:640px){ .howto{ grid-template-columns:1fr; } }
+  .howto .card{ background:var(--panel); border:2px solid var(--line); padding:12px 14px; }
+  .howto h2{ margin:0 0 6px; font-size:19px; }
+  .howto h2 .tag{ font-size:12px; padding:2px 8px; margin-left:8px; vertical-align:2px; color:#10162e; }
+  .tag.zero{ background:var(--cyan); } .tag.touge{ background:var(--orange); }
+  .howto p{ margin:0; font-size:13.5px; line-height:1.75; color:var(--sub); }
+  .howto b{ color:var(--ink); }
+
+  .panel{ background:var(--panel); border:2px solid var(--line); padding:14px; margin-top:16px; }
+  .panel > h2{ margin:0 0 4px; font-size:20px; color:var(--yellow); }
+  .panel .note{ margin:0 0 12px; font-size:12.5px; color:var(--sub); line-height:1.7; }
+  /* garage: wide fixed left column (car + radar + tendency)
+     and a right column where the part cards scroll vertically,
+     so the radar change is visible the moment any part changes.
+     Part descriptions are one line now, so the left frame takes
+     the freed width and the car / chart show bigger. */
+  .garage-layout{ display:grid; grid-template-columns:384px minmax(0,1fr);
+    gap:14px; align-items:start; }
+  .tendency{ background:#0d1226; border:2px solid var(--line); padding:12px 14px; }
+  .garage-left{ position:sticky; top:10px; }
+  .tendency .tlabel{ font-size:16px; color:var(--yellow); }
+  .garage-car{ overflow:hidden; margin-top:6px; padding:6px 2px 0;
+    background:radial-gradient(220px 84px at 50% 72%, #2a3568 0%, #10162e 78%);
+    border:1px solid var(--line); }
+  .garage-car .car-wrap{ width:90%; margin:0 auto; }
+  /* brake caliper peeking inside each wheel (side view only):
+     Lv1 silver, Lv2 red, Lv3 yellow, a touch bigger per level.
+     Positions are in car-wrap space (body = 0-100% wide). */
+  .car-wrap .caliper{ position:absolute; top:78.5%; height:11%; width:2%;
+    pointer-events:none; display:none;
+    clip-path:polygon(20% 0,80% 0,100% 14%,100% 86%,80% 100%,20% 100%,0 86%,0 14%);
+    filter:drop-shadow(1px 0 0 #05070f) drop-shadow(-1px 0 0 #05070f)
+           drop-shadow(0 1px 0 #05070f) drop-shadow(0 -1px 0 #05070f); }
+  .car-wrap .caliper.rear{ left:12.3%; }
+  .car-wrap .caliper.front{ left:83.6%; }
+  .car-wrap[data-brake="1"] .caliper{ display:block; transform:scale(.82,.88);
+    background:linear-gradient(90deg,#eef1f6 0 34%,#b9c0cc 34% 100%); }
+  .car-wrap[data-brake="2"] .caliper{ display:block;
+    background:linear-gradient(90deg,#ff7a5c 0 34%,#d81e26 34% 100%); }
+  .car-wrap[data-brake="3"] .caliper{ display:block; transform:scale(1.18,1.1);
+    background:linear-gradient(90deg,#fffbe0 0 34%,#f2e600 34% 100%); }
+  .tendency .tbars{ display:grid; grid-template-columns:1fr; gap:6px 14px; margin-top:10px; }
+  .garage-right{ max-height:min(80vh,840px); max-height:min(80dvh,840px);
+    overflow-y:auto; overscroll-behavior:contain; padding-right:5px;
+    scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .garage-right::-webkit-scrollbar{ width:8px; }
+  .garage-right::-webkit-scrollbar-thumb{ background:var(--line); }
+  .garage-scroll-hint{ font-size:12px; color:var(--sub); margin:0 0 8px; }
+  @media (max-width:900px){
+    .garage-layout{ grid-template-columns:330px minmax(0,1fr); }
+  }
+  @media (max-width:820px){
+    .garage-layout{ grid-template-columns:288px minmax(0,1fr); }
+  }
+  @media (max-width:640px){
+    .garage-layout{ grid-template-columns:minmax(146px,46%) minmax(0,1fr); gap:7px; }
+    .garage-left{ padding:8px 7px; top:6px; }
+    .tendency .tlabel{ font-size:13px; line-height:1.45; display:block; }
+    .garage-car .car-wrap{ width:96%; }
+    .tendency .tbars{ gap:5px; margin-top:8px; }
+    .garage-left .tbar{ gap:5px; font-size:10.5px; }
+    .garage-left .tbar .tname{ flex:0 0 4.6em; }
+    .garage-left .zone-line{ font-size:11px; }
+    .garage-left .peaky-warn{ font-size:11.5px; padding:6px 8px; }
+    .garage-left .radar-legend{ font-size:10px; }
+    .garage-left .radar-note{ display:none; }
+    .garage-right{ max-height:min(82vh,840px); max-height:min(82dvh,840px); padding-right:3px; }
+    .preset-row button{ min-height:38px; padding:5px 9px; font-size:12.5px; }
+  }
+  .peaky-warn{ display:none; margin-top:10px; padding:8px 10px; background:#3a1220;
+    border:2px solid var(--red); color:#ffb3b3; font-size:13.5px; line-height:1.6; }
+  .peaky-warn.show{ display:block; }
+  .zone-line{ margin-top:8px; font-size:12.5px; color:var(--sub); line-height:1.7; }
+  .zone-line b{ color:var(--cyan); }
+  .radar-box{ text-align:center; }
+  .radar-box svg{ width:100%; max-width:344px; height:auto; }
+  .radar-legend{ font-size:11.5px; color:var(--sub); line-height:1.7; }
+  .radar-legend .sw{ display:inline-block; width:14px; height:4px; vertical-align:middle; margin:0 4px 2px 8px; }
+  .radar-note{ font-size:11.5px; color:var(--orange); line-height:1.6; margin-top:2px; }
+  .preset-row button.danger{ border-color:var(--red); color:#ffb3b3; }
+  .part .prole{ font-size:11px; padding:1px 7px; margin-left:6px; vertical-align:2px; color:#10162e;
+    font-family:"DotGothic16",sans-serif; }
+  .prole.perf{ background:var(--red); color:#fff; } .prole.counter{ background:var(--green); }
+  .prole.reward{ background:var(--yellow); }
+  .part .peff .counter{ color:var(--green); }
+  .tbar{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--sub); }
+  .tbar .tname{ flex:0 0 5.2em; }
+  .tbar .track{ flex:1; height:12px; background:#232c57; border:1px solid var(--line); }
+  .tbar .fill{ height:100%; width:0; transition:width .18s; }
+  .fill.f-zero{ background:var(--cyan); } .fill.f-touge{ background:var(--orange); } .fill.f-peaky{ background:var(--red); }
+  .preset-row{ display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+  .preset-row button{ min-height:40px; padding:6px 14px; background:var(--panel2); color:var(--ink);
+    border:2px solid var(--line); font-size:13.5px; font-family:"DotGothic16",sans-serif; }
+  .preset-row button:active{ border-color:var(--cyan); }
+  .parts-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:820px){ .parts-grid{ grid-template-columns:1fr; } }
+  @media (max-width:640px){
+    .garage-right .part{ padding:8px; }
+    .garage-right .part .pimgwrap{ height:62px; }
+    .garage-right .part img.pimg{ max-height:56px; }
+    .garage-right .part .pname{ font-size:14px; }
+    .garage-right .part .lvbtns{ grid-template-columns:1fr 1fr; }
+    .garage-right .nitro-type .ntbtns button{ min-width:0; font-size:12.5px; }
+    .garage-right .nitro-type .ntbtns{ flex-direction:column; }
+  }
+  .part{ background:var(--panel2); border:2px solid var(--line); padding:10px; display:flex; flex-direction:column; }
+  .part.equipped{ border-color:var(--cyan); }
+  .part .pimgwrap{ height:84px; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(120px 60px at 50% 60%, #2a3568 0%, #141b3a 75%); border:1px solid var(--line); }
+  .part img.pimg{ max-width:88%; max-height:78px; width:auto; height:auto; image-rendering:pixelated;
+    filter:drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
+  .part img.pimg.stock{ filter:grayscale(.9) brightness(.55); }
+  .part .pname{ font-size:15px; margin-top:8px; }
+  .part .plvname{ font-size:12.5px; color:var(--yellow); min-height:1.4em; }
+  .part .peff{ font-size:12px; color:var(--sub); line-height:1.55; flex:1; }
+  .part .peff .demerit{ color:var(--orange); }
+  .part .lvbtns{ display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-top:8px; }
+  .part .lvbtns button{ min-height:38px; padding:4px 0; font-size:11.5px; white-space:nowrap; background:#0d1226; color:var(--sub);
+    border:2px solid var(--line); font-family:"DotGothic16",sans-serif; }
+  .part .lvbtns button.on{ background:var(--yellow); color:#10162e; border-color:var(--yellow); }
+  .nitro-type{ margin-top:12px; background:var(--panel2); border:2px solid var(--line); padding:10px 12px; }
+  .nitro-type .ntname{ font-size:15px; }
+  .nitro-type .nteff{ font-size:12px; color:var(--sub); line-height:1.6; margin-top:2px; }
+  .nitro-type .ntbtns{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .nitro-type .ntbtns button{ flex:1; min-width:130px; min-height:42px; padding:6px 8px; font-size:13.5px;
+    background:#0d1226; color:var(--sub); border:2px solid var(--line); font-family:"DotGothic16",sans-serif; }
+  .nitro-type .ntbtns button.on{ background:var(--cyan); color:#10162e; border-color:var(--cyan); }
+
+  .rivals{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  @media (max-width:640px){ .rivals{ grid-template-columns:1fr; } }
+  .rival{ position:relative; background:var(--panel); border:2px solid var(--line); padding:12px 14px 14px; overflow:hidden; }
+  .rival.boss{ border-color:var(--yellow); background:linear-gradient(160deg,#26204a,#171e3d 60%); }
+  .rival .head{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .rival .name{ font-size:19px; }
+  .badge{ font-size:11.5px; padding:2px 8px; color:#10162e; font-family:"DotGothic16",sans-serif; }
+  .badge.zero{ background:var(--cyan); } .badge.touge{ background:var(--orange); }
+  .badge.bossb{ background:var(--yellow); }
+  .rival .venue{ font-size:12.5px; color:var(--cyan); margin-top:5px; }
+  .rival .carline{ font-size:13.5px; margin-top:2px; }
+  .rival .carimg{ display:block; width:172px; max-width:66%; height:auto; margin:8px 0 2px; image-rendering:pixelated; }
+  .rival .carimg.rear{ width:128px; }
+  .rival .hint{ font-size:12.5px; color:var(--orange); margin-top:4px; }
+  .rival .quote{ font-size:13px; color:var(--sub); line-height:1.7; margin:8px 0 0; }
+  .rival .foot{ display:flex; align-items:center; gap:10px; margin-top:12px; }
+  .rival .reward{ font-size:13px; color:var(--yellow); }
+  .rival .reward.done{ color:var(--sub); }
+  .challenge{
+    margin-left:auto; min-height:44px; padding:8px 20px; font-size:16px;
+    font-family:"DotGothic16",sans-serif; color:#10162e; background:var(--yellow);
+    border:0; box-shadow:0 4px 0 #b98f12;
+  }
+  .challenge:active{ transform:translateY(3px); box-shadow:0 1px 0 #b98f12; }
+  .stamp{
+    position:absolute; right:10px; top:72px; transform:rotate(12deg);
+    border:3px solid var(--red); color:var(--red); padding:2px 8px;
+    font-family:"DotGothic16",sans-serif; font-size:15px; background:rgba(13,18,38,.55);
+    pointer-events:none;
+  }
+  .plus-btn{ margin-left:auto; flex:0 0 auto; width:30px; height:30px; padding:0;
+    background:#0d1226; color:var(--yellow); border:2px solid var(--yellow);
+    font-size:17px; line-height:1; font-family:"DotGothic16",sans-serif; }
+  .plus-btn:active{ background:var(--yellow); color:#10162e; }
+  .howto h2, .panel > h2, .part .pname, .nitro-type .ntname{
+    display:flex; align-items:center; gap:8px; }
+  .zone-line{ display:flex; align-items:center; gap:8px; }
+  .peaky-warn.show{ display:flex; align-items:center; gap:8px; }
+  .rival .spec{ font-size:13px; color:var(--cyan); margin-top:4px; }
+  .info-overlay{ display:none; position:fixed; inset:0; z-index:80;
+    background:rgba(5,8,24,.74); align-items:center; justify-content:center;
+    padding:16px 14px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  .info-overlay.show{ display:flex; }
+  .info-card{ background:var(--panel); border:3px solid var(--cyan);
+    width:min(94vw,540px); max-height:88vh; max-height:88dvh; overflow-y:auto;
+    padding:14px 16px 16px; box-shadow:0 14px 44px rgba(0,0,0,.6); }
+  .info-head{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  .info-title{ font-size:19px; color:var(--yellow); }
+  .info-close{ margin-left:auto; width:36px; height:36px; padding:0; flex:0 0 auto;
+    background:#0d1226; color:var(--ink); border:2px solid var(--line); font-size:17px; }
+  .info-body{ font-size:13.5px; line-height:1.8; color:var(--sub); }
+  .info-body p{ margin:0 0 8px; }
+  .info-body b{ color:var(--ink); }
+  .info-body .demerit{ color:var(--orange); }
+  .info-body .counter{ color:var(--green); }
+  .info-body .info-note{ font-size:12px; }
+  .info-table{ width:100%; border-collapse:collapse; margin:8px 0; font-size:12.5px; }
+  .info-table th,.info-table td{ border:1px solid var(--line); padding:5px 7px; text-align:left; }
+  .info-table th{ color:var(--ink); background:#0d1226; }
+  .info-table tr.cur td{ color:var(--yellow); background:rgba(255,210,63,.08); }
+  .part .lvbtns button.locked{ opacity:.38; }
+  .part .buyrow{ display:flex; align-items:center; gap:8px; margin-top:8px;
+    padding-top:8px; border-top:1px solid var(--line); font-size:12.5px; color:var(--sub); }
+  .part .buyrow .price{ color:var(--yellow); font-family:"DotGothic16",sans-serif; }
+  .part .buyrow .short{ color:var(--orange); }
+  .part .buybtn{ margin-left:auto; min-height:38px; padding:5px 16px; border:0;
+    white-space:nowrap; flex:0 0 auto;
+    background:var(--yellow); color:#10162e; font-size:14px;
+    font-family:"DotGothic16",sans-serif; box-shadow:0 3px 0 #b98f12; }
+  .part .buybtn:disabled{ background:#39415a; color:#8a93b8; box-shadow:none; cursor:default; }
+  .preset-row button.mode-on{ border-color:var(--yellow); color:var(--yellow); }
+  .save-tools{ margin-top:14px; padding-top:12px; border-top:2px solid var(--line); }
+  .save-tools h3{ margin:0 0 8px; font-size:16px; color:var(--ink); }
+  .save-tools textarea{ width:100%; min-height:64px; background:#0d1226; color:var(--ink);
+    border:2px solid var(--line); padding:8px; font-size:12px; resize:vertical; }
+  .save-tools .row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .save-tools button{ min-height:40px; padding:6px 14px; background:var(--panel2);
+    color:var(--ink); border:2px solid var(--line); font-size:13px; }
+  .save-tools button.danger{ border-color:var(--red); color:#ffb3b3; }
+  .save-tools .msg{ min-height:1.5em; margin-top:8px; font-size:12.5px; color:var(--cyan); }
+  .future{ margin-top:16px; font-size:13px; color:var(--sub); line-height:1.8; }
+  .future b{ color:var(--ink); }
+
+  /* ---- race screen ---- */
+  #raceScreen{ display:none; flex-direction:column; justify-content:center;
+    min-height:calc(100vh - 28px); min-height:calc(100dvh - 28px); }
+  .race-head{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .race-head .vs{ font-size:clamp(17px,4.6vw,23px); }
+  .race-head .venue{ font-size:12.5px; color:var(--cyan); width:100%; }
+  .ghost-btn{
+    min-height:40px; padding:6px 14px; background:transparent; color:var(--sub);
+    border:2px solid var(--line); font-size:13.5px;
+  }
+  .ghost-btn:active{ color:var(--ink); border-color:var(--cyan); }
+  body.racing .wrap{ max-width:980px; padding-bottom:14px; }
+  .stage{ position:relative; border:3px solid #000; box-shadow:0 0 0 3px var(--line); background:#000; transition:box-shadow .08s; margin:0 auto; }
+  /* no space is reserved for the result any more: the stage takes
+     as much of the screen as it can (width capped by viewport
+     height so the whole race fits without scrolling), and the
+     result overlays it when the race ends */
+  body.touge-race .stage{ width:min(100%, max(300px, calc((100vh - 148px) * 480 / 540))); width:min(100%, max(300px, calc((100dvh - 148px) * 480 / 540))); }
+  body.zero-race .stage, body.zero-race .keys{
+    width:min(100%, max(300px, calc((100vh - 152px) * 480 / 270)));
+    width:min(100%, max(300px, calc((100dvh - 152px) * 480 / 270)));
+    margin-left:auto; margin-right:auto;
+  }
+  .stage.held{ box-shadow:0 0 0 3px var(--orange), 0 0 20px rgba(255,159,67,.55); }
+  /* while a touge race runs, holding anywhere on screen drives the
+     needle: no scrolling, no text selection, no long-press callout */
+  body.touge-touch, body.touge-touch *,
+  body.zero-touch, body.zero-touch *{
+    touch-action:none !important; user-select:none; -webkit-user-select:none;
+    -webkit-touch-callout:none;
+  }
+  body.touge-touch, body.zero-touch{ overscroll-behavior:none; }
+  canvas#game{ display:block; width:100%; height:auto; image-rendering:pixelated; touch-action:none; }
+  .controls{ display:flex; gap:10px; margin-top:12px; }
+  .controls:empty{ display:none; }
+  .ctl{
+    flex:1; min-height:74px; border:0; color:#10162e; user-select:none; -webkit-user-select:none;
+    font-family:"DotGothic16",sans-serif; touch-action:none; position:relative;
+  }
+  .ctl .big{ display:block; font-size:clamp(19px,5vw,25px); line-height:1.15; }
+  .ctl .small{ display:block; font-size:11.5px; font-family:inherit; margin-top:3px; opacity:.75; }
+  .ctl.accel{ background:var(--cyan); box-shadow:0 5px 0 #1b7f92; }
+  .ctl.main{ background:var(--yellow); box-shadow:0 5px 0 #b98f12; flex:1.25; }
+  .ctl.nitro{ background:var(--red); color:#fff; box-shadow:0 5px 0 #8f2323; flex:.8; }
+  .ctl.pressed{ transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,.6); filter:brightness(1.15); }
+  .ctl:disabled{ filter:grayscale(.8) brightness(.6); }
+  .ctl.dim{ filter:grayscale(.75) brightness(.62); }
+  .ctl.ready{ outline:3px solid #fff; outline-offset:-3px; filter:brightness(1.18); }
+  .keys{ font-size:12px; color:var(--sub); margin-top:8px; text-align:center; }
+
+  /* result overlay: fixed over the race screen, shown only after
+     the finish; it blocks every press from reaching the race */
+  .result{
+    display:none; position:fixed; inset:0; z-index:50;
+    background:rgba(5,8,24,.68);
+    padding:16px 14px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    align-items:center; justify-content:center;
+  }
+  .result.show{ display:flex; }
+  .result-card{
+    background:var(--panel); border:3px solid var(--yellow);
+    padding:16px 18px; text-align:center;
+    width:min(94vw,540px); max-height:100%; overflow-y:auto;
+    box-shadow:0 14px 44px rgba(0,0,0,.6);
+  }
+  .result.lose .result-card{ border-color:var(--line); }
+  .result .verdict{ font-family:"DotGothic16",sans-serif; font-size:clamp(30px,8vw,44px); line-height:1.1; }
+  .result .verdict.win{ color:var(--yellow); } .result .verdict.lose{ color:var(--sub); }
+  .result .rank{ font-size:15px; color:var(--cyan); margin-top:2px; }
+  .result .lines{ font-size:14px; color:var(--sub); line-height:1.9; margin:10px 0 0; }
+  .result .lines b{ color:var(--ink); }
+  .result .quote{ font-size:14.5px; margin:12px 0 0; }
+  .result .rewardline{ color:var(--yellow); font-size:16px; margin-top:8px; font-family:"DotGothic16",sans-serif; }
+  .result .btns{ display:flex; gap:10px; justify-content:center; margin-top:16px; flex-wrap:wrap; }
+  .result .btns button{
+    min-height:48px; padding:8px 22px; font-size:16px; font-family:"DotGothic16",sans-serif; border:0;
+  }
+  .btn-retry{ background:var(--yellow); color:#10162e; box-shadow:0 4px 0 #b98f12; }
+  .btn-back{ background:var(--panel2); color:var(--ink); border:2px solid var(--line) !important; }
+  .result .car-wrap{ width:min(250px,72%); margin:12px auto 0; }
+  .result .car-wrap.rear{ width:min(180px,52%); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== HOME ===== -->
+  <div id="homeScreen">
+    <div class="hero">
+      <img class="bg" src="assets/menu-bg.webp" alt="海沿いの道、松の木、漁船のドット絵背景">
+      <div class="car-wrap" id="heroCar" data-brake="0">
+        <img class="car-sprite side" id="heroCarImg" src="assets/sonica-side-a0-t0-v2.png" alt="青いダイハツ・ソニカの粗いドット絵（横向き）">
+        <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
+      </div>
+      <div class="cap">
+        <span class="area dot">富谷エリア</span>
+        <span class="car">愛車：ダイハツ ソニカ RSリミテッド（青・FF）</span>
+        <span class="wallet dot" id="wallet">所持金 0円</span>
+      </div>
+    </div>
+
+    <div class="howto">
+      <div class="card">
+        <h2>直線バトル<span class="tag zero dot">直線勝負</span><button class="plus-btn" type="button" data-info="howtoZero" aria-label="直線バトルの詳しい説明">＋</button></h2>
+        <p>発進は<b>丸を緑の円にキープ→青で離す</b>。シフトは<b>タップ2回</b>、ニトロは<b>スワイプ</b>。</p>
+      </div>
+      <div class="card">
+        <h2>峠バトル<span class="tag touge dot">糸通し</span><button class="plus-btn" type="button" data-info="howtoTouge" aria-label="峠バトルの詳しい説明">＋</button></h2>
+        <p><b>長押しで針アップ、離すとダウン</b>。光る理想ラインの帯の中をキープ。</p>
+      </div>
+    </div>
+
+    <section class="panel" aria-label="パーツ試着">
+      <h2>ガレージ（パーツ試着）<button class="plus-btn" type="button" data-info="garage" aria-label="ガレージの詳しい説明">＋</button></h2>
+      <p class="note" id="garageNote">速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。パーツは購入制、所有Lv以下の付け替えは無料です。</p>
+      <div class="garage-layout">
+        <div class="tendency garage-left" aria-live="polite">
+          <span class="tlabel dot" id="tendencyLabel">いまの装備：ノーマル</span>
+          <div class="garage-car">
+            <div class="car-wrap" id="garageCar" data-brake="0">
+              <img class="car-sprite side" id="garageCarImg" src="assets/sonica-side-a0-t0-v2.png" alt="青いダイハツ・ソニカの粗いドット絵（横向き）">
+              <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="radar-box">
+            <div id="radarChart" role="img" aria-label="ソニカのレーダーチャート（加速・最高速・峠グリップ・安定・操作性）"></div>
+            <div class="radar-legend"><span class="sw" style="background:#8a93b8"></span>初期<span class="sw" style="background:#35d0e6"></span>いまの装備<span class="sw" style="background:#ff9f43"></span>マックス（全部Lv3）</div>
+          </div>
+          <div class="tbars">
+            <div class="tbar"><span class="tname">直線向き</span><span class="track"><span class="fill f-zero" id="barZero" style="display:block"></span></span></div>
+            <div class="tbar"><span class="tname">峠向き</span><span class="track"><span class="fill f-touge" id="barTouge" style="display:block"></span></span></div>
+            <div class="tbar"><span class="tname">ピーキー度</span><span class="track"><span class="fill f-peaky" id="barPeaky" style="display:block"></span></span></div>
+          </div>
+          <div class="zone-line"><span id="statsLine"></span><button class="plus-btn" type="button" data-info="tendency" aria-label="いまの装備の詳しい数値">＋</button></div>
+          <div class="peaky-warn" id="peakyWarn"></div>
+        </div>
+        <div class="garage-right" id="garageRight">
+          <p class="garage-scroll-hint">パーツ一覧（この欄だけ上下にスクロールできます）</p>
+          <div class="preset-row">
+            <button type="button" id="modeToggle">自由装備モードにする</button>
+            <button type="button" id="presetStock">ノーマルに戻す</button>
+            <button type="button" id="presetFull">全部Lv3（フル装備）</button>
+            <button type="button" id="presetZero">直線寄りセット</button>
+            <button type="button" id="presetTouge">峠寄りセット</button>
+            <button type="button" id="presetPeaky" class="danger">攻めだけ全部Lv3（ピーキー地獄）</button>
+          </div>
+          <div class="parts-grid" id="partsGrid"></div>
+          <div class="nitro-type">
+            <div class="ntname dot">ニトロのタイプ（発動タイミング）<button class="plus-btn" type="button" data-info="nitro" aria-label="ニトロのタイプの詳しい説明">＋</button></div>
+            <div class="nteff" id="nitroEff"></div>
+            <div class="ntbtns" id="nitroTypeBtns"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="ライバル">
+      <h2>ライバル<button class="plus-btn" type="button" data-info="rivals" aria-label="ライバルの詳しい説明">＋</button></h2>
+      <p class="note">リトライは無制限、報酬は初回クリアのみ。ライバルは直線バトルか峠バトル、どちらか一方の専門です。</p>
+      <div class="rivals" id="rivalList"></div>
+      <p class="future">中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>初代インサイト（赤）</b>。富谷エリアを制覇したら並ぶ予定です。</p>
+    </section>
+  </div>
+
+  <!-- ===== RACE ===== -->
+  <div id="raceScreen">
+    <div class="race-head">
+      <span class="vs dot" id="raceTitle">VS</span>
+      <span style="margin-left:auto; display:flex; gap:8px;">
+        <button class="ghost-btn" id="soundBtn" type="button">音：ON</button>
+        <button class="ghost-btn" id="quitBtn" type="button">やめる</button>
+      </span>
+      <span class="venue" id="raceVenue"></span>
+    </div>
+    <div class="stage"><canvas id="game" width="480" height="270"></canvas></div>
+    <div class="controls" id="controls"></div>
+    <p class="keys" id="keysHint"></p>
+    <div class="result" id="resultBox" data-no-hold></div>
+  </div>
+
+</div>
+<div class="info-overlay" id="infoOverlay" data-no-hold>
+  <div class="info-card" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="info-head">
+      <span class="info-title dot" id="infoTitle"></span>
+      <button class="info-close" type="button" id="infoClose" aria-label="閉じる">×</button>
+    </div>
+    <div class="info-body" id="infoBody"></div>
+  </div>
+</div>
+<script>
+"use strict";
+/* ================= data ================= */
+/* Balance (simulated, straight battle): no 400m limit any more --
+   the internal course is 1120m (never shown; progress bar and
+   GOAL only) and the clock that matters runs from launch, about
+   40 seconds to the goal. Eight gears now, and the rev needle
+   rises slowly in every gear (about 3.8-4.6s per gear to the
+   perfect zone, needle speed set per gear rather than tied to
+   road speed), so the seven shifts are spread across the whole
+   race: good stock play shifts at roughly 4.0 / 8.9 / 13.4 /
+   18.6 / 27.6 / 32.6 / 36.8s (the 5th-gear interval includes
+   the mid-nitro piston slow motion), leaving only ~3.5s in top
+   gear before the goal -- no long stretch of just watching.
+   Top speed reaches ~204km/h stock (cap ~215).
+   Good stock play (ball kept near the circle center, reaction
+   0.18s, GOOD-grade two-tap shifts (up zone + down zone),
+   all-perfect pistons, mid nitro) finishes in ~40.2s from green
+   and loses to Haruto (~39.9s effective, including the
+   slow-motion crawl both cars share during the piston
+   sequence) by ~0.3s; ECU Lv1 with the same play (~39.5s) wins
+   by ~0.4s, accel ratio alone (~39.6s) also beats Haruto.
+   Gensan (~39.3s) needs ECU Lv2 or ECU Lv1+accel ratio;
+   Yume (~38.6s) needs ECU Lv2+accel ratio. Redlining every
+   shift misses both zones and ends up well over a second slower. Nitro windows
+   are gear-based so they never overlap a shift: front fires in
+   3rd gear, mid in 5th, last in 6th, each opening 0.7s after
+   the shift into that gear and closing as the revs approach
+   the next shift, with a big approach warning, a pulsing
+   edge-glow "now" signal with a remaining gauge, and a missed
+   notice. All three types leave stock play ~0.25-0.35s short
+   of Haruto and ECU Lv1 ahead, once each type's slow-motion
+   length is counted against the rival too. A false start
+   (releasing before green) costs a fixed 0.85s launch delay
+   after green and then launches automatically -- no second
+   release needed. Touge course is 1400m, about a
+   40-second race, with four sharp-curve zones (300-420 / 620-740 /
+   940-1060 / 1220-1340m).
+   In a zone the road bends harder (curveSignal amplified up to
+   ~1.55x) and five gold sweet spots sit inside the band at fixed
+   distances, offset from the band center; crossing a spot's
+   distance with the needle within its tolerance (0.10+0.015/tire
+   level) counts a pass. The exit boost scales with passes:
+   target speed x(1+0.028*passes) for 1.2+0.3*passes seconds, so
+   4 passes matches the old full boost (x1.12, 2.4s, ~0.25s gained
+   per zone) and all 5 is a little stronger. Missing a spot costs
+   nothing but that share of the boost. The ideal-line band
+   swings +-0.92 (widened from +-0.70) with a ~188m main period
+   (plus a ~98m harmonic), so a near-full wave is visible in the
+   170m preview panel and the curves switch every ~3 seconds at
+   race speed; the panel scales to the band edge, so the band
+   swings nearly the full panel height at any tire level. Band
+   thickness at stock/full equipment is unchanged (widthHalf
+   0.24+0.075/tire level), but the needle's rise/fall was sped up
+   with the swing (drive 2.90 -> 4.60, terminal ~2.3/s ->
+   ~3.2/s), so holding or releasing for long throws it out of
+   the band and fine taps are needed. Rival pace was trimmed ~1%
+   so the harder control does not break the staging. On top of
+   that, uncountered attack parts (turbo/flywheel/gear/aero
+   beyond suspension/tire/brake/ECU levels) thin the band
+   (x0.88 per net level) and sharpen the needle drive (+18% per
+   net level): stock and full equipment are untouched, while
+   attack-only Lv3 (net 9) has a ~32%-thickness band and ~2.6x
+   needle drive and cannot hold the line with normal play. "pace" is a parameter, not the average.
+   Simulated good play (anticipatory tracking controller, boosts
+   earned): stock ~41.6s (just loses to Michiru ~41.4s), tire Lv1
+   ~41.2s / suspension Lv1 ~41.1s (beats Michiru),
+   tire+suspension Lv1 ~40.7s (still loses to Fumie ~40.4s),
+   Lv2+Lv2 ~39.9s (beats Fumie, loses to Iwao ~39.6s), +ECU Lv2
+   ~39.1s (beats Iwao). */
+var RIVALS = [
+  { id:"haruto", name:"「青シャツの」ハルト", mode:"zero", venue:"国道4号・富谷バイパス",
+    car:"スズキ アルトワークス（チューニング済み）", img:"assets/rival-alto.png", hint:"推奨：ECU Lv1 か ターボ Lv1 か ギア Lv1", reward:30000,
+    quote:"「青信号の瞬間だけは、誰にも負けないつもりだよ」",
+    winQuote:"「うわ、負けた……発進は勝ってたのに」", loseQuote:"「ほらね、青信号は俺のものだって」",
+    A:3.27, vmax:54, react:0.16 },
+  { id:"michiru", name:"「鼻歌の」ミチル", mode:"touge", venue:"将監トンネル方面",
+    car:"ダイハツ ミラジーノ（チューニング済み）", img:"assets/rival-gino-rear-v2.png", hint:"推奨：タイヤ Lv1 か 足回り Lv1", reward:45000,
+    quote:"「エンジンの音、いい音階だね。鼻歌が合っちゃう」",
+    winQuote:"「あれ、リズム崩されちゃった……」", loseQuote:"「ふふ、今日もいい音階だった」",
+    pace:35.25 },
+  { id:"gensan", name:"「軽トラの」源さん", mode:"zero", venue:"国道4号・富谷バイパス",
+    car:"スズキ キャリイ（魔改造）", img:"assets/rival-carry.png", hint:"推奨：ターボ＋ECUのセット。攻めだけ盛るとゾーンが狭くてミス連発", reward:60000,
+    quote:"「荷台は空っぽだ。積んでるのはターボだけだよ」",
+    winQuote:"「まいった。明日は白菜積んで出直すよ」", loseQuote:"「軽トラ舐めんなよ、若いの」",
+    A:3.63, vmax:53.5, react:0.28 },
+  { id:"fumie", name:"「安全運転の」フミエ", mode:"touge", venue:"大沢峠",
+    car:"トヨタ ヴィッツ（チューニング済み）", img:"assets/rival-vitz-rear-v2.png", hint:"推奨：タイヤ＋足回り（エアロの針の暴れも消せる）、ブレーキでスポットも", reward:80000,
+    quote:"「あらあら、急がなくても峠は逃げませんよ」",
+    winQuote:"「まあまあ、上手になりましたねえ」", loseQuote:"「ブレーキを踏まないのが一番速いのよ」",
+    pace:36.15 },
+  { id:"yume", name:"「眠そうな」ユメ", mode:"zero", venue:"国道4号・富谷バイパス",
+    car:"ホンダ ビート（フルチューン）", img:"assets/rival-beat.png", hint:"推奨：攻め＋制御パーツ（ECU／クラッチ）＋完璧なシフトとニトロ", reward:100000,
+    quote:"「……ん。スタートの瞬間だけ、起こして」",
+    winQuote:"「……負けた。じゃあ、寝るね」", loseQuote:"「……勝った。じゃあ、寝るね」",
+    A:3.47, vmax:58.5, react:0.12 },
+  { id:"iwao", name:"「鉄壁の」岩男", mode:"touge", boss:true, venue:"大沢峠〜将監トンネル",
+    car:"スバル インプレッサ WRX（フルチューン）", img:"assets/rival-impreza-rear-v2.png", hint:"推奨：タイヤ・足回り・ブレーキを上げて、エアロ／ECUで伸びも", reward:150000,
+    quote:"「富谷の峠は、そう簡単には通さん」",
+    winQuote:"「……見事だ。富谷の峠は、お前に預ける」", loseQuote:"「まだまだだ。出直してこい」",
+    pace:37.0 }
+];
+var state = {
+  cleared:{}, wallet:0, owned:{}, claimedIncome:{}, freeMode:false,
+  tune:{ ecu:0, turbo:0, muffler:0, tire:0, susp:0, brake:0,
+         gear:0, aero:0, nitroLv:0, flywheel:0, clutch:0, light:0, nitro:"mid" },
+  sound:true
+};
+/* Parts: 12 categories x 3 stages (+ stock), built as SETS of
+   "performance up + a demerit" and "counter parts" that weaken
+   or cancel that demerit:
+     turbo / flywheel / gear  -> shift zones shrink, gauge speeds
+        up, and a missed shift drops out of the power band and
+        bogs hard.  Countered by ECU (zones + calm gauge),
+        clutch (bottom zone + softer miss) and suspension.
+     aero -> top speed up, but accel down and the touge needle
+        shakes.  Countered by muffler (low-end torque) and
+        suspension (needle settles).
+     lightweight -> accel up and quicker speed pickup inside
+        the touge band, but stability drops: the needle shakes,
+        the band thins and the launch ball gets violent in a
+        smaller circle.  Countered by aero (downforce) plus
+        suspension; together they bring stability almost back.
+        No change to the car's appearance.
+     tire -> touge band wider, launch grip, but rolling
+        resistance trims top speed.  Brake -> sweet spots easier,
+        but weight trims accel.  Nitro is the no-demerit reward.
+   Performance parts alone at Lv3 leave the GOOD zone at ~16% of
+   stock width with gears ~42% shorter: normal play misses both
+   taps, bogs every gear, and ends up slower than stock good
+   play (simulated).  Adding ECU/clutch/suspension Lv3 brings
+   the zone back to ~100% of stock, so only the performance
+   remains.  Images are the pre-made pixel-art cutouts in
+   assets/parts/, shown as-is; stock shows Lv1 greyed. */
+var PARTS=[
+ { id:"turbo", label:"ターボ", short:"加速・最高速 大幅アップ", img:"turbo", role:"perf", roleLabel:"攻め",
+   names:["ノーマルタービン","スポーツタービン","大容量タービン","魔改造タービン"],
+   eff:"加速・パワー大幅アップ。最高速も少し伸びる。直線も峠も速くなる。",
+   demerit:"シフト判定ゾーンが狭くなり、ゲージも速い。ミスすると大きく失速。峠でも針が鋭くなり、帯が細くなる。",
+   counter:"相性のいいパーツ：ECU（ゾーン拡大）／クラッチ" },
+ { id:"ecu", label:"ECU", short:"ゾーン拡大＋パワー少し", img:"ecu", role:"counter", roleLabel:"制御",
+   names:["ノーマルECU","スポーツECU","フルチューンECU","レースECU"],
+   eff:"シフト判定ゾーンを広げ、ゲージを落ち着かせる。峠の針と帯も落ち着く。パワーと最高速も少しアップ。",
+   demerit:"パワー上昇自体は小さい。",
+   counter:"相性のいいパーツ：ターボ／フライホイール／ギアのピーキーさ" },
+ { id:"flywheel", label:"フライホイール", short:"加速アップ（ピーキー）", img:"flywheel", role:"perf", roleLabel:"攻め",
+   names:["ノーマルフライホイール","軽量フライホイール","超軽量フライホイール","レーシングフライホイール"],
+   eff:"吹け上がりが鋭くなり、加速アップ。",
+   demerit:"かなりピーキー：ゲージが速く、ゾーンが狭い。峠の針も鋭く、帯も細くなる。",
+   counter:"相性のいいパーツ：クラッチ（下端ゾーン拡大）／ECU" },
+ { id:"clutch", label:"クラッチ", short:"シフトミスが軽くなる", img:"clutch", role:"counter", roleLabel:"制御",
+   names:["ノーマルクラッチ","強化クラッチ","メタルクラッチ","レーシングクラッチ"],
+   eff:"2回目タップ（下端ゾーン）が広がり、シフトミス時の失速が軽くなる。",
+   demerit:"単体では速くならない。攻めパーツとセットで効く。",
+   counter:"相性のいいパーツ：フライホイール／ギアのピーキーさ" },
+ { id:"gear", label:"ギア", short:"加速＋最高速アップ", img:"gear", role:"perf", roleLabel:"攻め",
+   names:["ノーマルギア","クロスギア","ショートギア","超ショートギア"],
+   eff:"直線特化。加速も最高速もアップ（クロス化＋ハイギアードなトップギア）。",
+   demerit:"シフト間隔が短くゾーンも狭い。峠の針も鋭く、帯も細くなる。",
+   counter:"相性のいいパーツ：ECU／クラッチ。タイヤの最高速低下も帳消しにできる" },
+ { id:"aero", label:"エアロ", short:"最高速アップ", img:"aero", role:"perf", roleLabel:"攻め",
+   names:["ノーマルエアロ","リップスポイラー","GTウイング","フルエアロ"],
+   eff:"最高速アップ。峠でも伸びが増す。",
+   demerit:"マフラーが足りない分だけ加速が少し低下（同Lvで帳消し）。峠の針が暴れて帯も細くなる。",
+   counter:"相性のいいパーツ：マフラー（加速の帳消し）／足回り（針の暴れ）。軽量化の不安定さも抑える" },
+ { id:"muffler", label:"マフラー", short:"加速の落ち込みを帳消し", img:"muffler", role:"counter", roleLabel:"制御",
+   names:["ノーマルマフラー","スポーツマフラー","チタンマフラー","直管レーシング"],
+   eff:"低速トルクで加速を補い、パワーと最高速も少しアップ。エアロ／ブレーキの加速低下を帳消しにする。",
+   demerit:"単体では伸びは小さい。",
+   counter:"相性のいいパーツ：エアロの加速低下" },
+ { id:"tire", label:"タイヤ", short:"峠の帯が広がる", img:"tire", role:"counter", roleLabel:"制御",
+   names:["ノーマルタイヤ","スポーツタイヤ","ハイグリップ","Sタイヤ"],
+   eff:"峠の理想ライン帯が広がり、攻めパーツで細くなった帯も戻る。発進グリップも増す。",
+   demerit:"エアロ／ギアが足りない分だけ、転がり抵抗で最高速が少し低下（同Lvで帳消し）。",
+   counter:"相性のいいパーツ：エアロ／ギア（最高速の帳消し）" },
+ { id:"susp", label:"足回り", short:"針・帯が落ち着く", img:"suspension", role:"counter", roleLabel:"制御",
+   names:["ノーマルサス","スポーツサス","車高調","レーシング車高調"],
+   eff:"峠の針が落ち着き、細くなった帯も戻る。シフトゾーンもわずかに広がる。",
+   demerit:"パワー自体は上がらない。",
+   counter:"相性のいいパーツ：エアロ／軽量化／ターボなどの攻め全般" },
+ { id:"brake", label:"ブレーキ", short:"スポットが取りやすい", img:"brake", role:"counter", roleLabel:"制御",
+   names:["ノーマルブレーキ","スポーツパッド","大径ローター","レーシングキャリパー"],
+   eff:"峠特化。スイートスポットが取りやすく、ブーストも強くなる。針の反応も落ち着く。",
+   demerit:"マフラーが足りない分だけ重量で加速が少し低下（同Lvで帳消し）。直線では効かない。",
+   counter:"相性のいいパーツ：マフラー（加速の帳消し）" },
+ { id:"light", label:"軽量化", short:"加速アップ（不安定）", img:"lightweight", role:"perf", roleLabel:"攻め",
+   names:["ノーマルボディ","カーボンボンネット","バケットシート","ダクト付きカーボンボンネット"],
+   eff:"車体が軽くなり加速アップ。最高速も少し伸び、峠でも理想ラインの帯の中で速度の乗りが良くなる。",
+   demerit:"安定感が落ち、峠の針が暴れて帯も細くなり、発進のボールも暴れる（緑の円も小さくなる）。",
+   counter:"相性のいいパーツ：エアロ（ダウンフォース）／足回り（揃えると安定感がほぼ戻る）" },
+ { id:"nitroLv", label:"ニトロボトル", short:"ニトロ強化（デメリットなし）", img:"nitro", role:"reward", roleLabel:"ご褒美",
+   names:["ノーマルボトル","大容量ボトル","高圧ボトル","特製ボトル"],
+   eff:"ニトロのブーストが強く、長くなる。発動タイミングは下のタイプで選ぶ。",
+   demerit:"デメリットなし。ただし単体では勝てない程度。峠では効かない。",
+   counter:"組み合わせ：自由（ご褒美枠）" }
+];
+/* All part effects in one place (see the set design above).
+   Staging: stock just loses to the first rival in each
+   discipline; one light part reaches them; performance-only
+   Lv3 is a trap (zones ~16% of stock, miss = big bog, slower
+   than stock good play); performance + counters Lv3 restores
+   the zone to ~100% and keeps the speed; full equipment beats
+   the last rivals. */
+function computeTune(t){
+  var ecu=t.ecu||0, turbo=t.turbo||0, muffler=t.muffler||0,
+      tire=t.tire||0, susp=t.susp||0, brake=t.brake||0,
+      gear=t.gear||0, aero=t.aero||0, nitroLv=t.nitroLv||0,
+      flywheel=t.flywheel||0, clutch=t.clutch||0, light=t.light||0;
+  /* uncountered peakiness: drives zone shrink, gauge speed and
+     how hard a missed shift bogs (out of the power band) */
+  var peakyLoad=Math.max(0, turbo+gear+1.3*flywheel
+                          -ecu-0.6*clutch-0.4*susp);
+  var perfAdj=0.005*ecu+0.0018*susp+0.0008*clutch
+             -0.0022*turbo-0.0018*gear-0.0030*flywheel;
+  var goodAdj=0.0085*ecu+0.003*susp+0.003*clutch
+             -0.005*turbo-0.004*gear-0.0065*flywheel;
+  var niceAdj=0.0095*ecu+0.004*susp+0.004*clutch
+             -0.006*turbo-0.005*gear-0.008*flywheel;
+  var durScale=clamp(1-0.045*turbo-0.040*gear-0.055*flywheel
+                     +0.060*ecu+0.010*clutch+0.008*susp,0.55,1.15);
+  /* GOOD-zone width vs stock (gear 0), same floors as zoneW() */
+  var zoneRatio=(Math.max(0.0012,0.0085+perfAdj)
+                +Math.max(0.004,0.024+goodAdj))/0.0325;
+  var downZoneRatio=(Math.max(0.002,0.0136+perfAdj*1.3
+                                +0.0012*clutch+0.0008*susp)
+                +Math.max(0.006,0.030+goodAdj+0.003*clutch))/0.0436;
+  /* Touge attack/control balance: attack parts (turbo /
+     flywheel / gear / aero) without control parts (suspension /
+     tire / brake / ECU) make the needle jump the instant you
+     press or release and shrink the ideal-line band to a thread.
+     Each uncountered attack level multiplies the band by 0.88
+     and the needle drive by +18% (damping rises too, so it
+     reverses at once instead of gliding). Stock (net 0) and
+     full equipment (attack 12 = control 12, net 0) keep exactly
+     the previous feel; the peaky-hell preset (net 9) leaves the
+     band at ~32% of stock thickness with ~2.6x needle drive,
+     so normal play cannot hold the line and ends up slower. */
+  /* Launch rev-holding (the inertia ball in the green circle):
+     attack parts (turbo / flywheel / gear) without control parts
+     (ECU / clutch / tire) shrink the circle and make the ball
+     violent -- stronger, more frequent engine kicks, weaker
+     damping (more inertia) and a softer drag spring. Stock and
+     full equipment both net 0 and keep the previous feel;
+     attack-only Lv3 nets 9: circle ~63% of stock, kicks ~2.4x. */
+  /* Lightweight instability: uncountered lightweight levels
+     (aero downforce and suspension each cancel half a level,
+     so aero Lv3 + suspension Lv3 fully settle lightweight
+     Lv3) add to the touge and launch difficulty on top of the
+     attack/control nets. Stock and full equipment both have
+     lightNet 0, so their feel is unchanged. */
+  var lightNet=Math.max(0, light-0.5*aero-0.5*susp);
+  var launchNet=Math.max(0,(turbo+flywheel+gear)-(ecu+clutch+tire))
+               +lightNet;
+  var attackLv=turbo+flywheel+gear+aero;
+  var controlLv=susp+tire+brake+ecu;
+  var tougeNet=Math.max(0,attackLv-controlLv)+lightNet;
+  var bandFactor=Math.pow(0.88,tougeNet);
+  /* Stat demerits are cancelled by a complementary part at the
+     same level: aero's accel dip by muffler, tire's top-speed
+     dip by aero or gear, brake's accel dip by muffler. Full
+     equipment keeps no stat demerit at all. Each demerit alone
+     is small enough that the car is still faster overall in
+     that part's discipline (aero Lv3 alone: top cap +12km/h,
+     accel -1.5%, simulated faster than stock). Top speed grows
+     with gear (accel AND top speed), aero and the power parts
+     (turbo / ECU / muffler / lightweight): stock cap 215km/h,
+     aero Lv3 alone 227km/h, full equipment ~246km/h. */
+  var aeroPen=Math.max(0,aero-muffler);
+  var tirePen=Math.max(0,tire-Math.max(aero,gear));
+  var brakePen=Math.max(0,brake-muffler);
+  var power=1 + 0.028*ecu + 0.075*turbo + 0.018*muffler;
+  var accelMult=(1+0.035*gear)*(1+0.032*flywheel)*(1-0.005*aeroPen)
+               *(1+0.014*muffler)*(1-0.006*brakePen)*(1+0.022*light);
+  var topMult=(1+0.009*gear)*(1+0.019*aero)*(1-0.008*tirePen)
+             *(1+0.008*turbo)*(1+0.0035*ecu)*(1+0.003*muffler)
+             *(1+0.003*light);
+  var widthHalf=Math.min(0.46,(0.24+0.075*tire+0.005*aero)*bandFactor);
+  var needleReact=1+0.18*tougeNet;
+  return {
+    power: power,
+    accelMult: accelMult,
+    topMult: topMult,
+    topCapKmh: 212*1.015*topMult, /* straight-battle top-speed cap */
+    accelIndex: power*accelMult*100, /* stock = 100 */
+    aeroPen: aeroPen, tirePen: tirePen, brakePen: brakePen,
+    /* shift gauge: ease = needle surge through the zones,
+       durScale = time per gear, zoneAdj narrows/widens zones */
+    ease: 1.35+0.11*turbo+0.07*gear+0.14*flywheel
+               -0.10*ecu-0.02*susp-0.015*clutch,
+    durScale: durScale,
+    perfAdj: perfAdj, goodAdj: goodAdj, niceAdj: niceAdj,
+    /* clutch widens the second (bottom) tap extra */
+    downPerfAdj: 0.0012*clutch+0.0008*susp,
+    downGoodAdj: 0.003*clutch,
+    downNiceAdj: 0.0035*clutch,
+    zoneRatio: zoneRatio, downZoneRatio: downZoneRatio,
+    peakyLoad: peakyLoad,
+    /* missed shift: peaky builds fall out of the power band and
+       bog long and hard; clutch softens it back toward stock */
+    missBogDur: (1.1+0.09*peakyLoad)*(1-0.16*clutch),
+    missBogFactor: clamp(0.55-0.028*peakyLoad+0.03*clutch,0.22,0.62),
+    launchNet: launchNet, lightNet: lightNet,
+    circleR: (58 + 6*tire)*Math.pow(0.95,launchNet),
+    ballKick: 1+0.16*launchNet,
+    ballDamp: Math.max(0.9,2.1-0.13*launchNet),
+    ballSpring: 7.5/(1+0.07*launchNet),
+    launchGrip: 1 + 0.01*tire,
+    nitroMult: 1 + 0.25*nitroLv,
+    nitroDurMult: 1 + 0.08*nitroLv,
+    /* touge: aero shakes the needle, suspension cancels it;
+       uncountered attack parts thin the band and sharpen the
+       needle (see tougeNet above) */
+    widthHalf: widthHalf,
+    widthRatio: widthHalf/0.24,
+    tougeNet: tougeNet,
+    needleReact: needleReact,
+    needleDrive: (4.60+0.50*susp)*needleReact,
+    needleDamp: 1.45+0.17*susp+0.14*tougeNet,
+    spotHalf: Math.min(0.19, 0.10+0.012*tire+0.025*brake),
+    spotBoostPer: 0.028 + 0.004*brake,
+    needleShake: 2.0*Math.max(0,aero-susp)+1.2*lightNet,
+    tougeMaxMult: 1+0.006*ecu+0.010*turbo+0.004*muffler
+                   +0.008*aero-0.003*tirePen+0.012*light,
+    /* lightweight: speed picks up faster while inside the band */
+    tougeAccelMult: 1+0.09*light,
+    /* tendency scores for the garage display */
+    zeroScore: ecu+1.2*turbo+0.6*muffler+1.2*gear+flywheel
+              +0.8*aero+0.8*nitroLv+0.5*clutch+0.9*light,
+    tougeScore: 1.2*tire+susp+1.2*brake+0.5*ecu+0.5*aero+0.3*muffler
+              +0.7*light,
+    peakyScore: turbo+gear+1.3*flywheel-ecu-0.6*clutch-0.4*susp
+              +lightNet
+  };
+}
+/* Radar axes (0-100): accel / top speed / touge grip /
+   stability / operability, all computed from the equipment.
+   Stock sits around 36-52; a full tune reaches the low 60s-low
+   70s -- about the middle of the next candidate cars
+   (Charade De Tomaso / first-gen Insight), not beyond them.
+   Operability follows the shift-zone width, so peaky-only
+   builds collapse it and counter parts bring it back. */
+var RADAR_LABELS=["加速","最高速","峠グリップ","安定","操作性"];
+function radarScores(t){
+  var c=computeTune(t);
+  function g(k){ return t[k]||0; }
+  return [
+    clamp(38+(c.accelIndex/100-1)*32+g("nitroLv")*1.5,4,92),
+    clamp(38+(c.topCapKmh-215.2)*0.9,4,92),
+    clamp(36+g("tire")*6+g("susp")*2+g("brake")*1.8+g("aero")*0.8
+             +g("light")*2.2-c.tougeNet*1.5,4,92),
+    clamp(48+g("susp")*5+g("ecu")*1.5+g("clutch")*1
+             -g("aero")*4+g("tire")*1.5-c.tougeNet*1.0
+             -c.lightNet*3,4,92),
+    clamp(52+c.goodAdj*700+(c.durScale-1)*8+g("clutch")*1.2
+             -c.lightNet*2.5,4,92)
+  ];
+}
+/* Nitro parts decide WHEN nitro can fire and how it feels. The
+   window is gear-based (front 3rd / mid 5th / last 6th), opening
+   0.7s after the shift into that gear and closing as revs approach
+   the next shift, so the swipe never collides with a
+   shift tap. lo/hi are only the approximate progress-bar segment.
+   Firing drops into ultra slow motion; pistons must be tapped
+   into their zone one by one, click by click. */
+var NITRO_TYPES={
+  front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:0.95, dur:3.0,
+          pistons:3, sweep:1.25, perfHalf:0.10,
+          short:"3速で使用可・短く強めに噴く", eff:"3速で使用可（シフト直後を避けて開く）。ピストン3連・速め。序盤に短く強めに噴く。" },
+  mid:{ name:"中盤ロング型", gear:4, lo:0.31, hi:0.43, add:0.75, dur:5.5,
+        pistons:4, sweep:1.08, perfHalf:0.13,
+        short:"5速で使用可・長く穏やかに噴く", eff:"5速で使用可（シフト直後を避けて開く）。ピストン4連・ゆっくりで適正ゾーンも広い。中盤に長く穏やかに噴く。" },
+  last:{ name:"終盤ラスト型", gear:5, lo:0.46, hi:0.58, add:1.45, dur:4.0,
+         pistons:4, sweep:0.92, perfHalf:0.075,
+         short:"6速で使用可・強く短く噴く", eff:"6速で使用可（シフト直後を避けて開く）。ピストン4連・最も速く適正ゾーンも狭い。終盤に強く短く噴く。" }
+};
+function yen(n){ return n.toLocaleString("ja-JP") + "円"; }
+function $(id){ return document.getElementById(id); }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+/* ================= economy / save / income =================
+   GitHub Pages ready: progress lives in localStorage and daily
+   Venu 3 income arrives as income.json next to index.html
+   (array of {date, steps, sleepScore, activityMinutes}).
+   Without that file, dummy data for the last 7 days is used. */
+var SAVE_KEY="sonica-race-save-v1";
+var PRICE_BASE=[0,50000,120000,250000];
+var PRICE_FACTOR={ turbo:1.20, ecu:0.90, flywheel:1.05, clutch:0.85,
+  gear:1.10, aero:1.05, muffler:0.90, tire:1.00, susp:0.90,
+  brake:0.85, light:1.15, nitroLv:1.05 };
+function partPrice(part,lv){
+  if(lv<1||lv>3) return 0;
+  return Math.round(PRICE_BASE[lv]*(PRICE_FACTOR[part.id]||1)/1000)*1000;
+}
+function ownedLv(id){ return state.owned[id]||0; }
+function saveData(){
+  return { version:1, wallet:state.wallet, owned:state.owned,
+    tune:state.tune, cleared:state.cleared,
+    claimedIncome:state.claimedIncome, freeMode:state.freeMode,
+    sound:state.sound };
+}
+function saveGame(){
+  try{ localStorage.setItem(SAVE_KEY,JSON.stringify(saveData())); }catch(e){}
+}
+function applySave(d){
+  if(!d||typeof d!=="object") return false;
+  state.wallet=Math.max(0,Math.floor(+d.wallet||0));
+  state.owned={}; state.cleared={}; state.claimedIncome={};
+  PARTS.forEach(function(part){
+    state.owned[part.id]=clamp(Math.floor(+(d.owned||{})[part.id]||0),0,3);
+    state.tune[part.id]=clamp(Math.floor(+(d.tune||{})[part.id]||0),0,3);
+  });
+  state.tune.nitro=NITRO_TYPES[(d.tune||{}).nitro]?(d.tune).nitro:"mid";
+  RIVALS.forEach(function(r){ if((d.cleared||{})[r.id]) state.cleared[r.id]=true; });
+  var claimed=d.claimedIncome||{};
+  Object.keys(claimed).forEach(function(k){
+    if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&claimed[k]) state.claimedIncome[k]=true;
+  });
+  state.freeMode=!!d.freeMode;
+  state.sound=d.sound!==false;
+  if(!state.freeMode) PARTS.forEach(function(part){
+    state.tune[part.id]=Math.min(state.tune[part.id],ownedLv(part.id));
+  });
+  return true;
+}
+function loadSave(){
+  try{
+    var raw=localStorage.getItem(SAVE_KEY);
+    if(raw) applySave(JSON.parse(raw));
+  }catch(e){}
+}
+loadSave();
+
+function activitySteps(minutes){
+  var m=Math.max(0,+minutes||0);
+  return Math.min(m,5)*800
+       + Math.max(0,Math.min(m,20)-5)*400
+       + Math.max(0,m-20)*200;
+}
+function sleepMultiplier(score){
+  return clamp(1+((+score||0)-50)*0.01,0.9,1.5);
+}
+function incomeForDay(day){
+  var steps=Math.max(0,+day.steps||0)+activitySteps(day.activityMinutes);
+  return Math.round(steps*8*sleepMultiplier(day.sleepScore));
+}
+function dateStr(d){
+  function p(n){ return (n<10?"0":"")+n; }
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());
+}
+function dummyIncome(){
+  var rows=[
+    { steps:10480, sleepScore:78, activityMinutes:0 },
+    { steps:8200,  sleepScore:64, activityMinutes:20 },
+    { steps:15000, sleepScore:88, activityMinutes:0 },
+    { steps:9600,  sleepScore:72, activityMinutes:10 },
+    { steps:12400, sleepScore:90, activityMinutes:0 },
+    { steps:8000,  sleepScore:60, activityMinutes:35 },
+    { steps:13800, sleepScore:82, activityMinutes:0 }
+  ];
+  return rows.map(function(r,i){
+    var d=new Date(); d.setDate(d.getDate()-(7-i));
+    return { date:dateStr(d), steps:r.steps, sleepScore:r.sleepScore,
+             activityMinutes:r.activityMinutes };
+  });
+}
+function claimIncome(){
+  function done(days,isDummy){
+    var today=dateStr(new Date());
+    var fresh=(days||[]).filter(function(day){
+      return day&&/^\d{4}-\d{2}-\d{2}$/.test(day.date||"")
+        && day.date<today && !state.claimedIncome[day.date];
+    }).sort(function(a,b){ return a.date<b.date?-1:1; });
+    if(!fresh.length) return;
+    var total=0, rows="";
+    fresh.forEach(function(day){
+      var amount=incomeForDay(day);
+      total+=amount;
+      state.claimedIncome[day.date]=true;
+      var act=+day.activityMinutes||0;
+      rows+="<tr><td>"+day.date.slice(5).replace("-","/")+"</td><td>"
+        +(+day.steps||0).toLocaleString("ja-JP")+"歩"
+        +(act>0?"<br>＋活動"+act+"分":"")+"</td><td>睡眠"
+        +(+day.sleepScore||0)+"</td><td>"+yen(amount)+"</td></tr>";
+    });
+    state.wallet+=total;
+    saveGame(); renderHome(); renderParts();
+    openInfo("お給料明細",
+      '<table class="info-table"><tr><th>日付</th><th>歩数</th>'
+      +"<th>睡眠</th><th>金額</th></tr>"+rows+"</table>"
+      +"<p>合計 <b>"+yen(total)+"</b> を受け取りました（所持金 "
+      +yen(state.wallet)+"）。</p>"
+      +(isDummy?'<p class="info-note">income.json が無いのでダミーデータで計算しています。</p>':""));
+  }
+  if(window.fetch&&/^https?:$/.test(location.protocol)){
+    fetch("income.json",{cache:"no-store"}).then(function(res){
+      if(!res.ok) throw new Error("no income.json");
+      return res.json();
+    }).then(function(json){
+      done(Array.isArray(json)?json:(json&&json.days),false);
+    }).catch(function(){ done(dummyIncome(),true); });
+  }else{
+    done(dummyIncome(),true);
+  }
+}
+
+/* ================= audio ================= */
+var AC=null, engOsc=null, engGain=null, engFilter=null;
+function audioInit(){
+  if(AC || !state.sound) return;
+  try{
+    AC = new (window.AudioContext||window.webkitAudioContext)();
+    engOsc = AC.createOscillator(); engOsc.type="sawtooth"; engOsc.frequency.value=70;
+    engFilter = AC.createBiquadFilter(); engFilter.type="lowpass"; engFilter.frequency.value=520;
+    engGain = AC.createGain(); engGain.gain.value=0;
+    engOsc.connect(engFilter); engFilter.connect(engGain); engGain.connect(AC.destination);
+    engOsc.start();
+  }catch(e){ AC=null; }
+}
+function engineSound(rpmFrac, on){
+  if(!AC || !engGain) return;
+  var t=AC.currentTime;
+  engGain.gain.setTargetAtTime(on && state.sound ? 0.045 : 0, t, 0.06);
+  engOsc.frequency.setTargetAtTime(55 + rpmFrac*210, t, 0.03);
+  engFilter.frequency.setTargetAtTime(380 + rpmFrac*900, t, 0.05);
+}
+function beep(freq, dur, type, vol){
+  if(!AC || !state.sound) return;
+  var o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime;
+  o.type=type||"square"; o.frequency.value=freq;
+  g.gain.setValueAtTime(vol||0.08, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+dur+0.02);
+}
+function noiseBurst(dur, vol, freq){
+  if(!AC || !state.sound) return;
+  var len=Math.floor(AC.sampleRate*dur), buf=AC.createBuffer(1,len,AC.sampleRate),
+      d=buf.getChannelData(0), i;
+  for(i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  var src=AC.createBufferSource(); src.buffer=buf;
+  var f=AC.createBiquadFilter(); f.type="bandpass"; f.frequency.value=freq||1200;
+  var g=AC.createGain(); g.gain.value=vol||0.12;
+  src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+}
+
+
+/* ================= info dialog (＋ボタン) =================
+   Screens stay simple; details live behind each item's ＋. */
+var INFO_STATIC={
+  howtoZero:{ title:"直線バトル", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>はパーツで決まるギアの区間が近づくと予告が出て、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、超スローモーション＆白黒になって<b>ピストン</b>が順に現れる。適正位置でタップしてカチッカチッと押し込むほど強いブーストになる。発進からゴールまで約40秒、白線が高速で流れる直線勝負。"+"</p>" },
+  howtoTouge:{ title:"峠バトル", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>さきよみパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
+  garage:{ title:"ガレージ（パーツ試着）", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買い、所有Lv以下の付け替えは無料です。検証用の自由装備モードにも切り替えられます。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
+    +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>" },
+  rivals:{ title:"ライバル", body:"<p>リトライは無制限、報酬は初回クリアのみ。ライバルは直線バトルか峠バトル、どちらか一方の専門です。</p>"
+    +"<p>カードの最高速・加速（峠はペース目安・グリップ）は強さの目安です。自分の最高速上限と加速指数はガレージで確認できます。</p>" }
+};
+function openInfo(title, html){
+  $("infoTitle").textContent=title;
+  $("infoBody").innerHTML=html;
+  $("infoOverlay").classList.add("show");
+  $("infoClose").focus();
+}
+function closeInfo(){ $("infoOverlay").classList.remove("show"); }
+$("infoClose").addEventListener("click",closeInfo);
+$("infoOverlay").addEventListener("click",function(e){
+  if(e.target===this) closeInfo();
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&$("infoOverlay").classList.contains("show")) closeInfo();
+});
+function partInfoHTML(part){
+  var lv=state.tune[part.id], c=computeTune(state.tune), rows="", i, k;
+  for(i=0;i<=3;i++){
+    var t2={}; for(k in state.tune) t2[k]=state.tune[k];
+    t2[part.id]=i;
+    var c2=computeTune(t2);
+    rows+="<tr"+(i===lv?' class="cur"':"")+"><td>"+(i===0?"ノーマル":"Lv"+i)
+      +"</td><td>"+part.names[i]+"</td><td>"+Math.round(c2.topCapKmh)
+      +"km/h</td><td>"+Math.round(c2.accelIndex)+"</td></tr>";
+  }
+  var pen="";
+  if(part.id==="aero") pen=c.aeroPen>0
+    ? "いまのデメリット：加速 -"+(c.aeroPen*0.5).toFixed(1)+"％（マフラーをLv"+lv+"まで上げると帳消し）"
+    : (lv>0?"加速のデメリットは帳消し済みです。":"");
+  if(part.id==="tire") pen=c.tirePen>0
+    ? "いまのデメリット：最高速 -"+(c.tirePen*0.8).toFixed(1)+"％（エアロかギアをLv"+lv+"まで上げると帳消し）"
+    : (lv>0?"最高速のデメリットは帳消し済みです。":"");
+  if(part.id==="brake") pen=c.brakePen>0
+    ? "いまのデメリット：加速 -"+(c.brakePen*0.6).toFixed(1)+"％（マフラーをLv"+lv+"まで上げると帳消し）"
+    : (lv>0?"加速のデメリットは帳消し済みです。":"");
+  return "<p>"+part.eff+"</p>"
+    +(part.demerit?'<p class="demerit">デメリット：'+part.demerit+"</p>":"")
+    +(pen?'<p class="demerit">'+pen+"</p>":"")
+    +(part.counter?'<p class="counter">'+part.counter+"</p>":"")
+    +"<p>所有 Lv"+ownedLv(part.id)+"／価格 Lv1 "+yen(partPrice(part,1))
+    +"・Lv2 "+yen(partPrice(part,2))+"・Lv3 "+yen(partPrice(part,3))
+    +"（所有Lv以下の付け替えは無料）</p>"
+    +'<table class="info-table"><tr><th>段階</th><th>パーツ名</th>'
+    +"<th>最高速上限</th><th>加速指数</th></tr>"+rows+"</table>"
+    +'<p class="info-note">数値は、他のパーツをいまの装備のままこのパーツだけ変えた場合。加速指数はノーマル=100。</p>';
+}
+function tendencyInfoHTML(){
+  var c=computeTune(state.tune);
+  return "<p>最高速上限 <b>"+Math.round(c.topCapKmh)+"km/h</b>（ノーマル215km/h）／加速指数 <b>"
+    +Math.round(c.accelIndex)+"</b>（ノーマル=100）</p>"
+    +"<p>シフト判定ゾーン幅：ノーマル比 <b>"+Math.round(c.zoneRatio*100)
+    +"%</b>（2回目タップ <b>"+Math.round(c.downZoneRatio*100)
+    +"%</b>）／シフト間隔 <b>"+Math.round(c.durScale*100)+"%</b></p>"
+    +"<p>峠の帯の太さ：ノーマル比 <b>"+Math.round(c.widthRatio*100)
+    +"%</b>／針の反応 <b>"+Math.round(c.needleReact*100)+"%</b>"
+    +(c.tougeNet>0?"（制御パーツで戻せます）":"")+"</p>"
+    +"<p>発進の緑の円：<b>"+Math.round(c.circleR)+"px</b>／ボールの暴れ <b>"
+    +Math.round(c.ballKick*100)+"%</b>"
+    +(c.launchNet>0?"（攻めが制御を上回る分だけ保持が難しくなります）":"")+"</p>"
+    +"<p>レーダーチャートは灰色が初期、水色がいまの装備、オレンジの点線がマックス（全部Lv3）。フルチューンでも、買い替え候補（シャレード デ・トマソ／初代インサイト）の中くらいです。</p>";
+}
+function peakyInfoHTML(){
+  var c=computeTune(state.tune);
+  return "<p>攻めパーツが制御パーツを大きく上回っています。シフトゾーンはノーマル比<b>"
+    +Math.round(c.zoneRatio*100)+"%</b>、峠の帯は<b>"+Math.round(c.widthRatio*100)
+    +"%</b>まで細く、針の反応は<b>"+Math.round(c.needleReact*100)
+    +"%</b>で押すとすぐ上がり離すとすぐ下がります。発進のボールも暴れて、緑の円は<b>"
+    +Math.round(c.circleR)+"px</b>まで小さくなっています。</p>"
+    +"<p>このままだとミスが増えて、かえって遅くなることもあります。制御パーツ（ECU／クラッチ／足回り／タイヤ／ブレーキ）を揃えると操作感が戻ります。</p>";
+}
+function nitroInfoHTML(){
+  var html="";
+  Object.keys(NITRO_TYPES).forEach(function(key){
+    var n=NITRO_TYPES[key];
+    html+="<p><b>"+n.name+"</b>"+(state.tune.nitro===key?"（選択中）":"")
+      +"<br>"+n.eff+"</p>";
+  });
+  return html;
+}
+function rivalInfoHTML(r){
+  var stars=r.mode==="zero"?(r.A>=3.6?5:r.A>=3.4?4:3)
+                           :(r.pace>=36.5?5:r.pace>=35.8?4:3);
+  var starStr="★★★★★".slice(0,stars)+"☆☆☆☆☆".slice(0,5-stars);
+  var spec=r.mode==="zero"
+    ? "最高速 <b>"+Math.round(r.vmax*3.6)+"km/h</b>／加速 <b>"+starStr+"</b>"
+    : "ペース目安 <b>"+Math.round(r.pace*3.6)+"km/h</b>／グリップ <b>"+starStr+"</b>";
+  return "<p>"+r.venue+"／"+r.car+"</p><p>"+spec+"</p>"
+    +'<p class="counter">'+r.hint+"</p>"
+    +"<p>"+r.quote+"</p>"
+    +"<p>初回報酬 "+yen(r.reward)+"（リトライ無制限）</p>";
+}
+function garageInfoHTML(){
+  return INFO_STATIC.garage.body
+    +'<div class="save-tools"><h3>セーブ</h3>'
+    +"<p>所持金・所有パーツ・装備・撃破記録・収入の受け取り済み日は、このブラウザに自動保存されます。</p>"
+    +'<textarea id="saveText" aria-label="セーブデータのテキスト" placeholder="書き出したテキストをここに貼り付け"></textarea>'
+    +'<div class="row">'
+    +'<button type="button" data-save-action="export">書き出す</button>'
+    +'<button type="button" data-save-action="copy">コピー</button>'
+    +'<button type="button" data-save-action="import">読み込む</button>'
+    +'<button type="button" class="danger" data-save-action="reset">セーブリセット</button>'
+    +"</div>"
+    +'<div class="msg" id="saveMsg" aria-live="polite"></div></div>';
+}
+document.addEventListener("click",function(e){
+  var sb=e.target&&e.target.closest?e.target.closest("[data-save-action]"):null;
+  if(sb){
+    var action=sb.getAttribute("data-save-action");
+    var text=$("saveText"), msg=$("saveMsg");
+    if(action==="export"){
+      text.value="SONICA_SAVE_V1:"+btoa(unescape(encodeURIComponent(JSON.stringify(saveData()))));
+      text.select(); msg.textContent="書き出しました。コピーして保管してください。";
+    }else if(action==="copy"){
+      if(!text.value) text.value="SONICA_SAVE_V1:"+btoa(unescape(encodeURIComponent(JSON.stringify(saveData()))));
+      text.select();
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text.value).then(function(){
+          msg.textContent="コピーしました。";
+        },function(){ msg.textContent="選択したので手動でコピーしてください。"; });
+      }else{
+        try{ document.execCommand("copy"); msg.textContent="コピーしました。"; }
+        catch(err){ msg.textContent="選択したので手動でコピーしてください。"; }
+      }
+    }else if(action==="import"){
+      try{
+        var raw=text.value.trim().replace(/^SONICA_SAVE_V1:/,"");
+        var data=JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if(!applySave(data)) throw new Error("bad save");
+        saveGame(); renderHome(); renderParts(); renderTendency(); renderModeControls();
+        msg.textContent="読み込みました（所持金 "+yen(state.wallet)+"）。";
+      }catch(err){ msg.textContent="読み込めませんでした。テキストを確認してください。"; }
+    }else if(action==="reset"){
+      if(sb.getAttribute("data-armed")==="1"){
+        try{ localStorage.removeItem(SAVE_KEY); }catch(err){}
+        state.wallet=0; state.owned={}; state.cleared={};
+        state.claimedIncome={}; state.freeMode=false;
+        PARTS.forEach(function(part){ state.tune[part.id]=0; });
+        state.tune.nitro="mid";
+        renderHome(); renderParts(); renderTendency(); renderModeControls();
+        sb.removeAttribute("data-armed"); sb.textContent="セーブリセット";
+        msg.textContent="リセットしました。収入は次回起動時に受け取れます。";
+      }else{
+        sb.setAttribute("data-armed","1");
+        sb.textContent="本当にリセットする";
+        msg.textContent="所持金・パーツ・記録が消えます。よければもう一度押してください。";
+      }
+    }
+    return;
+  }
+  var b=e.target&&e.target.closest?e.target.closest("[data-info]"):null;
+  if(!b) return;
+  var key=b.getAttribute("data-info");
+  if(key==="garage"){ openInfo(INFO_STATIC.garage.title,garageInfoHTML()); return; }
+  if(INFO_STATIC[key]){ openInfo(INFO_STATIC[key].title,INFO_STATIC[key].body); return; }
+  if(key==="tendency"){ openInfo("いまの装備",tendencyInfoHTML()); return; }
+  if(key==="peaky"){ openInfo("ピーキー警告",peakyInfoHTML()); return; }
+  if(key==="nitro"){ openInfo("ニトロのタイプ",nitroInfoHTML()); return; }
+  if(key.indexOf("part:")===0){
+    var part=PARTS.filter(function(x){return x.id===key.slice(5);})[0];
+    if(part) openInfo(part.label+"（"+part.roleLabel+"）",partInfoHTML(part));
+    return;
+  }
+  if(key.indexOf("rival:")===0){
+    var r=RIVALS.filter(function(x){return x.id===key.slice(6);})[0];
+    if(r) openInfo(r.name,rivalInfoHTML(r));
+  }
+});
+
+/* ================= home ================= */
+function renderHome(){
+  $("wallet").textContent = "所持金 " + yen(state.wallet);
+  var html="";
+  RIVALS.forEach(function(r){
+    var done = !!state.cleared[r.id];
+    var stars = r.mode==="zero" ? (r.A>=3.6?5:r.A>=3.4?4:3)
+                                : (r.pace>=36.5?5:r.pace>=35.8?4:3);
+    var starStr="★★★★★".slice(0,stars)+"☆☆☆☆☆".slice(0,5-stars);
+    var spec = r.mode==="zero"
+      ? "最高速 "+Math.round(r.vmax*3.6)+"km/h・加速 "+starStr
+      : "ペース目安 "+Math.round(r.pace*3.6)+"km/h・グリップ "+starStr;
+    html += '<article class="rival'+(r.boss?" boss":"")+'">'
+      + (done ? '<span class="stamp">制覇</span>' : '')
+      + '<div class="head"><span class="name dot">'+r.name+'</span>'
+      + '<span class="badge '+(r.mode==="zero"?"zero":"touge")+'">'+(r.mode==="zero"?"直線バトル":"峠バトル")+'</span>'
+      + (r.boss ? '<span class="badge bossb">ボス</span>' : '')
+      + '<button class="plus-btn" type="button" data-info="rival:'+r.id+'" aria-label="'+r.name+'の詳しい説明">＋</button>'
+      + '</div>'
+      + '<div class="venue">'+r.venue+'</div>'
+      + '<img class="carimg'+(r.mode==="touge"?" rear":"")+'" src="'+r.img+'" alt="'+r.car+'のドット絵（'+(r.mode==="touge"?"真後ろ":"横向き")+'）">'
+      + '<div class="carline">'+r.car+'</div>'
+      + '<div class="spec dot">'+spec+'</div>'
+      + '<div class="hint">'+r.hint+'</div>'
+      + '<p class="quote">'+r.quote+'</p>'
+      + '<div class="foot"><span class="reward'+(done?" done":"")+'">'
+      + (done ? "初回報酬 獲得済み" : "初回報酬 "+yen(r.reward)) + '</span>'
+      + '<button class="challenge" type="button" data-rival="'+r.id+'">挑戦</button></div>'
+      + '</article>';
+  });
+  $("rivalList").innerHTML = html;
+  var btns = $("rivalList").querySelectorAll("[data-rival]");
+  for(var i=0;i<btns.length;i++){
+    btns[i].addEventListener("click", function(){
+      var id=this.getAttribute("data-rival");
+      var r=RIVALS.filter(function(x){return x.id===id;})[0];
+      startRace(r);
+    });
+  }
+}
+function updateWallet(){
+  $("wallet").textContent="所持金 "+yen(state.wallet);
+}
+function renderParts(){
+  updateWallet();
+  var html="";
+  PARTS.forEach(function(part){
+    var lv=state.tune[part.id];
+    var owned=ownedLv(part.id);
+    var imgLv=Math.max(1,lv);
+    html += '<div class="part'+(lv>0?" equipped":"")+'">'
+      + '<div class="pimgwrap"><img class="pimg'+(lv===0?" stock":"")+'" src="assets/parts/'+part.img+'-'+imgLv+'.png" alt="'+part.label+' '+part.names[imgLv]+'のドット絵"></div>'
+      + '<div class="pname dot">'+part.label
+      + '<span class="prole '+part.role+'">'+part.roleLabel+'</span>'
+      + '<button class="plus-btn" type="button" data-info="part:'+part.id+'" aria-label="'+part.label+'の詳しい説明">＋</button></div>'
+      + '<div class="plvname">'+(lv===0?"ノーマル":("Lv"+lv+" "))+" "+part.names[lv]
+      + (state.freeMode?"":' <span style="color:var(--sub)">（所有Lv'+owned+'）</span>')+'</div>'
+      + '<div class="peff">'+part.short+'</div>'
+      + '<div class="lvbtns" role="group" aria-label="'+part.label+'の段階">';
+    for(var i=0;i<=3;i++){
+      var locked=!state.freeMode&&i>owned;
+      html += '<button type="button" data-part="'+part.id+'" data-lv="'+i+'"'
+        + ' class="'+(locked?"locked":"")+(i===lv?" on":"")+'"'
+        + (locked?' disabled title="未所持"':"")
+        + (i===lv?' aria-pressed="true"':' aria-pressed="false"')
+        + '>'+(i===0?"ノーマル":"Lv"+i)+'</button>';
+    }
+    html += '</div>';
+    if(!state.freeMode){
+      if(owned>=3){
+        html += '<div class="buyrow"><span>所有MAX</span></div>';
+      }else{
+        var nextLv=owned+1, price=partPrice(part,nextLv);
+        var afford=state.wallet>=price;
+        html += '<div class="buyrow"><span>Lv'+nextLv
+          +' <span class="price">'+yen(price)+'</span></span>'
+          +(afford?"":'<span class="short">あと'+yen(price-state.wallet)+'不足</span>')
+          +'<button type="button" class="buybtn" data-buy="'+part.id+'"'
+          +(afford?"":" disabled")+'>買う</button></div>';
+      }
+    }
+    html += '</div>';
+  });
+  $("partsGrid").innerHTML=html;
+  var btns=$("partsGrid").querySelectorAll("[data-part]");
+  for(var i=0;i<btns.length;i++){
+    btns[i].addEventListener("click",function(){
+      state.tune[this.getAttribute("data-part")]=+this.getAttribute("data-lv");
+      saveGame(); renderParts(); renderTendency();
+    });
+  }
+  var buyBtns=$("partsGrid").querySelectorAll("[data-buy]");
+  for(var b=0;b<buyBtns.length;b++){
+    buyBtns[b].addEventListener("click",function(){
+      var buyId=this.getAttribute("data-buy");
+      var part=PARTS.filter(function(x){ return x.id===buyId; })[0];
+      if(!part||state.freeMode) return;
+      var nextLv=ownedLv(part.id)+1;
+      if(nextLv>3) return;
+      var price=partPrice(part,nextLv);
+      if(state.wallet<price) return;
+      state.wallet-=price;
+      state.owned[part.id]=nextLv;
+      state.tune[part.id]=nextLv;
+      saveGame(); renderParts(); renderTendency();
+    });
+  }
+  /* nitro type (timing) selector */
+  var nthtml="";
+  Object.keys(NITRO_TYPES).forEach(function(key){
+    nthtml += '<button type="button" data-nitro-type="'+key+'"'
+      + (state.tune.nitro===key?' class="on" aria-pressed="true"':' aria-pressed="false"')
+      + '>'+NITRO_TYPES[key].name+'</button>';
+  });
+  $("nitroTypeBtns").innerHTML=nthtml;
+  $("nitroEff").textContent=NITRO_TYPES[state.tune.nitro].short;
+  var ntbtns=$("nitroTypeBtns").querySelectorAll("[data-nitro-type]");
+  for(var j=0;j<ntbtns.length;j++){
+    ntbtns[j].addEventListener("click",function(){
+      state.tune.nitro=this.getAttribute("data-nitro-type");
+      saveGame(); renderParts();
+    });
+  }
+}
+function radarSVG(){
+  var stock={}, full={};
+  PARTS.forEach(function(part){ stock[part.id]=0; full[part.id]=3; });
+  var series=[
+    { scores:radarScores(full),  fill:"rgba(255,159,67,.16)",
+      stroke:"#ff9f43", width:2, dash:' stroke-dasharray="5 4"' },
+    { scores:radarScores(stock), fill:"rgba(138,147,184,.20)",
+      stroke:"#8a93b8", width:2, dash:"" },
+    { scores:radarScores(state.tune), fill:"rgba(53,208,230,.30)",
+      stroke:"#35d0e6", width:2.5, dash:"" }
+  ];
+  var cx=148, cy=118, R=74, i, k;
+  function pt(axis,val){
+    var a=-Math.PI/2+axis*2*Math.PI/5, r=R*val/100;
+    return (cx+r*Math.cos(a)).toFixed(1)+","+(cy+r*Math.sin(a)).toFixed(1);
+  }
+  var svg='<svg viewBox="0 0 296 238" aria-hidden="true">';
+  [25,50,75,100].forEach(function(ring){
+    var pts=[];
+    for(i=0;i<5;i++) pts.push(pt(i,ring));
+    svg+='<polygon points="'+pts.join(" ")+'" fill="none" stroke="#39437a" stroke-width="1"/>';
+  });
+  for(i=0;i<5;i++){
+    var p=pt(i,100).split(",");
+    svg+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#39437a" stroke-width="1"/>';
+  }
+  series.forEach(function(sr){
+    var pts=[];
+    for(k=0;k<5;k++) pts.push(pt(k,sr.scores[k]));
+    svg+='<polygon points="'+pts.join(" ")+'" fill="'+sr.fill
+      +'" stroke="'+sr.stroke+'" stroke-width="'+sr.width+'"'+sr.dash+'/>';
+  });
+  var cur=series[2].scores;
+  for(i=0;i<5;i++){
+    var a=-Math.PI/2+i*2*Math.PI/5;
+    var lx=cx+(R+14)*Math.cos(a), ly=cy+(R+13)*Math.sin(a)+4;
+    var anchor=Math.abs(Math.cos(a))<0.3?"middle":(Math.cos(a)>0?"start":"end");
+    svg+='<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anchor
+      +'" font-size="11.5" fill="#eef1ff">'+RADAR_LABELS[i]
+      +' <tspan fill="#35d0e6">'+Math.round(cur[i])+'</tspan></text>';
+  }
+  return svg+"</svg>";
+}
+function renderTendency(){
+  var t=state.tune, c=computeTune(t);
+  var total=0; PARTS.forEach(function(part){ total+=t[part.id]; });
+  var label;
+  if(total===0) label="ノーマル";
+  else{
+    var dir = c.zeroScore>c.tougeScore+1.5 ? "直線寄り"
+            : c.tougeScore>c.zeroScore+1.5 ? "峠寄り" : "バランス型";
+    var feel = c.peakyScore>=6 ? "・ピーキー地獄"
+             : c.peakyScore>=3 ? "・ピーキー"
+             : c.peakyScore>=1.2 ? "・ややピーキー"
+             : c.peakyScore<=-1 ? "・扱いやすい" : "";
+    label=dir+feel+(total>=33?"（ほぼフル装備）":"");
+  }
+  $("tendencyLabel").textContent="いまの装備："+label;
+  $("barZero").style.width=clamp(c.zeroScore/20*100,0,100)+"%";
+  $("barTouge").style.width=clamp(c.tougeScore/13*100,0,100)+"%";
+  $("barPeaky").style.width=clamp(Math.max(0,c.peakyScore)/10*100,0,100)+"%";
+  $("statsLine").innerHTML="最高速上限 <b>"+Math.round(c.topCapKmh)
+    +"km/h</b>／加速指数 <b>"+Math.round(c.accelIndex)+"</b>";
+  var warnShow=c.peakyScore>=6||c.tougeNet>=6;
+  $("peakyWarn").classList.toggle("show", warnShow);
+  if(warnShow) $("peakyWarn").innerHTML="<span>ピーキーすぎ！ 制御パーツ推奨</span>"
+    +'<button class="plus-btn" type="button" data-info="peaky" aria-label="ピーキー警告の詳細">＋</button>';
+  $("radarChart").innerHTML=radarSVG();
+  updateHeroCar(); /* menu car follows aero/tire equipment at once */
+}
+function renderModeControls(){
+  var btn=$("modeToggle");
+  btn.textContent=state.freeMode?"通常モードに戻す":"自由装備モードにする";
+  btn.classList.toggle("mode-on",state.freeMode);
+  ["presetFull","presetZero","presetTouge","presetPeaky"].forEach(function(id){
+    $(id).style.display=state.freeMode?"":"none";
+  });
+  $("garageNote").innerHTML=state.freeMode
+    ? '自由装備モード（検証用）：全パーツ付け替え放題。所持金・所有Lvは変わりません。'
+    : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。パーツは購入制、所有Lv以下の付け替えは無料です。';
+}
+function bindTuning(){
+  function preset(map){
+    PARTS.forEach(function(part){
+      var lv=map[part.id]||0;
+      state.tune[part.id]=state.freeMode?lv:Math.min(lv,ownedLv(part.id));
+    });
+    saveGame(); renderParts(); renderTendency();
+  }
+  $("modeToggle").addEventListener("click",function(){
+    state.freeMode=!state.freeMode;
+    if(!state.freeMode) PARTS.forEach(function(part){
+      state.tune[part.id]=Math.min(state.tune[part.id],ownedLv(part.id));
+    });
+    saveGame(); renderModeControls(); renderParts(); renderTendency();
+  });
+  $("presetStock").addEventListener("click",function(){ preset({}); });
+  $("presetFull").addEventListener("click",function(){
+    var m={}; PARTS.forEach(function(part){ m[part.id]=3; }); preset(m);
+  });
+  $("presetZero").addEventListener("click",function(){
+    preset({ecu:2,turbo:2,muffler:2,gear:2,aero:2,nitroLv:2,flywheel:1,tire:1,clutch:2,light:2});
+  });
+  $("presetTouge").addEventListener("click",function(){
+    preset({ecu:1,muffler:2,tire:3,susp:3,brake:3,aero:1,clutch:1,light:2});
+  });
+  $("presetPeaky").addEventListener("click",function(){
+    /* attack parts only: shift zones collapse to ~16% of stock
+       and the touge band thins to ~22% with a hair-trigger
+       needle -- slower than stock with normal play in both */
+    preset({turbo:3,flywheel:3,gear:3,light:3});
+  });
+  renderModeControls(); renderParts(); renderTendency();
+}
+
+/* ================= car sprites (pre-made pixel-art images) ================= */
+var cv=$("game"), ctx=cv.getContext("2d");
+ctx.imageSmoothingEnabled=false;
+function px(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); }
+var SPRITES={};
+function loadSprite(src){
+  if(!SPRITES[src]){ var im=new Image(); im.src=src; SPRITES[src]=im; }
+  return SPRITES[src];
+}
+/* Player-car variants (pre-made, used as-is; approved method, to
+   reuse for every future car): never redraw the approved body --
+   it stays pixel-identical; recolour its own wheels in place
+   (tire Lv2 bronze / Lv3 gold); wings are separate sprites made
+   in the exact view direction (pure side / straight rear, never
+   a 3/4 part icon mirrored), pixelated to the car's dot size,
+   naturally sized (side: on the rear roof edge, blade just above
+   roof height; rear: flat and wide, ~3/4 body width, only
+   slightly above the body). Side
+   images are 630x281 with the 560x251 body at (70,30); rear
+   images are 460x477 with the 460x407 body at (0,70). Drawing
+   below anchors on the body, so size/position never shift with
+   equipment. */
+function playerSideSrc(){
+  return "assets/sonica-side-a"+state.tune.aero+"-t"+state.tune.tire+"-v2.png";
+}
+function playerRearSrc(){
+  return "assets/sonica-rear-a"+state.tune.aero+"-v2.png";
+}
+for(var va=0;va<=3;va++){
+  loadSprite("assets/sonica-rear-a"+va+"-v2.png");
+  for(var vt=0;vt<=3;vt++) loadSprite("assets/sonica-side-a"+va+"-t"+vt+"-v2.png");
+}
+RIVALS.forEach(function(r){ loadSprite(r.img); });
+function updateHeroCar(){
+  var im=$("heroCarImg");
+  if(im) im.src=playerSideSrc();
+  var gim=$("garageCarImg");
+  if(gim) gim.src=playerSideSrc();
+  /* brake caliper colour peeking inside the wheels */
+  var hw=$("heroCar"); if(hw) hw.setAttribute("data-brake",state.tune.brake);
+  var gw=$("garageCar"); if(gw) gw.setAttribute("data-brake",state.tune.brake);
+}
+/* draw a car sprite image centered at cx, wheels on groundY, width w px.
+   imageSmoothing off keeps the coarse pixels chunky. */
+function drawSprite(src,cx,groundY,w){
+  var im=loadSprite(src);
+  if(!im.complete||!im.naturalWidth) return null;
+  var h=w*im.naturalHeight/im.naturalWidth;
+  ctx.fillStyle="rgba(0,0,0,.35)";
+  ctx.beginPath(); ctx.ellipse(cx,groundY+2,w*0.48,Math.max(2.5,w*0.035),0,0,7); ctx.fill();
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(im,Math.round(cx-w/2),Math.round(groundY-h),Math.round(w),Math.round(h));
+  return {left:cx-w/2, top:groundY-h, w:w, h:h};
+}
+/* player side variant: w is the BODY width (560px in the image);
+   the full 630x281 canvas is drawn around it */
+function drawPlayerSide(cx,groundY,w){
+  var im=loadSprite(playerSideSrc());
+  if(!im.complete||!im.naturalWidth) return null;
+  var s=w/560;
+  ctx.fillStyle="rgba(0,0,0,.35)";
+  ctx.beginPath(); ctx.ellipse(cx,groundY+2,w*0.48,Math.max(2.5,w*0.035),0,0,7); ctx.fill();
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(im,Math.round(cx-w/2-70*s),Math.round(groundY-281*s),
+                Math.round(630*s),Math.round(281*s));
+  /* brake caliper peeking inside each wheel: Lv1 silver,
+     Lv2 red, Lv3 yellow (same spots as the DOM car-wrap) */
+  var blv=state.tune.brake;
+  if(blv>0){
+    var bc=[null,["#b9c0cc","#eef1f6"],["#d81e26","#ff7a5c"],
+            ["#f2e600","#fffbe0"]][blv];
+    var bw=[0,7,9,10.5][blv]*s, bh=[0,22,26,29][blv]*s;
+    [143.5,542.5].forEach(function(ix){
+      var x=cx-w/2-70*s+ix*s-bw/2, y=groundY-281*s+236*s-bh/2;
+      px(x-1,y+1,bw+2,bh-2,"#0a0a0e");
+      px(x,y,bw,bh,bc[0]);
+      px(x,y,Math.max(1,bw*0.34),bh,bc[1]);
+      px(x+bw*0.45,y+bh*0.42,Math.max(1,bw*0.3),Math.max(1,bh*0.14),"#191920");
+    });
+  }
+  return {left:cx-w/2, top:groundY-251*s, w:w, h:251*s};
+}
+/* player rear variant: w is the body width (460px in the image,
+   407 tall, sitting 70px below the canvas top where the wing is).
+   Returns the BODY box so brake/exhaust effects stay put. */
+function drawPlayerRear(cx,groundY,w){
+  var im=loadSprite(playerRearSrc());
+  if(!im.complete||!im.naturalWidth) return null;
+  var s=w/460;
+  ctx.fillStyle="rgba(0,0,0,.35)";
+  ctx.beginPath(); ctx.ellipse(cx,groundY+2,w*0.48,Math.max(2.5,w*0.035),0,0,7); ctx.fill();
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(im,Math.round(cx-w/2),Math.round(groundY-477*s),
+                Math.round(460*s),Math.round(477*s));
+  return {left:cx-w/2, top:groundY-407*s, w:w, h:407*s};
+}
+/* ---- pixel particles (chunky squares, no interpolation) ---- */
+function spawnP(R,x,y,vx,vy,life,size,color,grow,grav){
+  if(R.parts.length>150) R.parts.shift();
+  R.parts.push({x:x,y:y,vx:vx,vy:vy,life:life,max:life,size:size,color:color,
+                grow:grow||0,grav:grav||0});
+}
+function smokePuff(R,x,y,spread,baseSize,shade){
+  var s=shade||"232,236,245";
+  spawnP(R,x+(Math.random()-0.5)*spread,y+(Math.random()-0.5)*4,
+         -14-Math.random()*26,-8-Math.random()*16,
+         0.55+Math.random()*0.6,baseSize+Math.random()*3,s,7,-6);
+}
+function updateParts(R,dt){
+  for(var i=R.parts.length-1;i>=0;i--){
+    var p=R.parts[i];
+    p.life-=dt;
+    if(p.life<=0){ R.parts.splice(i,1); continue; }
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=p.grav*dt;
+    p.vx*=Math.exp(-1.6*dt);
+  }
+}
+function drawParts(R){
+  for(var i=0;i<R.parts.length;i++){
+    var p=R.parts[i], t=1-p.life/p.max;
+    var s=Math.max(2,Math.round(p.size+p.grow*t));
+    ctx.fillStyle="rgba("+p.color+","+(0.55*(1-t)).toFixed(3)+")";
+    ctx.fillRect(Math.round(p.x-s/2),Math.round(p.y-s/2),s,s);
+  }
+}
+function speedLines(intensity,t,y0,y1){
+  if(intensity<=0.02) return;
+  var n=Math.round(4+intensity*12);
+  ctx.fillStyle="rgba(255,255,255,"+(0.16+0.3*intensity).toFixed(3)+")";
+  for(var i=0;i<n;i++){
+    var sx=480-((i*97+t*(520+intensity*700))%560);
+    var sy=y0+((i*53)%Math.max(10,(y1-y0)));
+    if(sx>150&&sx<330&&sy>130) continue; /* keep the car clear */
+    ctx.fillRect(Math.round(sx),Math.round(sy),Math.round(16+intensity*34),2);
+  }
+}
+/* ================= race framework ================= */
+var race=null, rafId=null, lastT=0;
+var input={ hold:false };
+/* touge hold state: any number of touching fingers / mouse buttons
+   plus the space key; the needle rises while at least one is down */
+var holdPointers={}, spaceHeld=false;
+function syncHold(){
+  input.hold = spaceHeld || Object.keys(holdPointers).length>0;
+  var st=document.querySelector(".stage");
+  if(st) st.classList.toggle("held",
+    !!(race && race.mode==="touge" && input.hold));
+}
+function clearHold(){ holdPointers={}; spaceHeld=false; syncHold(); }
+function startRace(rival){
+  audioInit();
+  if(AC && AC.state==="suspended") AC.resume();
+  $("homeScreen").style.display="none";
+  $("raceScreen").style.display="flex";
+  $("resultBox").classList.remove("show");
+  document.body.classList.add("racing");
+  document.body.classList.toggle("touge-race", rival.mode==="touge");
+  document.body.classList.toggle("zero-race", rival.mode==="zero");
+  $("raceTitle").textContent = "VS " + rival.name;
+  $("raceVenue").textContent = (rival.mode==="zero"?"直線バトル":"峠バトル") + " ／ " + rival.venue + " ／ 相手：" + rival.car;
+  window.scrollTo(0,0);
+  /* touge gets a tall strip under the scene for the preview panel;
+     with no hold button and no reserved result space (the result
+     overlays the race), the panel takes half the canvas height */
+  cv.height = rival.mode==="touge" ? 540 : 270;
+  buildControls(rival.mode);
+  race = rival.mode==="zero" ? newZeroRace(rival) : newTougeRace(rival);
+  clearHold();
+  document.body.classList.toggle("touge-touch", rival.mode==="touge");
+  document.body.classList.toggle("zero-touch", rival.mode==="zero");
+  zeroPtr=null;
+  lastT=performance.now();
+  cancelAnimationFrame(rafId);
+  rafId=requestAnimationFrame(loop);
+}
+function endRaceToHome(){
+  cancelAnimationFrame(rafId); race=null;
+  clearHold();
+  $("resultBox").classList.remove("show");
+  document.body.classList.remove("touge-touch","zero-touch","racing","touge-race","zero-race");
+  zeroPtr=null;
+  engineSound(0,false);
+  $("raceScreen").style.display="none";
+  $("homeScreen").style.display="block";
+  renderHome();
+  window.scrollTo(0,0);
+}
+function loop(now){
+  if(!race) return;
+  var dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
+  zeroGestureTick(now);
+  race.update(dt);
+  race.draw();
+  rafId=requestAnimationFrame(loop);
+}
+function buildControls(mode){
+  var c=$("controls"); c.innerHTML="";
+  input.hold=false;
+  if(mode==="zero"){
+    /* no buttons: everything is one-thumb gestures, anywhere on
+       the page -- drag to keep the ball in the green circle and
+       release to launch, tap to shift, swipe (any direction) for
+       nitro, tap the pistons in slow motion */
+    $("keysHint").textContent="ドラッグで丸を緑の中にキープ→青で離して発進 ／ タップ2回＝シフト（上端→下端） ／ 画面の縁が光ったらスワイプ＝ニトロ";
+  } else {
+    /* no button: holding anywhere on screen raises the needle */
+    $("keysHint").textContent="画面のどこでも長押し＝針が上がる／離すと下がる（スペースキー長押しでもOK）";
+  }
+}
+var kbKeys={};
+document.addEventListener("keydown",function(e){
+  if($("resultBox").classList.contains("show")) return; /* overlay buttons keep the keyboard */
+  if(!race) return;
+  if(race.mode==="zero"
+     &&(e.code==="ArrowLeft"||e.code==="ArrowRight"
+        ||e.code==="ArrowUp"||e.code==="ArrowDown")){
+    /* arrow keys push the ball while space is held (launch);
+       ArrowUp doubles as the nitro key once running */
+    if(race.phase==="ready"||race.phase==="lights"||race.phase==="wait"){
+      e.preventDefault(); kbKeys[e.code]=true; return;
+    }
+    if(e.code!=="ArrowUp") return;
+  }
+  if(e.repeat) return;
+  if(race.mode==="zero"){
+    if(e.code==="Space"||e.code==="Enter"||e.code==="KeyZ"){
+      e.preventDefault();
+      audioInit(); if(AC&&AC.state==="suspended")AC.resume();
+      if(race.phase==="ready"||race.phase==="lights"||race.phase==="wait"){
+        /* only holding space revs (and starts the lights);
+           Enter/Z cannot launch hands-off on green */
+        if(e.code==="Space"){ race.beginRev(); race.ballTX=null; race.ballTY=null; }
+      }
+      else if(race.slow) race.onPistonTap();
+      else if(race.phase==="run") race.onShiftTap();
+    }
+    if(e.code==="ArrowUp"||e.code==="KeyX"){
+      e.preventDefault();
+      if(race.phase==="run"&&!race.slow) race.onNitroSwipe();
+    }
+    return;
+  }
+  if(e.code==="Space"){ e.preventDefault(); spaceHeld=true; syncHold(); }
+});
+document.addEventListener("keyup",function(e){
+  delete kbKeys[e.code];
+  if(e.code!=="Space") return;
+  if(race&&race.mode==="zero"
+     &&(race.phase==="lights"||race.phase==="wait")&&race.revHolding){
+    race.revHolding=false; race.onReleaseLaunch();
+    return;
+  }
+  spaceHeld=false; syncHold();
+});
+/* Straight-battle one-thumb gestures, valid anywhere on the
+   page -- canvas, margins, title and hint text alike (only real
+   UI buttons are exempt, and the result overlay blocks the
+   race). A single tracked pointer drives everything, and tap vs
+   swipe are discriminated by movement alone: a shift only
+   fires on a quick, near-stationary tap (or a short stationary
+   press), while a swipe in any direction (34px or more of
+   travel) fires nitro the moment it is recognised and cancels
+   any pending shift. During the
+   piston slow motion every press is a piston tap and can never
+   be read as a shift. Before the start, dragging anywhere
+   pulls the ball with inertia; releasing launches. */
+var zeroPtr=null;
+function zeroGestureActive(){
+  return race && race.mode==="zero"
+    && !$("resultBox").classList.contains("show");
+}
+function zeroGestureTick(now){
+  if(zeroPtr&&zeroPtr.mode==="cand"&&!zeroPtr.fired
+     &&now-zeroPtr.t0>210&&zeroPtr.dist<15){
+    zeroPtr.fired=true;
+    if(race&&race.phase==="run"&&!race.slow) race.onShiftTap();
+  }
+}
+window.addEventListener("pointerdown",function(e){
+  if(!zeroGestureActive()) return;
+  if(e.target && e.target.closest
+     && e.target.closest("button,select,input,textarea,a,[data-no-hold]")) return;
+  e.preventDefault();
+  audioInit(); if(AC && AC.state==="suspended") AC.resume();
+  if(zeroPtr) return;               /* one thumb only */
+  if(race.phase==="ready"||race.phase==="lights"||race.phase==="wait"){
+    /* relative drag: the ball's target follows the thumb's
+       movement from where it grabbed, wherever on the page */
+    var rect=cv.getBoundingClientRect();
+    zeroPtr={id:e.pointerId,mode:"rev",x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,dist:0,
+             bx:race.ballX,by:race.ballY,
+             k:(480/Math.max(1,rect.width))*1.3};
+    race.beginRev(); /* first touch starts the lights; a false start's auto launch stays set */
+    race.ballTX=race.ballX; race.ballTY=race.ballY;
+  } else if(race.slow){
+    zeroPtr={id:e.pointerId,mode:"slow",x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,dist:0};
+    race.onPistonTap();
+  } else if(race.phase==="run"){
+    zeroPtr={id:e.pointerId,mode:"cand",x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,
+             dist:0,t0:performance.now(),fired:false};
+  }
+});
+window.addEventListener("pointermove",function(e){
+  if(!zeroPtr||e.pointerId!==zeroPtr.id||!race||race.mode!=="zero") return;
+  zeroPtr.x=e.clientX; zeroPtr.y=e.clientY;
+  var dx=e.clientX-zeroPtr.x0, dy=e.clientY-zeroPtr.y0;
+  zeroPtr.dist=Math.sqrt(dx*dx+dy*dy);
+  if(zeroPtr.mode==="rev"){
+    race.ballTX=zeroPtr.bx+dx*zeroPtr.k;
+    race.ballTY=zeroPtr.by+dy*zeroPtr.k;
+  } else if(zeroPtr.mode==="cand"&&!zeroPtr.fired){
+    if(zeroPtr.dist>=34){
+      zeroPtr.fired=true;           /* swipe any direction = nitro */
+      if(race.phase==="run"&&!race.slow) race.onNitroSwipe();
+    }
+  }
+});
+function zeroPointerEnd(e){
+  if(!zeroPtr||e.pointerId!==zeroPtr.id) return;
+  var zp=zeroPtr; zeroPtr=null;
+  if(!race||race.mode!=="zero") return;
+  if(zp.mode==="rev"){
+    race.revHolding=false; race.ballTX=null; race.ballTY=null;
+    race.onReleaseLaunch();         /* release = launch (or false start) */
+  } else if(zp.mode==="cand"&&!zp.fired){
+    if(performance.now()-zp.t0<450&&zp.dist<28
+       &&race.phase==="run"&&!race.slow) race.onShiftTap();
+  }
+}
+window.addEventListener("pointerup",zeroPointerEnd);
+window.addEventListener("pointercancel",zeroPointerEnd);
+/* Touge: press anywhere on screen to raise the needle, release to
+   let it fall. UI controls (quit / sound / result buttons, selects)
+   stay buttons and never drive the needle. Each pointer is tracked
+   by id, so extra fingers joining or leaving mid-hold cannot break
+   the pressed state. */
+function tougeHolding(){
+  return race && race.mode==="touge"
+    && (race.phase==="count" || race.phase==="run")
+    && !$("resultBox").classList.contains("show");
+}
+document.addEventListener("pointerdown",function(e){
+  if(!tougeHolding()) return;
+  if(e.target && e.target.closest
+     && e.target.closest("button,select,input,textarea,a,[data-no-hold]")) return;
+  e.preventDefault();
+  audioInit(); if(AC && AC.state==="suspended") AC.resume();
+  holdPointers[e.pointerId]=true;
+  syncHold();
+});
+function releasePointer(e){
+  if(holdPointers[e.pointerId]){ delete holdPointers[e.pointerId]; syncHold(); }
+}
+window.addEventListener("pointerup",releasePointer);
+window.addEventListener("pointercancel",releasePointer);
+window.addEventListener("pointermove",function(e){
+  /* mouse released outside the window: no pointerup reaches us */
+  if(e.pointerType==="mouse" && e.buttons===0) releasePointer(e);
+});
+window.addEventListener("blur",function(){ clearHold(); zeroPtr=null; kbKeys={};
+  if(race&&race.mode==="zero"&&race.revHolding
+     &&(race.phase==="lights"||race.phase==="wait")){
+    race.revHolding=false; race.ballTX=null; race.ballTY=null;
+    race.onReleaseLaunch(); /* losing focus mid-rev counts as releasing */
+  } });
+document.addEventListener("contextmenu",function(e){
+  if(tougeHolding()||zeroGestureActive()) e.preventDefault();   /* long-press menu */
+});
+$("quitBtn").addEventListener("click",endRaceToHome);
+$("soundBtn").addEventListener("click",function(){
+  state.sound=!state.sound; saveGame();
+  this.textContent="音："+(state.sound?"ON":"OFF");
+  if(state.sound){ audioInit(); if(AC&&AC.state==="suspended")AC.resume(); }
+  else engineSound(0,false);
+});
+
+function showResult(rival, win, rankText, linesHtml){
+  engineSound(0,false);
+  clearHold();
+  document.body.classList.remove("touge-touch","zero-touch");
+  zeroPtr=null;
+  var first = win && !state.cleared[rival.id];
+  if(first){ state.cleared[rival.id]=true; state.wallet+=rival.reward; saveGame(); }
+  var box=$("resultBox");
+  box.className="result show"+(win?"":" lose");
+  box.innerHTML = '<div class="result-card">'
+    + '<div class="verdict '+(win?"win":"lose")+'">'+(win?"WIN！":"LOSE…")+'</div>'
+    + '<div class="rank dot">'+rankText+'</div>'
+    + '<p class="lines">'+linesHtml+'</p>'
+    + '<p class="quote">'+rival.name+' '+ (win?rival.winQuote:rival.loseQuote) +'</p>'
+    + (first ? '<div class="rewardline">初回報酬 '+yen(rival.reward)+' ゲット！（所持金 '+yen(state.wallet)+'）</div>'
+             : (win ? '<div class="rewardline" style="color:var(--sub)">報酬は初回のみ</div>' : ''))
+    + (win && rival.boss ? '<p class="quote" style="color:var(--yellow)">富谷エリア制覇！ 次は泉・仙台方面へ――（試作はここまで）</p>' : '')
+    + '<div class="btns"><button type="button" class="btn-retry" id="btnRetry">もう一回</button>'
+    + '<button type="button" class="btn-back" id="btnBack">ライバル選択へ</button></div>'
+    + '<div class="car-wrap'+(rival.mode==="touge"?" rear":"")+'" id="resultCar" data-brake="'+state.tune.brake+'">'
+    + '<img class="car-sprite'+(rival.mode==="touge"?"":" side")+'" src="'+(rival.mode==="touge"?playerRearSrc():playerSideSrc())
+    + '" alt="青いダイハツ・ソニカの粗いドット絵（'+(rival.mode==="touge"?"真後ろ":"横向き")+'）">'
+    + (rival.mode==="touge"?"":'<span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>')
+    + '</div>'
+    + '</div>';
+  $("btnRetry").addEventListener("click",function(){ startRace(rival); });
+  $("btnBack").addEventListener("click",endRaceToHome);
+  if($("btnRetry").focus) $("btnRetry").focus({preventScroll:true});
+}
+function centerMsg(text,color,size,y){
+  ctx.font=(size||26)+"px DotGothic16, sans-serif";
+  ctx.textAlign="center";
+  ctx.fillStyle="rgba(0,0,0,.55)";
+  ctx.fillText(text,241,(y||96)+2);
+  ctx.fillStyle=color||"#ffd23f";
+  ctx.fillText(text,240,y||96);
+  ctx.textAlign="left";
+}
+
+/* ================= STRAIGHT BATTLE =================
+   One-thumb controls, anywhere on the page, about 40 seconds
+   from launch to goal on a long straight (no distance shown).
+   Before the start a translucent green circle is shown with a
+   small ball that slides with inertia: drag to apply force and
+   keep the ball inside the circle while the random-interval
+   lights count up (a few seconds to get used to it), then
+   release on green to launch -- closer to the center and a
+   faster reaction make a better launch; releasing early is a
+   false-start lockout, never disqualification. Shifting takes
+   two taps: one in the zone at the top of the gauge as the
+   needle climbs, then one in the zone at the bottom as it
+   falls back (clutch engaging). Each tap is graded
+   NICE / GOOD / PERFECT by closeness to the zone center --
+   PERFECT is a very narrow slice -- and the pair decides the
+   boost; missing a zone is a small penalty, and letting the
+   needle pass a zone auto-advances with a miss. Nitro fires on a swipe in any
+   swipe, in a gear-based window that never overlaps a shift,
+   and drops into ultra slow motion in black and white: tap
+   each piston into its zone, click by click, for a stronger
+   boost. Speed feel comes from the road: white lane dashes
+   stretch and stream past faster and faster (guardrail posts,
+   reflectors, streetlights and signs too), against a slow far
+   parallax; every shift and the nitro visibly step the stream
+   up. Cars stay small. ECU widens the judgement zones and
+   calms the needle; turbo/gear/flywheel are peaky (faster
+   needle, narrower zones); tire widens the green circle;
+   suspension calms the needle and widens the zones. */
+var COURSE=1120; /* internal length only: never displayed */
+var PERF_C=[0.92,0.94,0.91,0.95,0.93,0.96,0.94]; /* top-zone center per gear (1->2 .. 7->8) */
+var LOW_C=0.30; /* bottom-zone center: where the falling needle is tapped */
+function newZeroRace(rival){
+  var tune=state.tune;
+  /* eight gears; gearDur is how long the rev needle takes to
+     climb from its post-shift rest (0.30) to the perfect zone
+     in each gear -- deliberately slow, so shift timing is
+     spread across the whole ~40s and the last shift lands a
+     few seconds before the goal instead of top gear idling */
+  var tops=[44,70,96,122,150,176,198,212],
+      acc=[3.04,1.87,1.77,1.72,1.67,1.62,1.57,1.47],
+      gearDur=[3.8,4.3,4.5,4.6,4.6,4.4,4.2];
+  /* Shift-gauge difficulty, derived from the parts via
+     computeTune(): ease is how
+     hard the needle surges as it crosses the judgement
+     zones (the long bottom gauge makes that surge readable),
+     durScale stretches/shortens each gear, perfAdj widens or
+     narrows the judgement zones (PERFECT most). Acceleration gearing is the
+     peaky setting today -- faster needle, narrower zone;
+     top-speed gearing and ECU are the mild direction. */
+  var ct=computeTune(tune);
+  var gauge={ ease:ct.ease, durScale:ct.durScale };
+  tops=tops.map(function(t){return t*ct.topMult;});
+  acc=acc.map(function(a){return a*ct.accelMult;});
+  gearDur=gearDur.map(function(d){return d*gauge.durScale*0.85;}); /* x0.85: room for the falling half of each two-tap shift */
+  acc=acc.map(function(a){return a*1.02;}); /* offset the clutch-out time between taps */
+  tops=tops.map(function(t){return t/3.6;});
+  var power=ct.power;
+  var nitro=NITRO_TYPES[tune.nitro];
+  /* Nested judgement zones, half-widths around the zone center:
+     PERFECT is a very narrow slice at the center, GOOD around it,
+     NICE outermost. Peaky equipment (accel ratio) narrows them --
+     PERFECT most -- and speeds the needle; ECU widens and calms.
+     The falling needle moves faster than the climbing one, so the
+     bottom zone is wider in gauge terms for a similar timing
+     window; suspension calms the fall and widens it further. */
+  function zoneW(g,down){
+    /* performance parts shrink the zones (floors are low enough
+       that perf-only Lv3 is ~16% of stock width); ECU/clutch/
+       suspension widen them back to ~100% */
+    var perf=Math.max(0.0012,0.0085+ct.perfAdj-g*0.0004);
+    if(down){
+      perf=Math.max(0.002,0.0136+ct.perfAdj*1.3+ct.downPerfAdj-g*0.0005);
+      var goodD=perf+Math.max(0.006,0.030+ct.goodAdj+ct.downGoodAdj);
+      return {perf:perf,good:goodD,
+              nice:goodD+Math.max(0.008,0.045+ct.niceAdj+ct.downNiceAdj)};
+    }
+    var good=perf+Math.max(0.004,0.024+ct.goodAdj);
+    return {perf:perf,good:good,nice:good+Math.max(0.006,0.038+ct.niceAdj)};
+  }
+  function gradeOf(dist,w){
+    return dist<=w.perf?"perfect":dist<=w.good?"good":dist<=w.nice?"nice":"miss";
+  }
+  /* random lights with time to learn the ball: three reds at
+     uneven intervals over a few seconds, then an uneven hold
+     before green, so the start must be read, not memorised.
+     This waiting time is not part of the ~40s race clock. */
+  var lightTimes=[0.8+Math.random()*0.4];
+  lightTimes.push(lightTimes[0]+1.0+Math.random()*0.45);
+  lightTimes.push(lightTimes[1]+1.0+Math.random()*0.45);
+  var R={
+    mode:"zero", rival:rival, phase:"ready", started:false, t:0, lightT:0,
+    lightTimes:lightTimes, greenAt:lightTimes[2]+0.9+Math.random()*1.3,
+    lights:0, falseStart:0, launchLock:0, pendingLaunch:false,
+    rev:0.12, revHolding:false,
+    ballX:240, ballY:130, ballVX:0, ballVY:0,
+    ballTX:null, ballTY:null, circleR:ct.circleR, kickT:0.6,
+    pendingD:null, scroll:0, markScroll0:-9999,
+    reaction:null, launchEval:"", launchFactor:1, spinT:0, bogT:0,
+    gear:0, gearT:0, v:0, x:0, raceT:0, topSpeed:0,
+    nitroLeft:1, nitroT:0, nitroGear:0, nitroMult:1, nitroJudge:"", slow:null,
+    nitroState:"wait", nitroPrev:"wait",
+    boostT:0, boostMult:1,
+    shiftPhase:"up", downT:0, downDur:1, upRpm:0, upGrade:null, lastGrade:"",
+    combo:0, maxCombo:0,
+    shifts:{perfect:0,good:0,nice:0,miss:0}, msg:"", msgT:0, msgColor:"#ffd23f",
+    rv:0, rx:0, rFinishT:null, rDelay:rival.react*(0.85+Math.random()*0.3),
+    rA:rival.A*(0.995+Math.random()*0.01), finished:false, wheelRot:0, smoke:[],
+    parts:[], puffAcc:0, rPuffAcc:0, squat:0, dive:0, surge:0, flash:0,
+    flashColor:"255,255,255", lightPulse:0, won:null, finalTime:0,
+    doneT:0, confettiAcc:0,
+    shiftPop:0, gearFlash:"", bgBoost:0
+  };
+  function say(m,c){ R.msg=m; R.msgColor=c||"#ffd23f"; R.msgT=1.25; }
+  R.say=say; R.zoneW=zoneW; R.gradeOf=gradeOf; R.lowC=LOW_C; R.nitroType=nitro;
+  /* ball distance from the green circle center, in circle radii:
+     0 = dead center (best launch), 1 = on the rim, >1 = outside */
+  R.ballD=function(){
+    var dx=R.ballX-240, dy=R.ballY-130;
+    return Math.sqrt(dx*dx+dy*dy)/R.circleR;
+  };
+  R.gearDur=gearDur; R.maxGear=tops.length-1;
+  R.rpmFrac=function(){
+    if(R.phase==="ready"||R.phase==="lights"||R.phase==="wait") return R.rev;
+    if(R.shiftPhase==="down"){
+      /* second half of the shift: needle falls from where the
+         first tap landed back toward the bottom zone, fast at
+         first and easing as it approaches, so the tap window
+         at the bottom is readable */
+      var du=clamp(R.downT/R.downDur,0,1);
+      return R.upRpm-(R.upRpm-0.10)*Math.pow(du,0.7);
+    }
+    if(R.gear>=R.maxGear) /* top gear: needle keeps climbing slowly */
+      return Math.min(1.08,0.34+0.10*R.gearT);
+    /* ease-in needle: slow early in the gear, surging through
+       the top zone at gauge.ease times the old linear
+       rate. Time to reach the perfect zone is unchanged, so
+       shift spacing and balance stay put -- only the decision
+       moment gets faster, more so with peaky equipment. */
+    var pc=PERF_C[R.gear], dur=gearDur[R.gear], u=R.gearT/dur;
+    if(u<=1) return 0.30+(pc-0.30)*Math.pow(u,gauge.ease);
+    var slope=gauge.ease*(pc-0.30)/dur; /* keep the surge past pc */
+    return Math.min(1.16,pc+slope*(R.gearT-dur));
+  };
+  /* release the thumb = launch. Before green it is a false start:
+     a fixed 0.85s delay after green, then the car launches on its
+     own -- the player never has to release a second time, and
+     pressing or releasing again during the penalty changes
+     nothing. Never disqualification; the rival leaves on green
+     as usual, so the delay is the whole loss. */
+  /* The lights only start once the player puts a finger down
+     (or holds space) and starts revving: until then the race
+     sits in "ready" and no signal advances, so there is no
+     tapping exactly on green from hands-off. Releasing after
+     that is the launch (or a false start before green). */
+  R.beginRev=function(){
+    if(R.phase==="ready"){ R.phase="lights"; R.started=true; }
+    R.revHolding=true;
+  };
+  R.onReleaseLaunch=function(){
+    if(R.phase==="ready") return; /* never touched: nothing to launch */
+    if(R.phase==="lights"){
+      if(R.pendingLaunch) return; /* already false-started: auto launch is set */
+      R.falseStart++;
+      R.launchLock=0.85;
+      R.pendingLaunch=true; R.pendingD=R.ballD(); /* judged where the ball was */
+      R.ballVX+=(Math.random()-0.5)*160; R.ballVY-=90; /* ball jumps */
+      R.flash=0.5; R.flashColor="255,60,60"; R.dive=1;
+      say("フライング！ 青から0.85秒遅れて自動発進","#ff5252"); beep(160,0.35,"square",0.1);
+      return;
+    }
+    if(R.phase!=="wait") return;
+    if(R.launchLock>0){
+      /* false-start penalty still running: launch is automatic
+         when it expires, no further input needed */
+      if(!R.pendingLaunch){ R.pendingLaunch=true; R.pendingD=R.ballD(); }
+      say("フライングのペナルティ中… あと"+R.launchLock.toFixed(1)+"秒で自動発進","#ff9f43");
+      beep(240,0.14,"square",0.06);
+      return;
+    }
+    launch();
+  };
+  function launch(){
+    R.reaction=R.raceT;
+    var d=R.pendingD!=null?R.pendingD:R.ballD();
+    R.pendingD=null;
+    /* closer to the center = revs spot on = stronger launch */
+    R.launchFactor=clamp(1.22-0.30*Math.pow(d,1.4),0.55,1.22)*ct.launchGrip;
+    if(d<=0.35){ R.launchEval="最高の発進！（丸がど真ん中）"; say("最高の発進！","#4ade80"); }
+    else if(d<=0.7){ R.launchEval="良い発進"; say("良い発進！","#4ade80"); }
+    else if(d<=1.0){ R.launchEval="まずまずの発進"; say("発進！","#ffd23f"); }
+    else if(R.ballY<130-18){ /* ball high = revs too high */
+      R.launchEval="ホイールスピン！（丸がはみ出し）"; R.spinT=1.1;
+      say("ホイールスピン！","#ff5252"); noiseBurst(0.5,0.14,2400);
+    } else if(R.ballY>130+18){ /* ball low = revs too low */
+      R.launchEval="もたついた…（丸がはみ出し）";
+      say("もたついた…","#ff5252");
+    } else {
+      R.launchEval="丸がはみ出して発進"; R.spinT=0.6;
+      say("少し空転…","#ff9f43");
+    }
+    if(R.falseStart>0){
+      R.launchEval+="（フライングで0.85秒遅れて発進）";
+      say("フライングの遅れで発進！","#ff9f43");
+    }
+    else if(R.reaction<=0.16&&R.launchFactor>1.05){ R.launchFactor*=1.04; say("神反応＋最高の発進！","#4ade80"); }
+    else if(R.reaction>0.7) R.launchFactor*=0.96;
+    R.squat=R.launchFactor>1?1.25:0.8;
+    R.surge=R.launchFactor>1?9:4;
+    R.shiftPop=0.8; R.gearFlash="1速 発進！"; R.bgBoost=Math.max(R.bgBoost,0.7);
+    R.markScroll0=R.scroll;
+    var burst=R.spinT>0?26:14;
+    for(var bi=0;bi<burst;bi++) smokePuff(R,84,244,14,R.spinT>0?6:4.5);
+    noiseBurst(0.35,0.1,2000);
+    beep(880,0.12,"square",0.07);
+    R.phase="run"; R.gearT=0;
+  }
+  /* Two-tap shift. First tap: needle climbing, aim for the top
+     zone -- that starts the shift (clutch out, needle falls).
+     Second tap: needle falling, aim for the bottom zone -- the
+     gear engages and the pair of grades decides the boost.
+     Each tap is graded NICE / GOOD / PERFECT by closeness to
+     the zone center (PERFECT very narrow); outside the zone is
+     a miss with a small penalty. Letting the needle pass a
+     zone auto-advances with a miss, so it never gets stuck. */
+  var GRADE_LABEL={perfect:"PERFECT",good:"GOOD",nice:"NICE",miss:"ミス"};
+  var GRADE_COLOR={perfect:"#4ade80",good:"#35d0e6",nice:"#ffb066",miss:"#ff9f43"};
+  var GRADE_PTS={perfect:3,good:2,nice:1,miss:0};
+  function recordGrade(grade){
+    R.shifts[grade]++; R.lastGrade=grade;
+    if(grade==="perfect"){ R.combo++; R.maxCombo=Math.max(R.maxCombo,R.combo); }
+    else R.combo=0;
+  }
+  function startDown(rpm,grade,auto){
+    recordGrade(grade);
+    R.shiftPhase="down"; R.downT=0;
+    R.upRpm=Math.max(rpm,0.42); R.upGrade=grade;
+    var fallRate=(gauge.ease/1.35)*(1-0.07*tune.susp)*(1-0.06*(tune.clutch||0));
+    R.downDur=clamp(0.55+(R.upRpm-LOW_C)*0.85,0.45,1.15)/fallRate;
+    if(grade==="miss") R.bogT=Math.max(R.bogT,ct.missBogDur*0.45);
+    say(auto?"過ぎた！ 下端でタップ"
+      :GRADE_LABEL[grade]+"！ 下端でもう一度タップ",GRADE_COLOR[grade]);
+    beep(grade==="perfect"?1320:grade==="good"?990:grade==="nice"?760:300,
+         0.1,"square",0.06);
+    if(grade==="perfect"){
+      R.flash=0.3; R.flashColor="190,255,210";
+      if(R.combo>=2) setTimeout(function(){ beep(1760,0.12,"square",0.06); },90);
+    }
+    R.dive=Math.max(R.dive,0.35); /* clutch out */
+    for(var i=0;i<4;i++) smokePuff(R,64,242,6,3.5);
+  }
+  function engage(grade,auto){
+    recordGrade(grade);
+    var score=GRADE_PTS[R.upGrade]+GRADE_PTS[grade]; /* 0..6 */
+    R.gear++; R.gearT=0; R.shiftPhase="up";
+    R.gearFlash=(R.gear+1)+"速！";
+    var mults=[0,1.10,1.18,1.27,1.36,1.44,1.52];
+    var durs=[0,1.0,1.3,1.7,2.1,2.2,2.3];
+    if(score===0){
+      /* out of the power band: peaky builds bog long and hard,
+         clutch softens it (missBogDur/missBogFactor) */
+      R.bogT=ct.missBogDur; R.dive=1; R.surge=-5; R.bgBoost=0;
+      for(var ei=0;ei<7;ei++) smokePuff(R,64,242,8,4.5,"150,155,170");
+    } else {
+      R.boostMult=mults[score]
+        +(score===6?Math.min(0.06,R.combo*0.01):0);
+      R.boostT=durs[score];
+      R.surge=3+score*1.6;
+      R.squat=Math.max(R.squat,0.3+score*0.1);
+      R.bgBoost=score/6*1.1;
+      if(score>=4){
+        R.flash=0.35; R.flashColor="190,255,210";
+        for(var pi=0;pi<score+4;pi++) spawnP(R,64,242,-60-Math.random()*80,
+          (Math.random()-0.5)*36,0.28+Math.random()*0.2,3,"255,190,80",-2,0);
+      } else {
+        for(var gi=0;gi<4;gi++) smokePuff(R,64,242,6,3.5);
+      }
+    }
+    R.shiftPop=0.45+score*0.11;
+    say(score===0&&ct.peakyLoad>=6?"パワーバンド外れた！ 大失速… "+R.gearFlash
+      :auto?"過ぎた… "+R.gearFlash
+      :GRADE_LABEL[R.upGrade]+"×"+GRADE_LABEL[grade]+"！ "+R.gearFlash,
+      score>=5?"#4ade80":score>=3?"#35d0e6":score>=1?"#ffd23f":"#ff9f43");
+    beep(score>=5?1568:score>=3?1175:score>=1?880:300,0.12,"square",0.07);
+    noiseBurst(0.18,0.07,1500);
+    R.upGrade=null;
+  }
+  R.onShiftTap=function(){
+    if(R.phase!=="run"||R.slow||R.gear>=R.maxGear) return;
+    var rpm=R.rpmFrac();
+    if(R.shiftPhase==="up"){
+      startDown(rpm,gradeOf(Math.abs(rpm-PERF_C[R.gear]),zoneW(R.gear,false)),false);
+    } else {
+      engage(gradeOf(Math.abs(rpm-LOW_C),zoneW(R.gear,true)),false);
+    }
+  };
+  R.autoShift=function(){
+    /* needle passed the zone: advance with a miss */
+    if(R.gear>=R.maxGear||R.phase!=="run") return;
+    var rpm=R.rpmFrac();
+    if(R.shiftPhase==="up"
+       &&rpm>PERF_C[R.gear]+zoneW(R.gear,false).nice+0.04)
+      startDown(rpm,"miss",true);
+    else if(R.shiftPhase==="down"&&rpm<=0.14)
+      engage("miss",true);
+  };
+  /* swipe (any direction) = nitro. The window is gear-based and opens
+     0.7s after the shift into that gear, so it never collides
+     with a shift tap; swiping early just warns, swiping after the
+     window fires a weak nitro. */
+  R.onNitroSwipe=function(){
+    if(R.slow||R.phase!=="run") return;
+    if(R.shiftPhase==="down"){
+      say("シフト中！ ギアが入ってからスワイプ","#ff9f43");
+      beep(240,0.14,"square",0.06);
+      return;
+    }
+    if(R.nitroLeft<=0){ say("ニトロは使用済み","#a9b2d8"); return; }
+    if(R.gear<nitro.gear||(R.gear===nitro.gear&&R.gearT<0.7)){
+      say("まだ使えない（"+(nitro.gear+1)+"速でスワイプ）","#ff9f43");
+      beep(240,0.14,"square",0.06);
+      return;
+    }
+    R.nitroLeft=0; R.nitroGear=R.gear+1;
+    R.slow={ t:0, phase:"intro", idx:0, needle:0,
+             center:0.55+Math.random()*0.25, results:[],
+             weak:R.gear>nitro.gear, comboP:0, shake:0, clickT:0,
+             clickGrade:"", lastCx:240 };
+    R.msgT=0; /* piston panel carries the prompt */
+    beep(196,0.5,"sine",0.1); noiseBurst(0.4,0.06,500);
+  };
+  /* tap during slow motion = press the current piston in.
+     It can never be read as a shift: shifts are disabled here. */
+  R.onPistonTap=function(){
+    var sl=R.slow; if(!sl||sl.phase!=="piston") return;
+    judgePiston();
+  };
+  function judgePiston(){
+    var sl=R.slow;
+    var d=Math.abs(sl.needle-sl.center);
+    var grade = sl.needle>1.02 ? "miss"
+              : d<=nitro.perfHalf ? "perfect"
+              : d<=nitro.perfHalf+0.11 ? "good" : "miss";
+    sl.results.push(grade);
+    sl.clickGrade=grade; sl.clickT=0.32;
+    sl.shake=grade==="perfect"?1:0.55;
+    sl.lastCx=pistonCx(nitro.pistons,sl.idx);
+    if(grade==="perfect"){
+      sl.comboP++;
+      /* click ladder: each consecutive perfect clicks higher */
+      beep(740+sl.idx*160+sl.comboP*120,0.09,"square",0.09);
+      setTimeout(function(){ beep(1480+sl.idx*240,0.12,"sine",0.07); },45);
+      noiseBurst(0.07,0.16,3200);
+      for(var si=0;si<9;si++) spawnP(R,sl.lastCx,182,(Math.random()-0.5)*130,
+        -30-Math.random()*70,0.32,3,"255,220,120",-2,240);
+    } else if(grade==="good"){
+      sl.comboP=0;
+      beep(620+sl.idx*120,0.09,"square",0.07);
+      noiseBurst(0.07,0.12,2400);
+      for(var sj=0;sj<5;sj++) spawnP(R,sl.lastCx,182,(Math.random()-0.5)*90,
+        -20-Math.random()*50,0.3,3,"190,220,255",-2,240);
+    } else {
+      sl.comboP=0;
+      beep(210,0.18,"sawtooth",0.07);
+      noiseBurst(0.16,0.1,700);
+      for(var sk=0;sk<6;sk++) smokePuff(R,sl.lastCx,178,16,4,"160,165,180");
+    }
+    sl.phase="gap"; sl.t=0;
+  }
+  function finishNitro(){
+    var sl=R.slow; R.slow=null;
+    var score=0, np=0, ng=0, nm=0, i;
+    for(i=0;i<sl.results.length;i++){
+      if(sl.results[i]==="perfect"){ score+=1; np++; }
+      else if(sl.results[i]==="good"){ score+=0.53; ng++; }
+      else nm++;
+    }
+    score/=nitro.pistons;
+    var mult=0.5+0.95*score;
+    if(sl.weak) mult*=0.45;
+    var judge = np===nitro.pistons ? "PERFECT NITRO！"
+              : score>=0.72 ? "GREAT NITRO"
+              : score>=0.38 ? "GOOD NITRO" : "ニトロ不発気味…";
+    R.nitroJudge=judge+"（ピストン PERFECT×"+np+" GOOD×"+ng+" ミス×"+nm+"）";
+    R.nitroMult=mult*ct.nitroMult; R.nitroT=nitro.dur*ct.nitroDurMult;
+    R.flash=0.55;
+    R.flashColor=score>=0.99?"160,220,255":(score>=0.38?"200,230,255":"170,180,200");
+    R.surge=16; R.squat=Math.max(R.squat,0.9);
+    R.shiftPop=1.2; R.gearFlash="ニトロ発動！"; R.bgBoost=1.5;
+    say(judge,score>=0.99?"#35d0e6":(score>=0.38?"#a9e6ff":"#a9b2d8"));
+    noiseBurst(0.8,0.17,900);
+    beep(score>=0.99?1568:880,0.22,"square",0.09);
+    if(score>=0.99) setTimeout(function(){ beep(2093,0.3,"square",0.08); },120);
+  }
+  function updateSlow(dt){
+    var sl=R.slow; if(!sl) return;
+    sl.t+=dt;
+    sl.shake*=Math.exp(-9*dt);
+    if(sl.clickT>0)sl.clickT-=dt;
+    if(sl.phase==="intro"&&sl.t>=0.45){
+      sl.phase="piston"; sl.t=0; sl.needle=0;
+      sl.center=0.55+Math.random()*0.25;
+      beep(520,0.06,"sine",0.04);
+    } else if(sl.phase==="piston"){
+      sl.needle+=dt/nitro.sweep;
+      if(sl.needle>1.06) judgePiston();   /* let it pass: miss */
+    } else if(sl.phase==="gap"&&sl.t>=0.28){
+      sl.idx++;
+      if(sl.idx>=nitro.pistons){ sl.phase="outro"; sl.t=0; beep(1046,0.2,"sine",0.07); }
+      else {
+        sl.phase="piston"; sl.t=0; sl.needle=0;
+        sl.center=0.55+Math.random()*0.25;
+        beep(520+sl.idx*60,0.06,"sine",0.04);
+      }
+    } else if(sl.phase==="outro"&&sl.t>=0.45){
+      finishNitro();
+    }
+  }
+  function rivalStep(dt){
+    if(R.raceT>R.rDelay){
+      R.rv+=R.rA*(1-R.rv/rival.vmax)*dt;
+      R.rx+=R.rv*dt;
+      if(R.rx>=COURSE&&R.rFinishT===null) R.rFinishT=R.raceT;
+    }
+  }
+  R.update=function(dt){
+    R.t+=dt; if(R.msgT>0)R.msgT-=dt;
+    /* nitro slow-mo: the world (both cars) crawls at 10% while the
+       pistons move in real time, for a long 3.5-5.5 seconds */
+    var pdt=dt;
+    if(R.slow){ pdt=dt*0.10; updateSlow(dt); }
+    updateParts(R,pdt);
+    R.squat*=Math.exp(-5.5*pdt); R.dive*=Math.exp(-6*pdt);
+    R.surge*=Math.exp(-6*pdt); R.flash=Math.max(0,R.flash-dt*1.6);
+    R.lightPulse=Math.max(0,R.lightPulse-dt*3);
+    R.shiftPop=Math.max(0,R.shiftPop-dt*1.5);
+    R.bgBoost*=Math.exp(-2.4*pdt);
+    /* road scroll: white dashes stream at full ground speed,
+       stepping up on every shift (bgBoost) and under nitro */
+    if(R.phase==="run")
+      R.scroll+=R.v*13.5*(1+0.5*R.bgBoost)*pdt+(R.nitroT>0?R.v*2.5*pdt:0);
+    if(R.phase==="ready"||R.phase==="lights"||R.phase==="wait"){
+      /* the small ball: drag applies a spring force toward the
+         drag target, so the ball lags, slides and overshoots
+         with inertia. While the thumb is down the revs are up
+         and the engine shake keeps kicking the ball around --
+         keep it inside the green circle. Hands off, it settles
+         back toward the center. */
+      var ax=0, ay=0;
+      if(R.revHolding){
+        if(R.ballTX!=null){
+          ax+=(R.ballTX-R.ballX)*ct.ballSpring;
+          ay+=(R.ballTY-R.ballY)*ct.ballSpring;
+        }
+        if(kbKeys.ArrowLeft) ax-=460;
+        if(kbKeys.ArrowRight) ax+=460;
+        if(kbKeys.ArrowUp) ay-=460;
+        if(kbKeys.ArrowDown) ay+=460;
+        var ramp=0.55+0.22*R.lights+(R.phase==="wait"?0.35:0);
+        ax+=(Math.sin(R.t*2.1)+Math.sin(R.t*3.7+1.3))*46*ramp*ct.ballKick;
+        ay+=(Math.cos(R.t*1.7+0.6)+Math.sin(R.t*2.9))*46*ramp*ct.ballKick;
+        R.kickT-=dt;
+        if(R.kickT<=0){
+          R.kickT=(0.55+Math.random()*0.4)/(1+0.08*ct.launchNet);
+          var ka=Math.random()*6.283, km=(26+Math.random()*34)*ramp*ct.ballKick;
+          R.ballVX+=Math.cos(ka)*km; R.ballVY+=Math.sin(ka)*km;
+        }
+      } else {
+        ax+=(240-R.ballX)*1.4; ay+=(130-R.ballY)*1.4;
+      }
+      R.ballVX+=ax*dt; R.ballVY+=ay*dt;
+      var damp=Math.exp(-(R.revHolding?ct.ballDamp:2.6)*dt);
+      R.ballVX*=damp; R.ballVY*=damp;
+      var bs=Math.sqrt(R.ballVX*R.ballVX+R.ballVY*R.ballVY);
+      if(bs>320){ R.ballVX*=320/bs; R.ballVY*=320/bs; }
+      R.ballX+=R.ballVX*dt; R.ballY+=R.ballVY*dt;
+      if(R.ballX<18){ R.ballX=18; R.ballVX*=-0.35; }
+      if(R.ballX>462){ R.ballX=462; R.ballVX*=-0.35; }
+      if(R.ballY<20){ R.ballY=20; R.ballVY*=-0.35; }
+      if(R.ballY>252){ R.ballY=252; R.ballVY*=-0.35; }
+      /* revs read off the ball: centered = spot on, drifting
+         out = revs wandering off */
+      var dNow=R.ballD();
+      var revTarget=R.revHolding?clamp(0.82-0.38*dNow,0.18,0.85):0.14;
+      R.rev+=(revTarget-R.rev)*Math.min(1,dt*7);
+      engineSound(R.rev,true);
+      R.puffAcc+=dt*(2+R.rev*16);
+      while(R.puffAcc>1){ R.puffAcc--; smokePuff(R,62,243,4,2.5+R.rev*3.5); }
+      R.rPuffAcc+=dt*9;
+      while(R.rPuffAcc>1){ R.rPuffAcc--; smokePuff(R,84,190,4,3); }
+      if(R.phase==="lights"){
+        R.lightT+=dt;
+        var nl=0;
+        for(var li=0;li<3;li++) if(R.lightT>=R.lightTimes[li]) nl=li+1;
+        if(nl>R.lights){ R.lights=nl; R.lightPulse=1; beep(440,0.16,"square",0.09); }
+        if(R.lightT>=R.greenAt){
+          R.phase="wait"; R.raceT=0; R.lightPulse=1;
+          R.flash=0.3; R.flashColor="170,255,190";
+          beep(1046,0.4,"square",0.11);
+          say("GO！","#4ade80");
+        }
+      } else if(R.phase==="wait") {
+        R.raceT+=dt;
+        if(R.launchLock>0) R.launchLock=Math.max(0,R.launchLock-dt);
+        rivalStep(dt); /* the rival leaves on its own reaction */
+        if(R.pendingLaunch&&R.launchLock<=0){ R.pendingLaunch=false; launch(); }
+        else if(R.raceT>3.0&&R.launchLock<=0) launch(); /* auto launch, poor */
+      }
+      return;
+    }
+    if(R.phase==="run"){
+      R.raceT+=dt;
+      R.gearT+=pdt;
+      if(R.shiftPhase==="down") R.downT+=pdt;
+      R.autoShift(); /* passed a zone: advance with a miss */
+      var rpm=R.rpmFrac();
+      /* nitro window state, for the on-screen guidance: approach
+         starts well into the gear before the window (a few
+         seconds of warning with a filling gauge), ready/closing
+         is the window itself, missed once the gear has passed */
+      if(R.nitroLeft<=0) R.nitroState="used";
+      else if(R.gear<nitro.gear)
+        R.nitroState=(R.gear===nitro.gear-1
+          &&R.gearT>0.35*gearDur[R.gear])?"approach":"wait";
+      else if(R.gear===nitro.gear)
+        R.nitroState=R.shiftPhase==="down"?"missed"
+          :R.gearT<0.7?"approach":(rpm<0.88?"ready":"closing");
+      else R.nitroState="missed";
+      if(R.nitroState!==R.nitroPrev&&!R.slow){
+        if(R.nitroState==="approach") beep(660,0.12,"square",0.05);
+        else if(R.nitroState==="ready"){
+          beep(1046,0.12,"square",0.09);
+          setTimeout(function(){ beep(1568,0.16,"square",0.09); },110);
+        }
+        else if(R.nitroState==="closing") beep(880,0.1,"square",0.06);
+        else if(R.nitroState==="missed"){
+          say("ニトロ区間を逃した…","#ff9f43"); beep(220,0.25,"sawtooth",0.07);
+        }
+      }
+      R.nitroPrev=R.nitroState;
+      var a=acc[R.gear]*power*(1-0.45*R.v/tops[R.gear]);
+      if(R.raceT-(R.reaction||0)<2.6) a*=R.launchFactor;
+      if(R.spinT>0){ R.spinT-=pdt; a*=0.55;
+        R.smoke.push({x:0,y:0,life:0.7});
+        smokePuff(R,84,244,14,6); smokePuff(R,84,244,14,5);
+      } else if(R.raceT-(R.reaction||0)<1.6){
+        if(Math.random()<pdt*22) smokePuff(R,84,245,10,4);
+      }
+      if(R.nitroT>0) for(var ni=0;ni<2;ni++)
+        spawnP(R,60,244,-100-Math.random()*90,(Math.random()-0.5)*22,0.3,4,"120,200,255",-3,0);
+      if(R.shiftPhase==="down") a*=0.55; /* clutch out between the two taps */
+      if(R.bogT>0){ R.bogT-=pdt; a*=ct.missBogFactor; }
+      if(R.boostT>0){ R.boostT-=pdt; a*=R.boostMult; }
+      if(R.nitroT>0){ R.nitroT-=pdt; a+=nitro.add*R.nitroMult; }
+      var vCap=tops[tops.length-1]*1.015; /* ~215km/h ceiling */
+      if(R.v>vCap) a=Math.min(a,(vCap-R.v)*0.5);
+      R.v=Math.max(0,R.v+a*pdt);
+      R.x+=R.v*pdt;
+      R.topSpeed=Math.max(R.topSpeed,R.v*3.6);
+      R.wheelRot+=R.v*pdt*1.6;
+      engineSound(R.slow?R.rpmFrac()*0.35:R.rpmFrac(),true);
+rivalStep(pdt);
+      if(R.x>=COURSE&&!R.finished){
+        R.finished=true; R.phase="done";
+        finishZero(R);
+      }
+      return;
+    }
+    if(R.phase==="done"){
+      R.doneT+=dt;
+      R.v*=Math.exp(-0.85*dt); R.rv*=Math.exp(-0.85*dt);
+      R.x+=R.v*dt; R.rx+=R.rv*dt;
+      R.wheelRot+=R.v*dt*1.6;
+      R.scroll+=R.v*13.5*dt;
+      engineSound(clamp(0.15+R.v/90,0,0.6),true);
+      if(Math.random()<dt*10) smokePuff(R,62,243,5,3);
+      if(R.won){
+        R.confettiAcc+=dt*26;
+        var cols=["255,210,63","53,208,230","255,82,82","74,222,128","255,159,67"];
+        while(R.confettiAcc>1){ R.confettiAcc--;
+          spawnP(R,60+Math.random()*360,20+Math.random()*30,
+                 (Math.random()-0.5)*36,26+Math.random()*40,
+                 1.1+Math.random()*0.6,4,cols[Math.floor(Math.random()*cols.length)],0,55);
+        }
+      }
+    }
+  };
+  R.draw=function(){ drawZero(R); };
+  return R;
+}
+/* piston panel geometry, shared by the judge sparks and the draw */
+function pistonCx(n,i){ return 240-(n*78)/2+39+i*78; }
+function finishZero(R){
+  var rival=R.rival, pTime=R.raceT;
+  var rv=R.rv, rx=R.rx, rt=R.rFinishT!==null?R.rFinishT:R.raceT, dt=0.02;
+  while(rx<COURSE&&rt<90){
+    if(rt>R.rDelay){ rv+=R.rA*(1-rv/rival.vmax)*dt; rx+=rv*dt; }
+    rt+=dt;
+  }
+  R.rivalTime=rt;
+  var win=pTime<rt;
+  R.won=win; R.finalTime=pTime;
+  /* displayed times count from the launch, not from green */
+  var pDisp=pTime-(R.reaction||0), rDisp=rt-(R.reaction||0);
+  R.finalDisp=pDisp;
+  R.flash=0.45; R.flashColor=win?"255,230,150":"170,180,210";
+  beep(win?1568:392,0.35,"square",0.09);
+  if(win){ setTimeout(function(){ beep(2093,0.4,"square",0.08); },160); }
+  var margin=Math.abs(pTime-rt);
+  var rank=!win?("あと "+margin.toFixed(2)+" 秒…")
+    :(margin>1.2&&R.shifts.perfect>=6)?"ランク S ― 完璧な走り！"
+    :margin>0.5?"ランク A":"ランク B ― 辛勝！";
+  var lines=
+    "発進からのタイム <b>"+pDisp.toFixed(2)+"秒</b>（相手 "+rDisp.toFixed(2)+"秒）<br>"
+    +"最高速 <b>"+Math.round(R.topSpeed)+"km/h</b> ／ 発進："+R.launchEval
+    +"（反応 "+(R.reaction!=null?R.reaction.toFixed(2):"-")+"秒）<br>"
+    +"シフト判定 PERFECT×"+R.shifts.perfect+" GOOD×"+R.shifts.good
+    +" NICE×"+R.shifts.nice+" ミス×"+R.shifts.miss
+    +"（PERFECT最大"+R.maxCombo+"連続）<br>"
+    +"ニトロ："+R.nitroType.name
+    +(R.nitroGear?(" "+R.nitroGear+"速で "+R.nitroJudge):" 未使用")
+    +(R.falseStart?"<br>フライング×"+R.falseStart:"");
+  setTimeout(function(){ if(race===R) showResult(rival,win,rank,lines); },900);
+}
+function drawZero(R){
+  var W=480,H=270;
+  /* scene transform: shifted up to leave the bottom strip for
+     the long shift gauge, plus slight zoom/shake under nitro */
+  ctx.save();
+  ctx.translate(0,-30);
+  if(R.slow){
+    var szoom=1.02+Math.min(0.05,R.slow.t*0.03);
+    ctx.translate(240,150); ctx.scale(szoom,szoom); ctx.translate(-240,-150);
+  } else if(R.nitroT>0){
+    var zoom=1.035;
+    ctx.translate(240+(Math.random()-0.5)*3,150+(Math.random()-0.5)*3);
+    ctx.scale(zoom,zoom); ctx.translate(-240,-150);
+  } else if(R.shiftPop>0.55){
+    var zp=1+0.02*R.shiftPop;
+    ctx.translate(240,150); ctx.scale(zp,zp); ctx.translate(-240,-150);
+  } else if(R.squat>0.7){
+    ctx.translate((Math.random()-0.5)*1.6,(Math.random()-0.5)*1.2);
+  }
+  /* sky bands */
+  var bands=["#2a4d9b","#3a6bc0","#5b93d8","#8fc3ec","#c4e4f7"];
+  for(var i=0;i<bands.length;i++) px(0,i*22,W,22,bands[i]);
+  /* sun + clouds (far parallax, slow) */
+  px(408,16,30,30,"#ffe9a3"); px(412,12,22,38,"#ffe9a3");
+  ctx.fillStyle="rgba(255,255,255,.9)";
+  var coff=-(R.scroll*0.012)%240;            /* clouds: barely move */
+  [[30,26],[150,14],[270,34],[390,20]].forEach(function(c){
+    var cx=((c[0]+coff)%480+480)%480-40;
+    ctx.fillRect(cx,c[1],52,10); ctx.fillRect(cx+10,c[1]-7,30,8);
+  });
+  /* mountains (mid parallax) */
+  ctx.fillStyle="#4a6b9e";
+  ctx.beginPath(); ctx.moveTo(0,118);
+  var moff=-(R.scroll*0.05)%160;             /* mountains: slow */
+  for(var mx=-160;mx<560;mx+=80){
+    ctx.lineTo(mx+moff+40,74+((mx/80)%3)*10); ctx.lineTo(mx+moff+80,118);
+  }
+  ctx.lineTo(W,118); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#5d8a5a"; px(0,112,W,26,"#5d8a5a");       /* fields */
+  /* houses (mid parallax: clearly slower than the road) */
+  var hoff=-(R.scroll*0.22)%180;
+  for(var hx=-180;hx<560;hx+=180){
+    var bx=hx+hoff;
+    px(bx,96,34,18,"#e8e0d0"); px(bx-3,90,40,8,"#8a4a3a"); px(bx+6,102,8,8,"#7fb6d9"); px(bx+20,102,8,8,"#7fb6d9");
+    px(bx+70,78,4,38,"#5a4632"); px(bx+60,82,24,3,"#5a4632");
+    px(bx+120,100,26,14,"#d8d2c4"); px(bx+117,94,32,8,"#4a5a7a");
+  }
+  /* guardrail at full ground speed: posts and reflectors whip
+     past while the houses crawl -- that contrast is the speed */
+  px(0,130,W,5,"#c7ccd6"); px(0,137,W,3,"#9aa4ba");
+  var goff=-(R.scroll%64);
+  for(var gx=-64;gx<540;gx+=64){
+    px(gx+goff,135,4,11,"#7d8595");
+    px(gx+goff,131,4,4,"#ff9f43");            /* reflector */
+  }
+  var joff=-(R.scroll%128);
+  for(var jx=-128;jx<540;jx+=128) px(jx+joff,130,2,10,"rgba(90,100,120,.8)");
+  /* streetlights and signs at the roadside, same ground speed */
+  var soff=-(R.scroll%300);
+  for(var sx2=-300;sx2<560;sx2+=300){
+    var lx2=sx2+soff+150;
+    px(lx2,66,4,80,"#5a6378");                /* pole */
+    px(lx2,66,34,4,"#5a6378");                /* arm over the road */
+    px(lx2+28,70,12,5,"#ffe9a3");             /* lamp */
+    ctx.fillStyle="rgba(255,233,163,.20)";
+    ctx.beginPath(); ctx.arc(lx2+34,76,15,0,7); ctx.fill();
+  }
+  var noff=-((R.scroll+230)%460);
+  for(var nx=-460;nx<560;nx+=460){
+    var bx3=nx+noff+300;
+    px(bx3,116,4,32,"#5a6378");
+    px(bx3-15,94,34,23,"#1d4e9e");
+    ctx.strokeStyle="#f2f4fa"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(bx3-8,105); ctx.lineTo(bx3+7,105);
+    ctx.moveTo(bx3+1,99); ctx.lineTo(bx3+8,105); ctx.lineTo(bx3+1,111);
+    ctx.stroke();
+  }
+  /* road: white lane dashes stretch longer and stream faster
+     the faster the car goes (and step up again on each shift
+     and under nitro, via bgBoost) */
+  px(0,146,W,124,"#333a4a");
+  px(0,146,W,4,"#e8ecf4");
+  var poff=-(R.scroll%110);
+  for(var pxx=-110;pxx<540;pxx+=110)          /* asphalt patches */
+    px(pxx+poff,152+((pxx/110+9)%3)*34,46,16,"rgba(20,24,36,.35)");
+  var dashLen=clamp(30+R.v*2.1+R.bgBoost*26+(R.nitroT>0?24:0),30,158);
+  var dashRows=[{y:174,h:3,a:0.55,ph:90},{y:201,h:5,a:0.95,ph:0},
+                {y:234,h:4,a:0.70,ph:45},{y:262,h:5,a:0.90,ph:135}];
+  for(var dr=0;dr<dashRows.length;dr++){
+    var row=dashRows[dr];
+    var loff=-((R.scroll+row.ph)%180);
+    for(var lx=-180;lx<540;lx+=180){
+      var dx0=lx+loff;
+      ctx.fillStyle="rgba(242,244,250,"+(row.a*0.32).toFixed(2)+")";
+      ctx.fillRect(Math.round(dx0+dashLen),row.y,Math.round(dashLen*0.4),row.h);
+      ctx.fillStyle="rgba(242,244,250,"+row.a.toFixed(2)+")";
+      ctx.fillRect(Math.round(dx0),row.y,Math.round(dashLen),row.h);
+    }
+  }
+  /* start line, then the checkered goal strip rushing in */
+  var startX=118-R.scroll;
+  if(startX>-24&&startX<500) px(startX,146,8,124,"rgba(242,244,250,.85)");
+  var goalX=118+(COURSE-R.x)*13.5;
+  if(goalX>-24&&goalX<500){
+    for(var fy=0;fy<9;fy++)for(var fx=0;fx<2;fx++)
+      px(goalX+fx*8,146+fy*14,8,14,(fx+fy)%2?"#10162e":"#f2f4fa");
+  }
+  /* black tire marks left on the road from the launch */
+  var markAge=R.scroll-R.markScroll0;
+  if(markAge>0&&markAge<900){
+    var markStartX=84-markAge, markEndX=markStartX+Math.min(170,markAge*0.85);
+    ctx.fillStyle="rgba(12,13,18,.75)";
+    ctx.fillRect(Math.round(markStartX),245,Math.round(markEndX-markStartX),4);
+    ctx.fillStyle="rgba(12,13,18,.45)";
+    ctx.fillRect(Math.round(markStartX),242,Math.round(markEndX-markStartX),2);
+  }
+  /* smoke */
+  R.smoke=R.smoke.filter(function(s){ return s.life>0; });
+  R.smoke.forEach(function(s){
+    s.life-=0.016; s.x-=3; s.y-=0.7;
+    ctx.fillStyle="rgba(230,235,245,"+(0.5*s.life)+")";
+    ctx.beginPath(); ctx.arc(78+s.x,238+s.y,7+(0.7-s.life)*13,0,7); ctx.fill();
+  });
+  /* rival car (far lane, small: about 2/3 of the old size) */
+  var gapM=R.rx-R.x;
+  var rivalX=118+(gapM>=0?1:-1)*Math.min(360,Math.sqrt(Math.abs(gapM))*38);
+  var revShake=(R.phase==="lights"||R.phase==="wait")?Math.sin(R.t*85)*0.9:0; /* ready: idling still */
+  var bobR=(R.phase==="run"||R.phase==="done")?Math.sin(R.t*30)*0.6:revShake*0.6;
+  drawSprite(R.rival.img,rivalX+revShake*0.5,194+bobR,88);
+  drawParts(R);
+  /* player car: rev shake before launch, squat/dive pitch after */
+  var pShake=(R.phase==="lights"||R.phase==="wait")?R.rev:0;
+  var bob=(R.phase==="run"||R.phase==="done")?Math.sin(R.t*34)*0.7:Math.sin(R.t*95)*1.0*pShake;
+  var pcx2=118+R.surge+Math.sin(R.t*110)*1.2*pShake;
+  if(R.nitroT>0){ /* blue nitro flame */
+    ctx.fillStyle="#2f7fe0";
+    ctx.beginPath(); ctx.moveTo(66+R.surge,238); ctx.lineTo(66+R.surge-36-Math.random()*22,244);
+    ctx.lineTo(66+R.surge,250); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#9fdcff";
+    ctx.beginPath(); ctx.moveTo(66+R.surge,241); ctx.lineTo(66+R.surge-21-Math.random()*11,244);
+    ctx.lineTo(66+R.surge,247); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#ffffff";
+    ctx.beginPath(); ctx.moveTo(66+R.surge,242.5); ctx.lineTo(66+R.surge-11,244);
+    ctx.lineTo(66+R.surge,245.5); ctx.closePath(); ctx.fill();
+  }
+  ctx.save();
+  ctx.translate(pcx2-30,248);              /* pivot near the rear wheel */
+  ctx.rotate(-0.028*R.squat+0.022*R.dive); /* nose up on squat, dive on bog */
+  ctx.translate(-(pcx2-30),-248);
+  drawPlayerSide(pcx2,248+bob+R.squat*2.0,104);
+  ctx.restore();
+  /* speed streaks: build with speed, strongest on nitro/shift */
+  var spdI=clamp((R.v-16)/26,0,0.9)+(R.nitroT>0?0.5:0)+R.shiftPop*0.35;
+  if(R.phase==="run"||R.phase==="done") speedLines(spdI,R.t,116,262);
+  ctx.restore(); /* scene transform */
+  if(R.slow){
+    /* black-and-white slow motion: desaturate the whole scene,
+       then the HUD and pistons are drawn back in colour on top */
+    grayCtx.drawImage(cv,0,0);
+    ctx.save();
+    ctx.filter="grayscale(1) contrast(1.06)";
+    ctx.drawImage(grayCv,0,0);
+    ctx.restore();
+    if(ctx.filter==="none") px(0,0,W,H,"rgba(18,22,38,.38)"); /* fallback tint */
+    px(0,0,W,20,"#05070f"); px(0,H-20,W,20,"#05070f");        /* letterbox */
+  }
+  /* tension vignette while the lights count up */
+  if(R.phase==="lights"&&R.lights>0){
+    ctx.fillStyle="rgba(5,6,18,"+(0.07*R.lights).toFixed(3)+")";
+    ctx.fillRect(0,0,W,26); ctx.fillRect(0,H-26,W,26);
+    ctx.fillRect(0,0,26,H); ctx.fillRect(W-26,0,26,H);
+  }
+  if(R.flash>0){
+    ctx.fillStyle="rgba("+R.flashColor+","+(R.flash*0.55).toFixed(3)+")";
+    ctx.fillRect(0,0,W,H);
+  }
+  /* progress bar, with the nitro part's window marked (approx.) */
+  px(60,8,360,7,"rgba(10,14,32,.65)");
+  var nw0=60+360*R.nitroType.lo, nw1=60+360*R.nitroType.hi;
+  var winGlow=(R.nitroState==="ready"||R.nitroState==="closing")
+    ?(0.65+0.35*Math.sin(R.t*12))
+    :(R.nitroState==="approach"?(0.45+0.3*Math.sin(R.t*7)):0.4);
+  px(nw0,4,nw1-nw0,15,R.nitroLeft>0?"rgba(53,208,230,"+winGlow.toFixed(2)+")":"rgba(120,130,160,.3)");
+  px(nw0,4,2,15,"#aef3ff"); px(nw1-2,4,2,15,"#aef3ff");
+  ctx.font="10px DotGothic16, sans-serif";
+  ctx.fillStyle=(R.nitroState==="ready"||R.nitroState==="closing")?"#aef3ff":"#a9e6ff";
+  ctx.textAlign="center";
+  ctx.fillText("ニトロ区間（"+(R.nitroType.gear+1)+"速）",(nw0+nw1)/2,25); ctx.textAlign="left";
+  px(60,8,360*clamp(R.x/COURSE,0,1),7,"#35d0e6");
+  px(60+360*clamp(R.rx/COURSE,0,1)-3,5,6,13,"#ff5252");
+  px(60+360*clamp(R.x/COURSE,0,1)-3,5,6,13,"#ffd23f");
+  ctx.font="10px DotGothic16, sans-serif"; ctx.fillStyle="#fff";
+  ctx.fillText("START",24,15); ctx.fillText("GOAL",426,15);
+  /* long shift gauge along the bottom */
+  drawLongGauge(R);
+  /* lights */
+  if(R.phase==="ready"||R.phase==="lights"||R.phase==="wait"){
+    px(196,26,88,34,"rgba(10,14,32,.8)");
+    for(var li=0;li<3;li++){
+      var on = R.phase==="wait" ? false : li<R.lights;
+      var isNew = on && li===R.lights-1;
+      var lr = 10 + (isNew?R.lightPulse*4:0) + (on?Math.sin(R.t*10)*0.7:0);
+      ctx.fillStyle=on?"#ff2222":"#4a2030";
+      ctx.beginPath(); ctx.arc(214+li*26,43,lr,0,7); ctx.fill();
+      if(on){ ctx.fillStyle="rgba(255,60,60,"+(0.25+0.3*(isNew?R.lightPulse:0)).toFixed(3)+")";
+        ctx.beginPath(); ctx.arc(214+li*26,43,lr+7+R.lightPulse*6,0,7); ctx.fill(); }
+    }
+    if(R.phase==="wait"){
+      ctx.fillStyle="#4ade80"; ctx.beginPath(); ctx.arc(240,43,11+R.lightPulse*4,0,7); ctx.fill();
+      ctx.fillStyle="rgba(74,222,128,.35)"; ctx.beginPath(); ctx.arc(240,43,18+R.lightPulse*10,0,7); ctx.fill();
+    }
+    if(R.falseStart>0){
+      /* false start: the loss and the automatic launch, always
+         on screen so there is nothing to figure out */
+      px(58,60,364,24,"rgba(60,10,10,.85)");
+      ctx.strokeStyle="#ff5252"; ctx.lineWidth=2; ctx.strokeRect(58,60,364,24);
+      centerMsg(R.phase==="lights"
+          ?"フライング！ 青から0.85秒遅れて自動発進"
+          :"フライング！ あと"+R.launchLock.toFixed(1)+"秒で自動発進（操作不要）",
+        "#ffb3b3",16,77);
+    } else {
+      centerMsg(R.phase==="ready"?"画面に触れてエンジンをふかそう"
+        :R.phase==="lights"?"丸を緑の中にキープ、青で離して発進"
+        :"GO！ 指を離して発進！",
+        R.phase==="wait"?"#4ade80":R.phase==="ready"?"#ffd23f":"#ffffff",18,72);
+    }
+    /* the green circle (sweet zone) and the inertia ball */
+    var dBall=R.ballD(), inCircle=dBall<=1, deadCenter=dBall<=0.35;
+    var pulse=1+0.02*Math.sin(R.t*5);
+    ctx.beginPath(); ctx.arc(240,130,R.circleR*pulse+6,0,7);
+    ctx.fillStyle=inCircle?"rgba(74,222,128,.14)":"rgba(255,120,60,.14)";
+    ctx.fill();
+    ctx.beginPath(); ctx.arc(240,130,R.circleR*pulse,0,7);
+    ctx.fillStyle=inCircle?"rgba(74,222,128,.30)":"rgba(255,120,60,.26)";
+    ctx.fill();
+    ctx.lineWidth=3;
+    ctx.strokeStyle=inCircle?"rgba(140,255,180,.95)":"rgba(255,150,80,.95)";
+    ctx.stroke();
+    /* inner ring: dead-center zone for the best launch */
+    ctx.beginPath(); ctx.arc(240,130,R.circleR*0.35,0,7);
+    ctx.lineWidth=2; ctx.setLineDash([5,5]);
+    ctx.strokeStyle=deadCenter?"#ffe678":"rgba(255,255,255,.65)";
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle="rgba(255,255,255,.8)";
+    ctx.beginPath(); ctx.arc(240,130,3,0,7); ctx.fill();
+    /* ball trail, opposite its velocity */
+    for(var tr=3;tr>=1;tr--){
+      ctx.fillStyle="rgba(255,255,255,"+(0.10*tr).toFixed(2)+")";
+      ctx.beginPath();
+      ctx.arc(R.ballX-R.ballVX*0.03*tr,R.ballY-R.ballVY*0.03*tr,10-tr*2,0,7);
+      ctx.fill();
+    }
+    /* the ball itself: yellow dead-center, green inside, red out */
+    ctx.fillStyle="rgba(0,0,0,.35)";
+    ctx.beginPath(); ctx.arc(R.ballX+2,R.ballY+3,10,0,7); ctx.fill();
+    ctx.fillStyle=deadCenter?"#ffe678":(inCircle?"#4ade80":"#ff5252");
+    ctx.beginPath(); ctx.arc(R.ballX,R.ballY,10,0,7); ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle="#10162e"; ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.85)";
+    ctx.beginPath(); ctx.arc(R.ballX-3.5,R.ballY-3.5,3.2,0,7); ctx.fill();
+    centerMsg(R.phase==="ready"?"触れたら信号が始まる"
+      :R.falseStart>0?"そのまま待てば自動で発進する"
+      :!R.revHolding?"指を置いてドラッグ"
+      :deadCenter?"ど真ん中！キープ"
+      :inCircle?"適正！そのまま"
+      :"はみ出し！戻せ",
+      R.phase==="ready"?"#ffd23f":R.falseStart>0?"#ffb3b3":!R.revHolding?"#ffd23f":deadCenter?"#ffe678":inCircle?"#4ade80":"#ff9f43",
+      15,210);
+  }
+  /* nitro guidance, deliberately unmissable: an approach banner
+     with a filling gauge, then a pulsing edge glow + big "now"
+     banner with a draining remaining gauge, then a missed note.
+     Swipe direction does not matter, so the arrows point every
+     way at once. */
+  if(R.phase==="run"&&!R.slow&&R.nitroLeft>0){
+    var nt2=R.nitroType;
+    if(R.nitroState==="approach"){
+      var ap2=R.gear<nt2.gear
+        ? clamp((R.gearT/R.gearDur[R.gear]-0.35)/(1-0.35+0.7/R.gearDur[nt2.gear]),0,1)
+        : clamp(R.gearT/0.7,0,1);
+      px(96,32,288,34,"rgba(5,20,32,.82)");
+      ctx.strokeStyle="#35d0e6"; ctx.lineWidth=2; ctx.strokeRect(96,32,288,34);
+      centerMsg("まもなくニトロ区間… スワイプの準備","#a9e6ff",16,50);
+      px(112,56,256,6,"rgba(53,208,230,.25)");
+      px(112,56,256*ap2,6,"#35d0e6");
+    } else if(R.nitroState==="ready"||R.nitroState==="closing"){
+      var closing=R.nitroState==="closing";
+      var pulse=0.5+0.5*Math.sin(R.t*(closing?14:9));
+      var edgeC=closing?"255,140,60":"53,208,230";
+      /* glowing screen edge, impossible to miss */
+      ctx.strokeStyle="rgba("+edgeC+","+(0.45+0.5*pulse).toFixed(2)+")";
+      ctx.lineWidth=5; ctx.strokeRect(3,3,W-6,H-6);
+      ctx.strokeStyle="rgba("+edgeC+","+(0.18+0.3*pulse).toFixed(2)+")";
+      ctx.lineWidth=10; ctx.strokeRect(10,10,W-20,H-20);
+      var bw=300+10*pulse;
+      px(240-bw/2,30,bw,44,"rgba(5,20,32,"+(0.78+0.18*pulse).toFixed(2)+")");
+      ctx.strokeStyle=closing?"#ff9f43":"#7fe7ff"; ctx.lineWidth=3;
+      ctx.strokeRect(240-bw/2,30,bw,44);
+      centerMsg(closing?"ニトロ区間まもなく終了！":"今！ スワイプ！",
+        closing?"#ffb066":"#aef3ff",Math.round(23+3*pulse),56);
+      /* remaining gauge: drains as the window runs out */
+      var remain=clamp((0.98-R.rpmFrac())/(0.98-0.40),0,1);
+      px(240-bw/2+12,64,bw-24,6,"rgba(255,255,255,.22)");
+      px(240-bw/2+12,64,(bw-24)*remain,6,closing?"#ff9f43":"#35d0e6");
+      /* arrows flying outward in every direction: any swipe works */
+      for(var ai=0;ai<8;ai++){
+        var ang=ai*Math.PI/4, ph=(R.t*1.6+ai*0.13)%1;
+        var ax0=240+Math.cos(ang)*(70+ph*46), ay0=118+Math.sin(ang)*(26+ph*30);
+        ctx.strokeStyle="rgba("+edgeC+","+(0.85*(1-ph)).toFixed(2)+")";
+        ctx.lineWidth=3;
+        ctx.beginPath();
+        ctx.moveTo(ax0-Math.cos(ang)*13,ay0-Math.sin(ang)*13);
+        ctx.lineTo(ax0,ay0); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(ax0-Math.cos(ang-0.6)*8,ay0-Math.sin(ang-0.6)*8);
+        ctx.lineTo(ax0,ay0);
+        ctx.lineTo(ax0-Math.cos(ang+0.6)*8,ay0-Math.sin(ang+0.6)*8);
+        ctx.stroke();
+      }
+    } else if(R.nitroState==="missed"){
+      px(110,34,260,26,"rgba(40,24,8,.8)");
+      ctx.strokeStyle="#ff9f43"; ctx.lineWidth=2; ctx.strokeRect(110,34,260,26);
+      centerMsg("ニトロ区間を逃した…（スワイプで弱いニトロ）","#ffb066",13,52);
+    }
+  }
+  if(R.msgT>0 && (R.phase!=="lights"||R.msg.indexOf("フライング")>=0)){
+    var pop=R.msg.indexOf("PERFECT")>=0?1+0.35*Math.max(0,R.msgT-0.8)/0.35:1;
+    centerMsg(R.msg,R.msgColor,Math.round(24*pop),92);
+  }
+  /* shift speed-up pop: gear + jumping speed readout */
+  if(R.shiftPop>0.05&&(R.phase==="run"||R.phase==="done")&&!R.slow){
+    var sp=R.shiftPop, disp=Math.round(R.v*3.6+sp*12);
+    ctx.save();
+    ctx.globalAlpha=Math.min(1,sp*1.4);
+    centerMsg(R.gearFlash+" "+disp+"km/h ↑","#ffd23f",Math.round(19+9*sp),126);
+    ctx.restore();
+  }
+  if(R.phase==="done"&&R.finalTime){
+    var gt=Math.min(1,R.doneT/0.35), gs=0.7+0.3*gt;
+    centerMsg("GOAL！",R.won?"#ffd23f":"#a9b2d8",Math.round(34*gs),78);
+    centerMsg((R.finalDisp||R.finalTime).toFixed(2)+"秒","#ffffff",Math.round(26*gs),112);
+  }
+  if(R.phase==="run"||R.phase==="done"){
+    ctx.font="15px DotGothic16, sans-serif"; ctx.fillStyle="#fff";
+    ctx.fillText(Math.max(0,R.raceT-(R.reaction||0)).toFixed(2)+"秒",12,34);
+    var gap=R.rx-R.x;
+    ctx.fillStyle=gap>0?"#ff9f43":"#4ade80";
+    ctx.fillText(gap>0?("相手が "+gap.toFixed(0)+"m 先行"):("相手に "+(-gap).toFixed(0)+"m 先行"),12,54);
+    if(R.reaction!=null&&R.raceT<6){
+      ctx.font="12px DotGothic16, sans-serif"; ctx.fillStyle="#a9b2d8";
+      ctx.fillText("反応 "+R.reaction.toFixed(2)+"秒",12,72);
+    }
+  }
+  if(R.combo>=2&&R.phase==="run"&&!R.slow)
+    centerMsg("PERFECT ×"+R.combo+" コンボ","#4ade80",16,148);
+  /* one-thumb hint while running */
+  if(R.phase==="run"&&!R.slow){
+    ctx.font="12px DotGothic16, sans-serif";
+    ctx.fillStyle="rgba(238,241,255,.78)";
+    ctx.fillText("タップ2回＝シフト（上端→下端）　スワイプ＝ニトロ",12,262);
+  }
+  if(R.slow) drawPistons(R);
+}
+var grayCv=document.createElement("canvas"); grayCv.width=480; grayCv.height=270;
+var grayCtx=grayCv.getContext("2d");
+/* nitro piston mechanism, drawn in colour over the B/W slow
+   motion: pistons descend one by one; tap when the active piston
+   head is inside its glowing zone to slam it home with a click */
+function drawPistons(R){
+  var sl=R.slow, nt=R.nitroType, n=nt.pistons;
+  var shx=sl.shake>0.02?(Math.random()-0.5)*5*sl.shake:0;
+  var shy=sl.shake>0.02?(Math.random()-0.5)*3*sl.shake:0;
+  ctx.save(); ctx.translate(shx,shy);
+  var px0=52,py0=64,pw=376,ph=162;
+  px(px0,py0,pw,ph,"rgba(5,8,20,.9)");
+  ctx.strokeStyle="#35d0e6"; ctx.lineWidth=2;
+  ctx.strokeRect(px0,py0,pw,ph);
+  ctx.font="16px DotGothic16, sans-serif"; ctx.textAlign="center";
+  ctx.fillStyle="#fff";
+  ctx.fillText(sl.phase==="outro"?"ニトロ発動！"
+    :(sl.weak?"弱いニトロ機構":"ニトロ機構")+"　ピストンをカチッと押し込め！",
+    240,py0+22);
+  ctx.textAlign="left";
+  var headTop=104, headBot=182, travel=headBot-headTop;
+  for(var i=0;i<n;i++){
+    var cx=pistonCx(n,i);
+    var grade=sl.results[i];
+    var isActive=sl.phase==="piston"&&i===sl.idx;
+    var isNext=(sl.phase==="intro"&&i===0)||(sl.phase==="gap"&&i===sl.idx+1);
+    /* cylinder block */
+    px(cx-27,96,54,98,grade?"#232c4a":"#1a2140");
+    ctx.strokeStyle=isActive?"#7fe7ff":"#39437a"; ctx.lineWidth=isActive?2:1;
+    ctx.strokeRect(cx-27,96,54,98);
+    px(cx-21,102,42,86,"#0d1226");                    /* bore */
+    if(isActive){
+      var zc=headTop+sl.center*travel;
+      var goodH=(nt.perfHalf+0.11)*travel;
+      var perfH=nt.perfHalf*travel;
+      px(cx-21,zc-goodH,42,goodH*2,"rgba(255,180,60,.35)");   /* good zone */
+      px(cx-21,zc-perfH,42,perfH*2,"rgba(74,222,128,.75)");   /* perfect zone */
+      px(cx-21,zc-1,42,2,"#ffffff");
+    }
+    /* piston head position */
+    var hy;
+    if(grade) hy=headBot;                              /* slammed home */
+    else if(isActive) hy=headTop+clamp(sl.needle,0,1.06)*travel;
+    else if(sl.phase==="intro") hy=headTop-14+Math.min(1,sl.t/0.45)*14;
+    else hy=headTop;
+    var inPerf=isActive&&Math.abs(sl.needle-sl.center)<=nt.perfHalf;
+    var headC=grade==="perfect"?"#4ade80":grade==="good"?"#7fc4e8"
+             :grade==="miss"?"#6b7290":inPerf?"#ffe678":isActive?"#ffd23f"
+             :isNext?"#a9b2d8":"#5a6488";
+    px(cx-4,86,8,hy-86,"#8a93a8");                     /* rod */
+    px(cx-20,hy-8,40,16,headC);                        /* head */
+    px(cx-20,hy-8,40,4,"rgba(255,255,255,.55)");
+    px(cx-20,hy+2,40,2,"rgba(0,0,0,.35)");
+    if(grade){
+      ctx.font="15px DotGothic16, sans-serif"; ctx.textAlign="center";
+      ctx.fillStyle=grade==="miss"?"#ff9f43":"#10162e";
+      ctx.fillText(grade==="perfect"?"◎":grade==="good"?"○":"×",cx,hy+5);
+      ctx.textAlign="left";
+      if(i===sl.results.length-1&&sl.clickT>0){
+        /* click ring burst on the just-locked piston */
+        var cr=(0.32-sl.clickT)*130;
+        ctx.strokeStyle=grade==="perfect"?"rgba(255,230,120,.9)"
+          :grade==="good"?"rgba(160,220,255,.8)":"rgba(255,159,67,.7)";
+        ctx.lineWidth=3;
+        ctx.strokeRect(cx-24-cr*0.5,hy-12-cr*0.32,48+cr,24+cr*0.64);
+        ctx.font="17px DotGothic16, sans-serif"; ctx.textAlign="center";
+        ctx.fillStyle=grade==="perfect"?"#ffe678":grade==="good"?"#a9e6ff":"#ff9f43";
+        ctx.fillText(grade==="perfect"?"カチッ！":grade==="good"?"カチッ":"ガタッ…",
+          cx,88);
+        ctx.textAlign="left";
+      }
+    }
+    if(isActive&&inPerf){
+      ctx.font="14px DotGothic16, sans-serif"; ctx.textAlign="center";
+      ctx.fillStyle="#4ade80";
+      ctx.fillText("今だ！",cx,88);
+      ctx.textAlign="left";
+    }
+  }
+  /* progress pips + combo */
+  ctx.font="13px DotGothic16, sans-serif"; ctx.textAlign="center";
+  var pips="";
+  for(var j=0;j<n;j++)
+    pips+=sl.results[j]==="perfect"?"●":sl.results[j]==="good"?"◐"
+         :sl.results[j]==="miss"?"○":"・";
+  ctx.fillStyle="#a9e6ff";
+  ctx.fillText(pips+(sl.comboP>=2?"　PERFECT ×"+sl.comboP+" 連続！":"")
+    +"　適正ゾーンでタップ",240,py0+ph-8);
+  ctx.textAlign="left";
+  ctx.restore();
+}
+/* The shift gauge: one long bar across the bottom of the
+   screen. Both judgement zones are always drawn -- the top
+   zone at the right end (first tap, needle climbing) and the
+   bottom zone at the left (second tap, needle falling) --
+   each nested NICE (amber) / GOOD (cyan) / PERFECT (green,
+   a very narrow slice at the center). The zone to aim for
+   next pulses with a white outline and a triangle marker;
+   the other sits dim. Peaky equipment speeds the needle and
+   narrows the zones, mild equipment the opposite. Before
+   launch the same bar is the keep meter. */
+function drawLongGauge(R){
+  var W=480, rpm=R.rpmFrac();
+  var launching=R.phase==="ready"||R.phase==="lights"||R.phase==="wait";
+  /* panel strip */
+  px(0,230,W,40,"rgba(8,12,28,.93)");
+  px(0,230,W,2,"#39437a");
+  var x=12, y=248, w=W-24, h=15;
+  var SCALE=1.10; /* bar spans 0..1.10 so the top zone has room */
+  function X(v){ return x+w*clamp(v,0,SCALE)/SCALE; }
+  /* label row: gear + speed left, next-tap instruction centre,
+     last grade right */
+  var popS=R.shiftPop;
+  ctx.font=Math.round(15+7*popS)+"px DotGothic16, sans-serif";
+  ctx.fillStyle=popS>0.25?"#ffd23f":"#fff";
+  var gearTxt=(R.phase==="run"||R.phase==="done")?(R.gear+1)+"速":"N";
+  ctx.fillText(gearTxt+"  "+Math.round(R.v*3.6+popS*12)+"km/h",x,244);
+  ctx.font="12px DotGothic16, sans-serif";
+  ctx.textAlign="center";
+  if(launching){
+    ctx.fillStyle="#a9b2d8";
+    ctx.fillText("発進キープ度 ― 緑で離して発進",248,244);
+  } else if(R.gear<R.maxGear){
+    var upNext=R.shiftPhase==="up";
+    ctx.fillStyle=upNext?"#aef3ff":"#ffe678";
+    ctx.fillText(upNext?"1回目：上端のゾーンでタップ ▲"
+                       :"2回目：下端のゾーンでタップ ▼",248,244);
+  } else {
+    ctx.fillStyle="#a9b2d8";
+    ctx.fillText("回転数 ― トップギア",248,244);
+  }
+  ctx.textAlign="right";
+  if(!launching&&R.lastGrade){
+    var lg={perfect:["PERFECT","#4ade80"],good:["GOOD","#35d0e6"],
+            nice:["NICE","#ffb066"],miss:["ミス","#ff9f43"]}[R.lastGrade];
+    ctx.font="13px DotGothic16, sans-serif"; ctx.fillStyle=lg[1];
+    ctx.fillText(lg[0],468,244);
+  }
+  ctx.textAlign="left";
+  /* the bar itself */
+  px(x,y,w,h,"#39415a");
+  if(launching){
+    /* keep meter: full = ball dead center, green from the rim in */
+    px(x+w*0.33,y,w*0.44,h,"#2e7d4f");
+    px(x+w*0.77,y,w*0.23,h,"#4ade80");
+    var keep=clamp(1-R.ballD()/1.5,0,1);
+    px(x,y,w*keep,h,keep>=0.77?"#ffe678":keep>=0.33?"#4ade80":"#ff5252");
+    px(x+w*keep-2,y-3,4,h+6,"#ffffff");
+    return;
+  }
+  /* fill up to the needle, coloured by the grade it sits in */
+  var curGrade=null;
+  if(R.gear<R.maxGear){
+    var down=R.shiftPhase==="down";
+    curGrade=R.gradeOf(Math.abs(rpm-(down?R.lowC:PERF_C[R.gear])),
+                       R.zoneW(R.gear,down));
+  }
+  var fillC=curGrade==="perfect"?"#4ade80":curGrade==="good"?"#35d0e6"
+           :curGrade==="nice"?"#ffb066":"#ffd23f";
+  px(x,y,X(rpm)-x,h,fillC);
+  if(R.gear<R.maxGear){
+    /* both zones, nested; the next one to aim for pulses */
+    var pulse=0.5+0.5*Math.sin(R.t*8);
+    function drawZone(center,zw,active){
+      var aN=active?0.55+0.25*pulse:0.20;
+      var aG=active?0.75+0.25*pulse:0.30;
+      var aP=active?1:0.45;
+      px(X(center-zw.nice),y,X(center+zw.nice)-X(center-zw.nice),h,
+         "rgba(255,159,67,"+aN.toFixed(2)+")");              /* NICE */
+      px(X(center-zw.good),y,X(center+zw.good)-X(center-zw.good),h,
+         "rgba(53,208,230,"+aG.toFixed(2)+")");              /* GOOD */
+      px(X(center-zw.perf),y,Math.max(3,X(center+zw.perf)-X(center-zw.perf)),h,
+         "rgba(74,222,128,"+aP.toFixed(2)+")");              /* PERFECT */
+      px(X(center)-1,y-4,2,h+8,active?"#ffffff":"rgba(255,255,255,.45)");
+      if(active){
+        ctx.strokeStyle="rgba(255,255,255,"+(0.55+0.45*pulse).toFixed(2)+")";
+        ctx.lineWidth=2;
+        ctx.strokeRect(X(center-zw.nice)-1,y-3,
+                       X(center+zw.nice)-X(center-zw.nice)+2,h+6);
+        /* triangle marker above the zone center */
+        ctx.fillStyle="#ffffff";
+        ctx.beginPath();
+        ctx.moveTo(X(center)-6,y-11); ctx.lineTo(X(center)+6,y-11);
+        ctx.lineTo(X(center),y-4); ctx.closePath(); ctx.fill();
+      }
+    }
+    drawZone(R.lowC,R.zoneW(R.gear,true),R.shiftPhase==="down");
+    drawZone(PERF_C[R.gear],R.zoneW(R.gear,false),R.shiftPhase==="up");
+  }
+  /* needle */
+  if(curGrade&&curGrade!=="miss"){
+    ctx.fillStyle="rgba(255,255,255,.35)";
+    ctx.fillRect(Math.round(X(rpm)-6),y-4,12,h+8);
+  }
+  px(X(rpm)-2,y-4,4,h+8,"#ffffff");
+}
+/* ================= TOUGE ================= */
+var TOUGE_LEN=1400;
+/* Sharp-curve zones: four stretches where the road bends much
+   harder and line-taking is tested. Inside a zone, five gold
+   sweet spots sit at fixed distances inside the wide band,
+   offset above/below its center; threading the needle through
+   each spot's height as its distance arrives earns a stronger
+   boost at the exit, scaled by how many were passed. */
+var SHARP_ZONES=[[300,420],[620,740],[940,1060],[1220,1340]];
+var SPOT_OFFSETS=[18,41,64,87,108];           /* metres into the zone */
+var SPOT_LIFTS=[                        /* height offset from band center, per zone */
+  [-0.12, 0.10,-0.05, 0.14, 0.00],
+  [ 0.11,-0.13, 0.06,-0.10, 0.03],
+  [-0.04, 0.14,-0.12, 0.05,-0.08],
+  [ 0.13,-0.06, 0.11,-0.14, 0.02]
+];
+function makeSpots(widthHalf){
+  var spots=[];
+  for(var z=0;z<SHARP_ZONES.length;z++)
+    for(var i=0;i<SPOT_OFFSETS.length;i++){
+      var d=SHARP_ZONES[z][0]+SPOT_OFFSETS[i];
+      var c=bandCenter(d);
+      /* lift shrinks near a wave peak so the spot stays reachable
+         (needle range is +-1), and is capped inside the current
+         band -- with attack parts thinning the band to a thread,
+         the spots hug its center instead of floating outside */
+      var liftCap=Math.max(0.03,(widthHalf||0.24)*0.72);
+      var lift=clamp(SPOT_LIFTS[z][i]*(1-Math.abs(c)*0.45),-liftCap,liftCap);
+      var h=clamp(c+lift,-0.93,0.93);
+      spots.push({d:d,h:h,zone:z,state:0,flashT:0});
+    }
+  return spots;
+}
+function sharpZoneAt(d){
+  for(var i=0;i<SHARP_ZONES.length;i++)
+    if(d>=SHARP_ZONES[i][0]&&d<SHARP_ZONES[i][1]) return i;
+  return -1;
+}
+/* 0 outside, ramping up from 40m before a zone to full inside it,
+   so the road visibly tightens as the zone approaches */
+function sharpEnv(d){
+  var e=0;
+  for(var i=0;i<SHARP_ZONES.length;i++){
+    var a=SHARP_ZONES[i][0], b=SHARP_ZONES[i][1];
+    if(d>a-40&&d<b+40){
+      var u=clamp(Math.min((d-(a-40))/60,((b+40)-d)/60,1),0,1);
+      e=Math.max(e,u*u*(3-2*u));
+    }
+  }
+  return e;
+}
+/* Ideal-line band: big, frequent wave. Main period ~188m
+   (2*pi*30) plus a ~98m harmonic, amplitude +-0.92 (widened from
+   +-0.70 for difficulty), so the 170m preview panel shows almost
+   a full swing and curves switch every ~3 seconds at race speed.
+   The band thickness is unchanged (widthHalf 0.24+0.09/tire); its
+   edge now reaches ~1.16 stock and ~1.34 at tire Lv2, and the
+   preview panel scales to the current edge so the band still
+   fits inside it, swinging nearly the full panel height. Max
+   slope is ~0.037/m = ~1.3/s at 35m/s, against the needle's
+   ~3.2/s terminal speed: holding or releasing for long now
+   throws the needle out of the band, so fine taps are needed. */
+function bandCenter(d){
+  var c=0.68*Math.sin(d/30)+0.24*Math.sin(d/15.6+1.5);
+  return clamp(c,-0.92,0.92);
+}
+function bandSlope(d){
+  return (bandCenter(d+6)-bandCenter(d-6))/12;
+}
+/* Road curvature signal, derived directly from the band: its
+   position (high band = right curve, low band = left curve) plus
+   its direction of travel (rising band tightens the right curve,
+   falling band tightens the left). The bend is strongest while
+   the wave is climbing toward a peak and reverses as it falls,
+   so a big swing in the preview panel predicts a big bend in
+   the road at that distance. Range about +-0.9. */
+function curveSignal(d){
+  /* in a sharp-curve zone the same signal is amplified, so the
+     road, signs, roll, rival slowdown and preview chevrons all
+     tighten together exactly where the sweet spots are tested */
+  return clamp((0.72*(bandCenter(d)/0.92)
+             + 0.52*clamp(bandSlope(d)/0.036,-1,1))
+             *(1+0.55*sharpEnv(d)),-1.28,1.28);
+}
+function newTougeRace(rival){
+  var tune=state.tune;
+  var ct=computeTune(tune);
+  var maxKmh = 126*ct.tougeMaxMult;
+  var R={
+    mode:"touge", rival:rival, phase:"count", countT:0, t:0, raceT:0,
+    x:0, v:13, needle:0, nVel:0, rx:0, rPace:rival.pace*(0.997+Math.random()*0.006),
+    inBandT:0, combo:0, maxCombo:0, scrapes:0, scrapeCool:0, finished:false,
+    tunnel: rival.venue.indexOf("トンネル")>=0,
+    widthHalf:ct.widthHalf,   /* tire (and a little aero) widen the band */
+    spotHalf:ct.spotHalf,   /* sweet-spot pass tolerance: tire + brake */
+    spots:makeSpots(ct.widthHalf), spotsHit:0,
+    zoneIdx:-1, zoneHits:0, boostT:0, boostMult:1, boosts:0,
+    sharpMsg:"", sharpMsgT:0, sharpMsgColor:"#ffd23f",
+    msg:"", msgT:0, shake:0,
+    parts:[], carX:240, roll:0, rivalX:112, rivalY:258, rivalW:124,
+    prevGap:0, passMsg:"", passMsgT:0, passCool:0, skirlAcc:0,
+    smokeAcc:0, won:null, finalTime:0, doneT:0, confettiAcc:0, flash:0
+  };
+  R.update=function(dt){
+    R.t+=dt; if(R.msgT>0)R.msgT-=dt;
+    if(R.sharpMsgT>0)R.sharpMsgT-=dt;
+    if(R.passMsgT>0)R.passMsgT-=dt;
+    if(R.passCool>0)R.passCool-=dt;
+    R.flash=Math.max(0,R.flash-dt*1.6);
+    updateParts(R,dt);
+    if(R.scrapeCool>0)R.scrapeCool-=dt;
+    /* needle physics: hold = rise, release = fall. Base drive
+       4.60 / damping 1.45 (terminal ~3.2/s) is the stock and
+       full-equipment feel. Uncountered attack parts multiply
+       the drive (up to ~2.6x in peaky hell) and raise damping,
+       so the needle shoots up the instant you press and drops
+       the instant you release, overshooting the thinned band
+       unless taps are feather-light; control parts bring both
+       back to base. Suspension alone adds drive and damping
+       together, keeping the same terminal speed while
+       reversing quicker with less lag. */
+    var A=ct.needleDrive;
+    R.nVel += (input.hold? A : -A)*dt;
+    if(ct.needleShake>0) /* aero shakes the needle; suspension cancels it */
+      R.nVel += ct.needleShake*(Math.sin(R.t*7.3)+0.6*Math.sin(R.t*11.7+1.3))*dt;
+    R.nVel *= Math.exp(-ct.needleDamp*dt);
+    R.needle += R.nVel*dt;
+    if(R.needle>1){ R.needle=1; if(R.nVel>0.55&&R.scrapeCool<=0) scrape(R); R.nVel*=-0.25; }
+    if(R.needle<-1){ R.needle=-1; if(R.nVel<-0.55&&R.scrapeCool<=0) scrape(R); R.nVel*=-0.25; }
+    if(R.phase==="count"){
+      R.countT+=dt;
+      var n=3-Math.floor(R.countT/0.75);
+      if(n!==R.lastCount && n>=0){ R.lastCount=n; beep(n===0?1046:440,n===0?0.4:0.16,"square",0.1); }
+      R.x+=R.v*dt; R.rx+=R.v*dt;
+      if(Math.random()<dt*16) smokePuff(R,R.carX+34,256,6,3);
+      if(Math.random()<dt*12) smokePuff(R,150,252,6,3);
+      if(R.countT>=2.25){ R.phase="run"; R.raceT=0; R.prevGap=R.rx-R.x; }
+      engineSound(0.35+R.v/60,true);
+      return;
+    }
+    if(R.phase==="done"){
+      R.doneT+=dt;
+      R.v*=Math.exp(-0.7*dt);
+      R.x+=R.v*dt; R.rx+=R.v*0.92*dt;
+      R.carX+=(240+R.needle*46-R.carX)*Math.min(1,dt*3);
+      R.roll*=Math.exp(-3*dt);
+      engineSound(clamp(0.15+R.v/80,0,0.55),true);
+      if(Math.random()<dt*12) smokePuff(R,R.carX+34,256,6,3.5);
+      if(R.won){
+        R.confettiAcc+=dt*26;
+        var cols2=["255,210,63","53,208,230","255,82,82","74,222,128","255,159,67"];
+        while(R.confettiAcc>1){ R.confettiAcc--;
+          spawnP(R,60+Math.random()*360,20+Math.random()*30,
+                 (Math.random()-0.5)*36,26+Math.random()*40,
+                 1.1+Math.random()*0.6,4,cols2[Math.floor(Math.random()*cols2.length)],0,55);
+        }
+      }
+      return;
+    }
+    if(R.phase!=="run") { engineSound(0.2,true); return; }
+    R.raceT+=dt;
+    var c=bandCenter(R.x), err=Math.abs(R.needle-c);
+    var maxV=maxKmh/3.6, target;
+    if(err<=R.widthHalf){
+      var closeness=1-err/R.widthHalf;              /* 1 at center */
+      /* softened closeness curve: with the faster wave the needle
+         spends more time off-center, so in-band speed falls off
+         gently (closeness^0.7) while the center is still fastest */
+      target=maxV*(0.75+0.25*Math.pow(closeness,0.7)+0.012*tune.susp);
+      R.inBandT+=dt; R.combo+=dt; R.maxCombo=Math.max(R.maxCombo,R.combo);
+    } else {
+      target=Math.max(13.0, maxV*0.75-(err-R.widthHalf)*(55-7*tune.susp));
+      R.combo=0;
+    }
+    if(R.boostT>0){ target*=R.boostMult; R.boostT-=dt; }
+    var rate=target>R.v?(R.boostT>0?1.15:(err<=R.widthHalf?0.5*ct.tougeAccelMult:0.5)):1.15;
+    R.v+=(target-R.v)*Math.min(1,dt*rate);
+    var prevX=R.x;
+    R.x+=R.v*dt;
+    /* sweet spots: judged at the instant their distance is crossed */
+    for(var spi=0;spi<R.spots.length;spi++){
+      var sp=R.spots[spi];
+      if(sp.flashT>0)sp.flashT-=dt;
+      if(sp.state===0&&prevX<sp.d&&R.x>=sp.d){
+        if(Math.abs(R.needle-sp.h)<=R.spotHalf){
+          sp.state=1; sp.flashT=0.9; R.spotsHit++; R.zoneHits++;
+          R.flash=Math.max(R.flash,0.22);
+          R.sharpMsg="スイートスポット通過！ "+R.zoneHits+"／"+SPOT_OFFSETS.length;
+          R.sharpMsgColor="#ffd23f"; R.sharpMsgT=0.85;
+          beep(880+R.zoneHits*160,0.12,"square",0.08);
+          noiseBurst(0.22,0.08,1600);
+        } else {
+          sp.state=-1; sp.flashT=0.9;   /* missed: grey ×, no penalty */
+          beep(300,0.09,"square",0.03);
+        }
+      }
+    }
+    /* sharp-curve zone entry/exit: the exit boost scales with how
+       many of the zone's sweet spots were passed (0 = none) */
+    var zi=sharpZoneAt(R.x);
+    if(zi>=0){
+      if(R.zoneIdx!==zi){
+        R.zoneHits=0;
+        R.sharpMsg="急カーブ！ 金色スポットを通れ"; R.sharpMsgColor="#ff9f43"; R.sharpMsgT=1.5;
+        beep(740,0.14,"square",0.07);
+      }
+    } else if(R.zoneIdx>=0){
+      if(R.zoneHits>0){
+        R.boostMult=1+ct.spotBoostPer*R.zoneHits;
+        R.boostT=1.2+0.3*R.zoneHits; R.boosts++; R.flash=0.5;
+        R.sharpMsg="ブースト×"+R.boostMult.toFixed(2)+"！（"+R.zoneHits+"／"+SPOT_OFFSETS.length+"通過）";
+        R.sharpMsgColor="#ffd23f"; R.sharpMsgT=1.7;
+        beep(1175,0.13,"square",0.08);
+        setTimeout(function(){ beep(1568,0.18,"square",0.08); },110);
+        noiseBurst(0.55,0.13,1000);
+        for(var bpi=0;bpi<8+R.zoneHits*3;bpi++)
+          spawnP(R,R.carX+(Math.random()-0.5)*70,252,(Math.random()-0.5)*30,
+                 20+Math.random()*40,0.4+Math.random()*0.3,4,"255,210,63",-2,0);
+      } else {
+        R.sharpMsg="スポット全滅…ブーストなし"; R.sharpMsgColor="#a9b2d8"; R.sharpMsgT=1.4;
+        beep(330,0.18,"square",0.05);
+      }
+    }
+    R.zoneIdx=zi;
+    if(R.boostT>0&&Math.random()<dt*40)
+      spawnP(R,R.carX+(Math.random()<0.5?-42:42),254,-10-Math.random()*20,
+             30+Math.random()*30,0.35,4,"255,210,63",-2,0);
+    /* rival pace: eases off where the road bends hard (same
+       curveSignal that bends the road), breathes elsewhere */
+    var rSpeed=R.rPace*(1+0.05*Math.sin(R.rx/90+2)-0.07*Math.abs(curveSignal(R.rx+30)));
+    R.rx+=rSpeed*dt;
+    /* body roll and lateral position follow the same curveSignal
+       that bends the road. Keep the lean subtle so the
+       straight-rear sprite stays clearly symmetric (a strong tilt
+       reads as a diagonal image). */
+    var csNow=curveSignal(R.x+16);
+    var rollTarget=clamp(csNow*0.05+R.nVel*0.008,-0.055,0.055);
+    if(err>R.widthHalf) rollTarget+=Math.sin(R.t*26)*0.01*Math.min(1,(err-R.widthHalf)*3);
+    R.roll+=(rollTarget-R.roll)*Math.min(1,dt*7);
+    /* car moves toward the inside of the curve, with the needle */
+    R.carX+=(240+R.needle*72+csNow*20-R.carX)*Math.min(1,dt*9);
+    /* tire smoke: light on the line, heavy off it */
+    if(err<=R.widthHalf){
+      R.smokeAcc+=dt*(5+11*(1-err/R.widthHalf));
+      while(R.smokeAcc>1){ R.smokeAcc--;
+        smokePuff(R,R.carX+(Math.random()<0.5?-40:40),256,8,3.5); }
+    } else {
+      R.smokeAcc+=dt*(16+34*Math.min(1,(err-R.widthHalf)*2.4));
+      while(R.smokeAcc>1){ R.smokeAcc--;
+        smokePuff(R,R.carX+(Math.random()<0.5?-42:42),255,12,5.5); }
+      R.shake=Math.max(R.shake,Math.min(0.22,(err-R.widthHalf)*0.5));
+      R.skirlAcc+=dt;
+      if(R.skirlAcc>0.22){ R.skirlAcc=0; noiseBurst(0.16,0.045,2800); }
+    }
+    /* passing / being passed */
+    var gapNow=R.rx-R.x;
+    if(R.passCool<=0&&R.raceT>1.2){
+      if(R.prevGap>0.5&&gapNow<=0.5){
+        R.passMsg="抜いた！"; R.passMsgT=1.1; R.passCool=2.5;
+        R.flash=0.3; noiseBurst(0.4,0.1,1100); beep(1318,0.14,"square",0.06);
+      } else if(R.prevGap<-0.5&&gapNow>=-0.5){
+        R.passMsg="抜かれた…"; R.passMsgT=1.1; R.passCool=2.5;
+        noiseBurst(0.4,0.08,800);
+      }
+    }
+    R.prevGap=gapNow;
+    engineSound(clamp(0.3+R.v/46,0,1),true);
+    if(R.x>=TOUGE_LEN||R.rx>=TOUGE_LEN){
+      R.phase="done"; R.finished=true;
+      finishTouge(R);
+    }
+  };
+  function scrape(R){
+    R.scrapes++; R.scrapeCool=1.2; R.shake=0.35; R.v*=0.82; R.combo=0;
+    R.msg="ガードレールに接触！"; R.msgT=1.0;
+    noiseBurst(0.3,0.16,700); beep(140,0.25,"sawtooth",0.08);
+  }
+  R.draw=function(){ drawTouge(R); };
+  return R;
+}
+function finishTouge(R){
+  var rival=R.rival, win=R.x>=TOUGE_LEN && R.rx<TOUGE_LEN+ (R.x-TOUGE_LEN);
+  win = R.x>=TOUGE_LEN; /* rival reaching first ends race with x<LEN */
+  R.won=win; R.finalTime=R.raceT; R.flash=0.45;
+  beep(win?1568:392,0.35,"square",0.09);
+  if(win){ setTimeout(function(){ beep(2093,0.4,"square",0.08); },160); }
+  var gap=R.x-R.rx;
+  var keep=R.raceT>0?Math.round(100*R.inBandT/R.raceT):0;
+  var rank=!win?("あと "+Math.abs(Math.round(gap))+"m…")
+    :(keep>=90&&R.scrapes===0)?"ランク S ― 糸通しの達人！"
+    :keep>=75?"ランク A":"ランク B ― 辛勝！";
+  var lines="タイム <b>"+R.raceT.toFixed(1)+"秒</b> ／ ゴール時の差 <b>"
+    +(gap>=0?"+":"")+Math.round(gap)+"m</b><br>"
+    +"ライン維持率 <b>"+keep+"%</b> ／ 最長キープ <b>"+R.maxCombo.toFixed(1)+"秒</b><br>"
+    +"スイートスポット <b>"+R.spotsHit+"／"+(SHARP_ZONES.length*SPOT_OFFSETS.length)+"通過</b>（ブースト"+R.boosts+"回）"
+    +" ／ 接触×"+R.scrapes;
+  setTimeout(function(){ if(race===R) showResult(rival,win,rank,lines); },900);
+}
+function drawTouge(R){
+  var W=480,H=270, horizon=96;
+  var shakeX=R.shake>0?(Math.random()-0.5)*6:0;
+  if(R.shake>0)R.shake-=0.016;
+  ctx.save(); ctx.translate(shakeX,0);
+  /* Road geometry: the centerline bends with curveSignal. Two
+     parts, both from the same signal: (1) a direct shift by the
+     locally smoothed signal at that point of the course, growing
+     with distance, so where the preview wave swings up the road
+     ahead sits/bends right and where it swings down, left;
+     (2) a heading integral of the signal from the car outward,
+     which keeps the centerline smooth through the S-curves
+     instead of kinking at the horizon. Strength follows the
+     swing in both parts. */
+  function bendOffset(dist){
+    if(dist<=0) return 0;
+    var d=R.x+dist;
+    var smoothed=(curveSignal(d-30)+curveSignal(d-15)+curveSignal(d)
+                 +curveSignal(d+15)+curveSignal(d+30))/5;
+    var heading=0, steps=12, i2, u;
+    for(i2=0;i2<steps;i2++){
+      u=dist*(i2+0.5)/steps;
+      heading+=(dist-u)/230*curveSignal(R.x+u);
+    }
+    heading*=2.0*(dist/steps);
+    return smoothed*95*Math.pow(dist/230,1.5)+heading;
+  }
+  function roadCenter(dist,t){
+    return 240+bendOffset(dist)-R.needle*42*(1-t);
+  }
+  var farBend=bendOffset(230);
+  /* dusk sky */
+  var sky=["#1c2450","#3a2f63","#7a3f6e","#c65d4e","#f08a4b"];
+  for(var i=0;i<sky.length;i++) px(0,i*20,W,20,sky[i]);
+  var sunX=356-clamp(farBend*0.22,-46,46);
+  px(sunX,58,34,34,"#ffd9a0"); px(sunX+6,52,22,46,"#ffd9a0");   /* sun */
+  /* mountain layers */
+  function ridge(base,amp,color,off){
+    ctx.fillStyle=color; ctx.beginPath(); ctx.moveTo(0,base);
+    for(var x=0;x<=W;x+=40){
+      ctx.lineTo(x, base-amp*(0.5+0.5*Math.sin((x+off)/67))-((x/40)%2)*7);
+    }
+    ctx.lineTo(W,base); ctx.closePath(); ctx.fill();
+  }
+  ridge(112,34,"#3d4470",R.x*0.4-farBend*0.55);
+  ridge(122,26,"#2c3a4a",R.x*1.1-farBend*0.9);
+  px(0,116,W,154,"#22402e");                                 /* forest floor */
+  /* road strips far -> near */
+  var N=30, strips=[];
+  for(var s=N-1;s>=0;s--){
+    var t=s/(N-1);                                          /* 0 near, 1 far */
+    var yTop=horizon+Math.pow(1-t,1.65)*(H-horizon);
+    var yBot=horizon+Math.pow(1-(s-1)/(N-1),1.65)*(H-horizon);
+    if(s===0)yBot=H+6;
+    var ahead=R.x+t*230;
+    var curve=bandCenter(ahead);
+    var center=roadCenter(t*230,t);
+    var half=lerp(208,24,Math.pow(t,0.82));
+    strips.push({t:t,yTop:yTop,yBot:yBot,center:center,half:half,curve:curve,ahead:ahead});
+    var seg=Math.floor(ahead/14)%2;
+    /* plain asphalt shoulder (no circuit kerbs): a slightly darker
+       paved strip outside the white edge lines, then the road itself.
+       One flat color for shoulder and one for the road, with nothing
+       else painted on the surface: alternating segment shades and
+       the old ideal-line band projection onto the road both read as
+       repeating horizontal stripes / teal blotches (noise). The band
+       is shown by the preview panel and the needle gauge only.
+       Speed feel comes from the center dashes, guardrails and
+       roadside objects. */
+    var shW=half*0.1+3;
+    px(center-half-shW,yTop,(half+shW)*2,yBot-yTop+1,"#2a2e36");
+    px(center-half,yTop,half*2,yBot-yTop+1,"#363d49");
+    /* white edge lines just inside the asphalt edge */
+    var ew=Math.max(1.5,lerp(5,1.5,t));
+    px(center-half+2,yTop,ew,yBot-yTop+1,"rgba(238,242,248,.9)");
+    px(center+half-2-ew,yTop,ew,yBot-yTop+1,"rgba(238,242,248,.9)");
+    /* center dashes follow the bend */
+    if(seg) px(center-2,yTop,4,yBot-yTop+1,"rgba(240,244,250,.55)");
+  }
+  /* continuous silver guardrails along both shoulders */
+  var baseSeg=Math.floor(R.x/26);
+  var railPts=[];
+  for(var rd=Math.floor(R.x/13)*13; rd<R.x+234; rd+=13){
+    var rrel=rd-R.x;
+    if(rrel<0) continue;
+    var rtt=rrel/230, ryy=horizon+Math.pow(1-rtt,1.65)*(H-horizon);
+    var rcc=roadCenter(rrel,rtt);
+    var rhh=lerp(208,24,Math.pow(rtt,0.82));
+    var rpostH=lerp(26,4,rtt);
+    railPts.push({tt:rtt,yy:ryy,lx:rcc-rhh-9,rx:rcc+rhh+9,top:ryy-rpostH});
+  }
+  for(var rp=railPts.length-2;rp>=0;rp--){
+    var pa=railPts[rp], pb=railPts[rp+1];
+    var bw2=lerp(6,1.6,pa.tt);
+    ctx.lineCap="round";
+    /* dark outline, silver beam, pale top highlight */
+    ctx.strokeStyle="#4d5464"; ctx.lineWidth=bw2+2;
+    ctx.beginPath(); ctx.moveTo(pa.lx,pa.top+3); ctx.lineTo(pb.lx,pb.top+3);
+    ctx.moveTo(pa.rx,pa.top+3); ctx.lineTo(pb.rx,pb.top+3); ctx.stroke();
+    ctx.strokeStyle="#c9ced8"; ctx.lineWidth=bw2;
+    ctx.beginPath(); ctx.moveTo(pa.lx,pa.top+3); ctx.lineTo(pb.lx,pb.top+3);
+    ctx.moveTo(pa.rx,pa.top+3); ctx.lineTo(pb.rx,pb.top+3); ctx.stroke();
+    ctx.strokeStyle="rgba(244,247,252,.85)"; ctx.lineWidth=Math.max(1,bw2*0.35);
+    ctx.beginPath(); ctx.moveTo(pa.lx,pa.top+3-bw2*0.28); ctx.lineTo(pb.lx,pb.top+3-bw2*0.28);
+    ctx.moveTo(pa.rx,pa.top+3-bw2*0.28); ctx.lineTo(pb.rx,pb.top+3-bw2*0.28); ctx.stroke();
+  }
+  /* guardrail posts, pines, rock faces, grass (world-anchored) */
+  for(var k=baseSeg;k<baseSeg+10;k++){
+    var wd=k*26, rel=wd-R.x;
+    if(rel<2||rel>230) continue;
+    var tt=rel/230, yy=horizon+Math.pow(1-tt,1.65)*(H-horizon);
+    var cc=roadCenter(rel,tt);
+    var hh=lerp(208,24,Math.pow(tt,0.82));
+    var postH=lerp(26,4,tt);
+    px(cc-hh-11,yy-postH,4,postH,"#7d838f"); px(cc+hh+7,yy-postH,4,postH,"#7d838f");
+    /* grass tufts along the shoulder */
+    var gside=(k%2===0)?1:-1, gx=cc+gside*(hh+16+((k*29)%18)), gh=lerp(12,3,tt);
+    px(gx,yy-gh,3,gh,"#2e5d3a"); px(gx+4,yy-gh*0.7,3,gh*0.7,"#3f7a4a");
+    px(gx-4,yy-gh*0.55,3,gh*0.55,"#26502f");
+    /* rock face on the opposite side every few segments */
+    if(k%3===1){
+      var rside=-gside, rw=lerp(76,16,tt), rh2=lerp(50,11,tt);
+      var rockX=cc+rside*(hh+22+rw/2+((k*41)%24));
+      if(rockX>-70&&rockX<550){
+        ctx.fillStyle="#565b63";
+        ctx.beginPath();
+        ctx.moveTo(rockX-rw/2,yy); ctx.lineTo(rockX-rw*0.28,yy-rh2);
+        ctx.lineTo(rockX+rw*0.12,yy-rh2*0.82); ctx.lineTo(rockX+rw/2,yy);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle="#6e747e";
+        ctx.beginPath();
+        ctx.moveTo(rockX-rw*0.28,yy-rh2); ctx.lineTo(rockX+rw*0.12,yy-rh2*0.82);
+        ctx.lineTo(rockX+rw*0.05,yy); ctx.lineTo(rockX-rw*0.2,yy);
+        ctx.closePath(); ctx.fill();
+        px(rockX-rw*0.3,yy-rh2*0.55,rw*0.34,2,"rgba(30,34,40,.5)");
+      }
+    }
+    /* pine trees alternating sides */
+    var side=(k%2===0)?-1:1, treeX=cc+side*(hh+34+((k*37)%40)), treeH=lerp(86,16,tt);
+    if(treeX>-30&&treeX<510){
+      px(treeX-2,yy-treeH*0.25,4,treeH*0.25,"#4a3524");
+      ctx.fillStyle="#173d28";
+      for(var lv=0;lv<3;lv++){
+        var tw=treeH*(0.52-lv*0.13), ty=yy-treeH*0.22-lv*treeH*0.26;
+        ctx.beginPath(); ctx.moveTo(treeX-tw/2,ty); ctx.lineTo(treeX,ty-treeH*0.34);
+        ctx.lineTo(treeX+tw/2,ty); ctx.closePath(); ctx.fill();
+      }
+    }
+    /* chevron sign on the outside of a strong curve (same
+       curveSignal that bends the road at that point) */
+    var curveHere=curveSignal(wd);
+    if(k%2===0&&Math.abs(curveHere)>0.45&&rel>14){
+      var dir=curveHere>0?1:-1;                 /* curve direction */
+      var signX=cc-dir*(hh+20), bw=lerp(36,9,tt), bh=lerp(21,6,tt);
+      var signY=yy-lerp(34,9,tt);
+      px(signX-1.5,signY+bh,3,yy-signY-bh,"#8a93a8");
+      px(signX-bw/2,signY,bw,bh,"#141a30");
+      ctx.strokeStyle="#ffd23f"; ctx.lineWidth=Math.max(1.5,bh*0.16);
+      for(var ch=0;ch<2;ch++){
+        var cx0=signX-bw*0.28+ch*bw*0.3;
+        ctx.beginPath();
+        ctx.moveTo(cx0-dir*bw*0.11,signY+bh*0.2);
+        ctx.lineTo(cx0+dir*bw*0.11,signY+bh*0.5);
+        ctx.lineTo(cx0-dir*bw*0.11,signY+bh*0.8);
+        ctx.stroke();
+      }
+    }
+  }
+  /* sharp-curve sign boards just before each zone entry */
+  for(var sz=0;sz<SHARP_ZONES.length;sz++){
+    var sRel=SHARP_ZONES[sz][0]-26-R.x;
+    if(sRel<8||sRel>225) continue;
+    var stt=sRel/230, syy=horizon+Math.pow(1-stt,1.65)*(H-horizon);
+    var scc=roadCenter(sRel,stt), shh=lerp(208,24,Math.pow(stt,0.82));
+    var sdir=curveSignal(SHARP_ZONES[sz][0]+45)>=0?1:-1;
+    var sbw=lerp(58,15,stt), sbh=lerp(30,9,stt);
+    var signX2=clamp(scc-sdir*(shh+30),sbw/2+4,428-sbw/2); /* keep clear of the needle gauge */
+    var signY2=syy-lerp(52,14,stt);
+    px(signX2-2,signY2+sbh,4,syy-signY2-sbh,"#8a93a8");
+    px(signX2-sbw/2,signY2,sbw,sbh,"#ffd23f");
+    px(signX2-sbw/2+2,signY2+2,sbw-4,sbh-4,"#141a30");
+    if(sbw>26){
+      ctx.font=Math.round(sbh*0.62)+"px DotGothic16, sans-serif";
+      ctx.fillStyle="#ffd23f"; ctx.textAlign="center";
+      ctx.fillText("急カーブ",signX2,signY2+sbh*0.74);
+      ctx.textAlign="left";
+    }
+  }
+  /* tunnel */
+  var inTunnel=R.tunnel && R.x>760 && R.x<900;
+  if(inTunnel){
+    ctx.fillStyle="rgba(6,8,18,.62)"; ctx.fillRect(0,0,W,H);
+    for(var li2=0;li2<5;li2++){
+      var lt=li2/5, ly=horizon+Math.pow(1-lt,1.65)*(H-horizon)-lerp(66,10,lt);
+      var lx=roadCenter(lt*230,lt);
+      ctx.fillStyle="rgba(255,176,58,.9)";
+      ctx.fillRect(lx-lerp(120,18,lt),ly,lerp(26,5,lt),3);
+      ctx.fillRect(lx+lerp(94,13,lt),ly,lerp(26,5,lt),3);
+    }
+    centerMsg("将監トンネル","#ffcf8a",15,34);
+  }
+  /* rival car: beside the player on the grid, then continuously
+     ahead / alongside / behind as the gap changes */
+  var gap=R.rx-R.x;
+  var err=Math.abs(R.needle-bandCenter(R.x));
+  var tx,ty,tw,showRival=true;
+  if(R.phase==="count"){
+    /* on the grid the rival is exactly the player's size
+       (124 wide, same ground line); distance scaling only
+       takes over once the race is running */
+    tx=112; ty=258; tw=124;
+  } else if(gap>=-16&&gap<85){
+    var gt=clamp(gap/80,0,1);
+    tw=gap>=0?lerp(124,32,gt):lerp(124,128,clamp(-gap/16,0,1));
+    ty=gap>=0?252-Math.pow(gt,0.72)*126:252+Math.min(10,-gap*0.62);
+    /* rival follows the ideal line on the bending road... */
+    var tR=clamp(gap/230,0,1);
+    var aheadX=roadCenter(clamp(gap,0,230),tR)
+              +bandCenter(R.rx)*lerp(208,24,Math.pow(tR,0.82))*0.72;
+    /* ...then eases aside well before the cars are alongside, so the
+       pass happens with a full car-width of lateral separation */
+    var sep=Math.max(132,(124+tw)/2+9);
+    var sideSign=R.carX<=240?1:-1;                /* pass on the open side */
+    if(R.carX+sideSign*sep>414||R.carX+sideSign*sep<66) sideSign=-sideSign;
+    var sideX=R.carX+sideSign*sep;
+    var sideMix=clamp((30-Math.abs(gap))/14,0,1);
+    sideMix=sideMix*sideMix*(3-2*sideMix);       /* smoothstep */
+    tx=lerp(aheadX,sideX,sideMix);
+  } else showRival=false;
+  if(showRival){
+    if(R.phase==="count"||Math.abs(tx-R.rivalX)>190){
+      R.rivalX=tx; R.rivalY=ty; R.rivalW=tw;
+    } else {
+      var k=0.35;
+      R.rivalX+=(tx-R.rivalX)*k; R.rivalY+=(ty-R.rivalY)*k; R.rivalW+=(tw-R.rivalW)*k;
+    }
+    /* hard guarantee: alongside (|gap|<=20) the sprite rectangles
+       never overlap — push the rival out to full separation */
+    if(R.phase!=="count"&&Math.abs(gap)<=20){
+      var minSep=(124+R.rivalW)/2+8;
+      var pcxNow=R.carX;
+      if(Math.abs(R.rivalX-pcxNow)<minSep){
+        var sgn=R.rivalX>=pcxNow?1:-1;
+        if(pcxNow+sgn*minSep>416||pcxNow+sgn*minSep<64) sgn=-sgn;
+        R.rivalX=pcxNow+sgn*minSep;
+      }
+    }
+    var rBob=Math.sin(R.t*28)*0.7;
+    drawSprite(R.rival.img,R.rivalX,R.rivalY+rBob,R.rivalW);
+  }
+  drawParts(R);
+  /* No speed lines / wind streaks in touge at any speed (incl.
+     boost): they read as noise on the road. Speed feel comes from
+     the center dashes, guardrails and roadside objects flowing by.
+     (The straight battle keeps its own speedLines call.) */
+  /* player car: straight rear, rolling into the curve */
+  var braking=err>R.widthHalf&&R.phase==="run";
+  var pcx=R.phase==="count"?240:R.carX;
+  var pBob=R.phase==="count"?Math.sin(R.t*80)*0.8:Math.sin(R.t*30)*0.6;
+  ctx.save();
+  ctx.translate(pcx,254);
+  ctx.rotate(R.roll);
+  ctx.translate(-pcx,-254);
+  var box=drawPlayerRear(pcx,258+pBob,124);
+  if(box&&braking){ /* brake-light glow over the straight-rear taillights */
+    ctx.fillStyle="rgba(255,50,50,.45)";
+    ctx.beginPath(); ctx.arc(box.left+box.w*0.23,box.top+box.h*0.38,9,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(box.left+box.w*0.77,box.top+box.h*0.38,9,0,7); ctx.fill();
+  }
+  if(box&&(R.combo>2.5||R.boostT>0)&&R.phase==="run"){ /* exhaust flame on a held line / boost */
+    var ex=box.left+box.w*0.74, ey=box.top+box.h*0.97;
+    ctx.fillStyle=R.boostT>0?"#ffd23f":"#ff9f43";
+    ctx.fillRect(Math.round(ex-4),Math.round(ey),8,(R.boostT>0?10:5)+Math.random()*6);
+    ctx.fillStyle="#ffe9a3";
+    ctx.fillRect(Math.round(ex-2),Math.round(ey),4,3+Math.random()*3);
+  }
+  ctx.restore();
+  ctx.restore(); /* shake */
+  if(R.flash>0){
+    ctx.fillStyle="rgba(255,240,200,"+(R.flash*0.5).toFixed(3)+")";
+    ctx.fillRect(0,0,W,H);
+  }
+  /* ---- HUD ---- */
+  px(60,8,360,7,"rgba(10,14,32,.65)");
+  for(var zm=0;zm<SHARP_ZONES.length;zm++)
+    px(60+360*SHARP_ZONES[zm][0]/TOUGE_LEN,8,
+       360*(SHARP_ZONES[zm][1]-SHARP_ZONES[zm][0])/TOUGE_LEN,7,"rgba(255,120,40,.75)");
+  px(60,8,360*clamp(R.x/TOUGE_LEN,0,1),7,"#ff9f43");
+  px(60+360*clamp(R.rx/TOUGE_LEN,0,1)-3,5,6,13,"#ff5252");
+  px(60+360*clamp(R.x/TOUGE_LEN,0,1)-3,5,6,13,"#ffd23f");
+  ctx.font="10px DotGothic16, sans-serif"; ctx.fillStyle="#fff";
+  ctx.fillText("START",26,15); ctx.fillText("GOAL",424,15);
+  ctx.font="21px DotGothic16, sans-serif";
+  ctx.fillStyle=R.boostT>0?"#ffd23f":"#fff";
+  ctx.fillText(Math.round(R.v*3.6)+"km/h"+(R.boostT>0?" BOOST":""),12,262);
+  ctx.font="13px DotGothic16, sans-serif";
+  if(R.phase==="run"){
+    ctx.fillText(R.raceT.toFixed(1)+"秒",12,240);
+    ctx.fillStyle=gap>0?"#ff9f43":"#4ade80";
+    ctx.fillText(gap>0?("相手が "+Math.round(gap)+"m 先行"):("相手に "+Math.round(-gap)+"m 先行"),12,222);
+  }
+  if(R.combo>1.2){
+    centerMsg("ライン維持 "+R.combo.toFixed(1)+"秒", R.combo>3?"#ffd23f":"#4ade80",18,44);
+  }
+  /* curve warning: direction from curveSignal ahead (the bend
+     the preview wave is predicting), press/release from the
+     band's own rise/fall over the same stretch */
+  var csAhead=curveSignal(R.x+75);
+  var dc=bandCenter(R.x+80)-bandCenter(R.x+20);
+  /* sharp-curve approach / in-zone status takes the warning slot */
+  var nextSharp=-1;
+  for(var ns=0;ns<SHARP_ZONES.length;ns++)
+    if(SHARP_ZONES[ns][0]>R.x){ nextSharp=SHARP_ZONES[ns][0]-R.x; break; }
+  var sharpHud=false;
+  if(R.phase==="run"&&R.zoneIdx>=0){
+    sharpHud=true;
+    var pips="";
+    for(var pi2=0;pi2<SPOT_OFFSETS.length;pi2++){
+      var pst=R.spots[R.zoneIdx*SPOT_OFFSETS.length+pi2].state;
+      pips+=pst>0?"●":pst<0?"×":"○";
+    }
+    centerMsg("急カーブ区間！ スポット "+pips+"  ブースト×"+(1+0.028*R.zoneHits).toFixed(2),
+      R.zoneHits>0?"#ffd23f":"#ff9f43",17,64);
+  } else if(R.phase==="run"&&nextSharp>0&&nextSharp<115){
+    sharpHud=true;
+    centerMsg("急カーブ接近！ 金色スポットを通れ","#ff9f43",16,64);
+  }
+  if(R.sharpMsgT>0) centerMsg(R.sharpMsg,R.sharpMsgColor,21,88);
+  if(R.phase==="run"&&!sharpHud&&Math.abs(csAhead)>0.58){
+    centerMsg((csAhead>0?"右カーブ ▶▶":"◀◀ 左カーブ")
+      +(dc>0.15?" 押して上げろ":dc<-0.15?" 離して下げろ":""),"#ffcf8a",15,64);
+  }
+  if(R.msgT>0) centerMsg(R.msg,"#ff5252",20,92);
+  if(R.passMsgT>0) centerMsg(R.passMsg,R.passMsg.indexOf("抜いた")>=0?"#4ade80":"#ff9f43",27,118);
+  /* needle gauge */
+  drawNeedleGauge(R);
+  if(R.phase==="count"){
+    var n=3-Math.floor(R.countT/0.75);
+    centerMsg(n>0?String(n):"GO！", n>0?"#ffffff":"#4ade80", 44, 130);
+    centerMsg("画面を押してる間 上がる／離すと下がる","#ffffff",15,156);
+  }
+  if(R.phase==="done"){
+    var gt2=Math.min(1,R.doneT/0.35), gs2=0.7+0.3*gt2;
+    centerMsg("GOAL！",R.won?"#ffd23f":"#a9b2d8",Math.round(34*gs2),104);
+    if(R.finalTime) centerMsg(R.finalTime.toFixed(1)+"秒","#ffffff",Math.round(24*gs2),136);
+  }
+  drawPreview(R);
+}
+/* ---- preview panel (thread-the-needle lookahead) ----
+   Horizontal strip under the scene. The "now" line at the left carries
+   the needle marker; to its right, the ideal-line band for the next
+   ~170m (about 5 seconds at race speed) scrolls in from the right.
+   Every column samples bandCenter(R.x + ahead) — the exact same
+   function and widthHalf the race itself uses — on a fixed distance
+   scale, so a rise or dip reaches the now line exactly when the car
+   reaches that point of the course, whatever the current speed. */
+function drawPreview(R){
+  var y0=270, ph=cv.height-y0;   /* half the canvas: the wide band reads huge */
+  px(0,y0,480,ph,"#0b1026");
+  px(0,y0,480,3,"#39437a");
+  var nowX=62, x1=468;
+  var plotTop=y0+18, plotBot=y0+ph-38, mid=(plotTop+plotBot)/2;
+  var amp=(plotBot-plotTop)/2-2;
+  /* vertical scale: band center swings +-0.92 and its edge reaches
+     0.92+widthHalf, so mapping that edge to the plot half-height
+     makes the band swing nearly the full panel height without
+     spilling past the plot edges at any tire level; center, width
+     and needle all share this one scale */
+  var yScale=0.92+R.widthHalf;
+  function Y(v){ return mid-clamp(v/yScale,-1.02,1.02)*amp; }
+  var aheadMax=170, scale=(x1-nowX)/aheadMax;
+  /* rails + center line */
+  px(nowX,plotTop,x1-nowX,1,"rgba(169,178,216,.28)");
+  px(nowX,plotBot,x1-nowX,1,"rgba(169,178,216,.28)");
+  for(var cx0=nowX;cx0<x1;cx0+=8) px(cx0,mid,4,1,"rgba(169,178,216,.35)");
+  /* faint ticks every 34m of course ahead */
+  for(var td=34;td<aheadMax;td+=34){
+    var txp=Math.round(nowX+td*scale);
+    px(txp,plotTop,1,plotBot-plotTop,"rgba(169,178,216,.13)");
+    px(txp,plotBot+2,2,3,"rgba(169,178,216,.4)");
+  }
+  var errNow=Math.abs(R.needle-bandCenter(R.x));
+  var inBand=errNow<=R.widthHalf;
+  /* the band ahead, column by column */
+  for(var pxx=nowX;pxx<=x1;pxx+=2){
+    var ahead=(pxx-nowX)/scale, d=R.x+ahead;
+    var c=bandCenter(d);
+    var top=Y(c+R.widthHalf), bot=Y(c-R.widthHalf);
+    var zoneHere=d<=TOUGE_LEN&&sharpZoneAt(d)>=0;
+    if(zoneHere){ /* sharp-curve stretch: warm tint over the plot */
+      ctx.fillStyle="rgba(255,120,40,.16)";
+      ctx.fillRect(pxx,plotTop,2,plotBot-plotTop);
+    }
+    if(d>TOUGE_LEN) ctx.fillStyle="rgba(53,208,230,.16)";       /* past the goal */
+    else if(ahead<5) ctx.fillStyle=inBand?"rgba(74,222,128,.85)":"rgba(53,208,230,.8)";
+    else ctx.fillStyle=zoneHere?"rgba(255,159,67,.5)":"rgba(53,208,230,.42)";
+    ctx.fillRect(pxx,Math.round(top),2,Math.max(3,Math.round(bot-top)));
+    ctx.fillStyle=d>TOUGE_LEN?"rgba(255,255,255,.25)":"rgba(255,255,255,.7)";
+    ctx.fillRect(pxx,Math.round(Y(c))-1,2,2);                    /* band center */
+  }
+  /* Sweet spots: gold diamonds inside the band, flowing right to
+     left toward the now line. The ring around each spot is its
+     exact pass tolerance (radius = spotHalf on the panel scale):
+     if the glowing needle dot's center is inside the ring at the
+     moment the spot crosses the now line, it counts. A hit bursts
+     big and stays as a green ●, a miss stays as a grey ×, so the
+     result of each spot remains readable after it passes. */
+  for(var sdi=0;sdi<R.spots.length;sdi++){
+    var spt=R.spots[sdi], sAhead=spt.d-R.x;
+    if(sAhead<-16||sAhead>aheadMax) continue;
+    var sxp=nowX+sAhead*scale, syp=Y(spt.h);
+    var tolPx=Math.max(7,R.spotHalf/yScale*amp);
+    if(spt.state===0){
+      var near=sAhead<45;
+      var aligned=Math.abs(R.needle-spt.h)<=R.spotHalf;
+      /* vertical guide, brighter as the spot approaches */
+      ctx.fillStyle=near?"rgba(255,205,50,.38)":"rgba(255,205,50,.16)";
+      ctx.fillRect(Math.round(sxp)-1,plotTop,2,plotBot-plotTop);
+      /* tolerance ring: filled so the dot-inside-ring overlap is
+         obvious; turns green while the dot is aligned with it */
+      ctx.fillStyle=near&&aligned?"rgba(74,222,128,.38)":"rgba(255,210,63,.20)";
+      ctx.beginPath(); ctx.arc(sxp,syp,tolPx,0,7); ctx.fill();
+      ctx.strokeStyle=near&&aligned?"#4ade80":"#ffd23f";
+      ctx.lineWidth=near?3:2;
+      ctx.beginPath(); ctx.arc(sxp,syp,tolPx,0,7); ctx.stroke();
+      /* gold diamond core */
+      var pulse=1+0.12*Math.sin(R.t*7+sdi);
+      ctx.fillStyle="#ffd23f";
+      ctx.beginPath();
+      ctx.moveTo(sxp,syp-7*pulse); ctx.lineTo(sxp+6*pulse,syp);
+      ctx.lineTo(sxp,syp+7*pulse); ctx.lineTo(sxp-6*pulse,syp);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#fff3c4"; ctx.fillRect(Math.round(sxp)-2,Math.round(syp)-2,4,4);
+    } else {
+      var fa=clamp(spt.flashT/0.9,0,1);
+      if(spt.state>0){
+        /* hit: big gold/green burst, then a lasting green ● */
+        if(spt.flashT>0){
+          ctx.strokeStyle="rgba(255,220,90,"+fa.toFixed(3)+")"; ctx.lineWidth=4;
+          ctx.beginPath(); ctx.arc(sxp,syp,tolPx+(1-fa)*26,0,7); ctx.stroke();
+          ctx.fillStyle="rgba(255,230,140,"+(fa*0.55).toFixed(3)+")";
+          ctx.beginPath(); ctx.arc(sxp,syp,tolPx+4,0,7); ctx.fill();
+          ctx.font="bold 15px DotGothic16, sans-serif";
+          ctx.fillStyle="rgba(255,230,120,"+fa.toFixed(3)+")";
+          ctx.fillText("通過！",sxp-20,syp-tolPx-10-(1-fa)*10);
+        }
+        ctx.fillStyle="#4ade80";
+        ctx.beginPath(); ctx.arc(sxp,syp,7,0,7); ctx.fill();
+        ctx.strokeStyle="#eafff0"; ctx.lineWidth=2;
+        ctx.beginPath();
+        ctx.moveTo(sxp-3.5,syp); ctx.lineTo(sxp-1,syp+3); ctx.lineTo(sxp+4,syp-3.5);
+        ctx.stroke();
+      } else {
+        /* miss: clear grey × that stays while it scrolls away */
+        if(spt.flashT>0){
+          ctx.font="bold 14px DotGothic16, sans-serif";
+          ctx.fillStyle="rgba(180,188,214,"+fa.toFixed(3)+")";
+          ctx.fillText("ミス",sxp-14,syp-tolPx-10-(1-fa)*8);
+        }
+        ctx.strokeStyle="rgba(150,158,185,.95)"; ctx.lineWidth=3.5;
+        ctx.beginPath();
+        ctx.moveTo(sxp-7,syp-7); ctx.lineTo(sxp+7,syp+7);
+        ctx.moveTo(sxp+7,syp-7); ctx.lineTo(sxp-7,syp+7);
+        ctx.stroke();
+      }
+    }
+  }
+  /* label each sharp zone as it scrolls into the preview */
+  for(var zl=0;zl<SHARP_ZONES.length;zl++){
+    var zAhead=SHARP_ZONES[zl][0]-R.x;
+    if(zAhead>-110&&zAhead<=aheadMax-30){
+      var zx=nowX+Math.max(0,zAhead)*scale;
+      ctx.font="12px DotGothic16, sans-serif"; ctx.fillStyle="#ff9f43";
+      ctx.fillText("急カーブ",Math.min(zx+3,408),plotTop+13);
+    }
+  }
+  /* goal line scrolling toward the now line */
+  var goalAhead=TOUGE_LEN-R.x;
+  if(goalAhead>-24&&goalAhead<=aheadMax){
+    var gx=Math.round(nowX+goalAhead*scale);
+    var goalRows=Math.floor((plotBot-plotTop)/6);
+    for(var gy=0;gy<goalRows;gy++)for(var gxx=0;gxx<2;gxx++)
+      px(gx+gxx*3,plotTop+gy*6,3,6,(gxx+gy)%2?"#10162e":"#f2f4fa");
+    ctx.font="10px DotGothic16, sans-serif"; ctx.fillStyle="#ffd23f";
+    ctx.fillText("GOAL",Math.min(gx+9,438),plotTop+10);
+  }
+  /* curve-direction chevrons under the plot: at each distance,
+     which way the road bends there (curveSignal), sized by how
+     hard. Reading the wave and the chevrons together shows the
+     link: wave up = road right, wave down = road left. */
+  for(var cd=8;cd<aheadMax;cd+=17){
+    var csd=curveSignal(R.x+cd);
+    if(Math.abs(csd)<0.22) continue;
+    var cxx=nowX+cd*scale, cyy=plotBot+16, csz=3.5+Math.abs(csd)*5;
+    var cdir=csd>0?1:-1;
+    ctx.strokeStyle="rgba(255,207,138,.9)";
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(cxx-cdir*csz*0.55,cyy-csz*0.62);
+    ctx.lineTo(cxx+cdir*csz*0.55,cyy);
+    ctx.lineTo(cxx-cdir*csz*0.55,cyy+csz*0.62);
+    ctx.stroke();
+  }
+  /* now line */
+  px(nowX-1,plotTop-3,2,plotBot-plotTop+6,"rgba(255,255,255,.55)");
+  /* needle marker: just a glowing dot on the now line. Its center
+     is exactly the needle height, so "dot center inside the spot's
+     ring" is precisely the pass judgement — nothing to misread.
+     Gold while aligned with the approaching spot, green in the
+     band, white outside it. */
+  var mx=nowX, my=Y(R.needle);
+  for(var hx=44;hx<mx-13;hx+=6) px(hx,Math.round(my)-1,3,2,"rgba(255,210,63,.8)");
+  var nextSpot=null;
+  for(var nsi=0;nsi<R.spots.length;nsi++)
+    if(R.spots[nsi].state===0&&R.spots[nsi].d>R.x){ nextSpot=R.spots[nsi]; break; }
+  var onSpot=nextSpot&&nextSpot.d-R.x<45&&Math.abs(R.needle-nextSpot.h)<=R.spotHalf;
+  var dotCol=onSpot?"255,210,63":(inBand?"74,222,128":"242,244,250");
+  var glowR=onSpot?17:14;
+  ctx.fillStyle="rgba("+dotCol+",.20)";
+  ctx.beginPath(); ctx.arc(mx,my,glowR,0,7); ctx.fill();
+  ctx.fillStyle="rgba("+dotCol+",.38)";
+  ctx.beginPath(); ctx.arc(mx,my,10,0,7); ctx.fill();
+  ctx.fillStyle="rgb("+dotCol+")";
+  ctx.beginPath(); ctx.arc(mx,my,6,0,7); ctx.fill();
+  ctx.strokeStyle="rgba(11,16,38,.85)"; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(mx,my,6,0,7); ctx.stroke();
+  ctx.fillStyle="#ffffff";
+  ctx.beginPath(); ctx.arc(mx,my,2.6,0,7); ctx.fill();   /* exact center */
+  /* rising / falling arrow beside the marker */
+  if(Math.abs(R.nVel)>0.18){
+    var up=R.nVel>0, ay=my+(up?-20:20);
+    ctx.fillStyle="#ffd23f";
+    ctx.beginPath();
+    if(up){ ctx.moveTo(mx,ay-5); ctx.lineTo(mx-5,ay+4); ctx.lineTo(mx+5,ay+4); }
+    else  { ctx.moveTo(mx,ay+5); ctx.lineTo(mx-5,ay-4); ctx.lineTo(mx+5,ay-4); }
+    ctx.closePath(); ctx.fill();
+  }
+  /* gutter labels */
+  ctx.font="13px DotGothic16, sans-serif"; ctx.fillStyle="#a9b2d8";
+  ctx.fillText("▲押す",5,plotTop+10);
+  ctx.fillText("さきよみ",5,mid+4);
+  ctx.fillText("▼離す",5,plotBot);
+  ctx.fillStyle="rgba(169,178,216,.75)";
+  ctx.fillText("この先→",424,y0+ph-4);
+}
+function drawNeedleGauge(R){
+  var x=446,y0=38,y1=212,h=y1-y0;
+  px(x-14,y0-20,42,h+44,"rgba(10,14,32,.72)");
+  ctx.font="10px DotGothic16, sans-serif"; ctx.fillStyle="#a9b2d8"; ctx.textAlign="center";
+  ctx.fillText("針",x+7,y0-8);
+  ctx.fillText("押す▲",x+7,y1+16);
+  ctx.textAlign="left";
+  function Y(v){ return y0+(1-(v+1)/2)*h; }
+  px(x,Y(1),14,h,"#39415a");
+  /* band rect clamped to the gauge: at tire Lv2 the wide band's
+     edge passes the needle rail near a wave peak */
+  function bandRect(cen,color){
+    var top=Math.max(Y(cen+R.widthHalf),y0), bot=Math.min(Y(cen-R.widthHalf),y1);
+    if(bot>top) px(x,top,14,bot-top,color);
+  }
+  bandRect(bandCenter(R.x+55),"rgba(255,255,255,.22)");   /* upcoming band (faint) */
+  var c=bandCenter(R.x);
+  var err=Math.abs(R.needle-c);
+  bandRect(c,err<=R.widthHalf?"#4ade80":"#35d0e6");        /* current band */
+  /* next sweet spot within 60m: gold diamond at its height beside
+     the gauge, with its tolerance span, so the aim is visible on
+     the gauge too as it arrives */
+  for(var gsi=0;gsi<R.spots.length;gsi++){
+    var gsp=R.spots[gsi];
+    if(gsp.state!==0||gsp.d<=R.x) continue;
+    if(gsp.d-R.x<60){
+      var gy2=Y(gsp.h);
+      var gTop=Math.max(Y(gsp.h+R.spotHalf),y0), gBot=Math.min(Y(gsp.h-R.spotHalf),y1);
+      px(x-3,gTop,3,Math.max(3,gBot-gTop),"rgba(255,190,40,.75)");
+      ctx.fillStyle=Math.abs(R.needle-gsp.h)<=R.spotHalf?"#ffe678":"#ffbe28";
+      ctx.beginPath();
+      ctx.moveTo(x-9,gy2-7); ctx.lineTo(x-2,gy2); ctx.lineTo(x-9,gy2+7); ctx.lineTo(x-16,gy2);
+      ctx.closePath(); ctx.fill();
+    }
+    break;
+  }
+  /* needle */
+  var ny=Y(R.needle);
+  px(x-6,ny-2,26,4,"#ffd23f");
+  ctx.fillStyle="#ffd23f";
+  ctx.beginPath(); ctx.moveTo(x-12,ny-6); ctx.lineTo(x-4,ny); ctx.lineTo(x-12,ny+6);
+  ctx.closePath(); ctx.fill();
+}
+
+/* ================= init ================= */
+$("soundBtn").textContent="音："+(state.sound?"ON":"OFF");
+bindTuning();
+renderHome();
+claimIncome();
+
+
+</script>
+</body>
+</html>
