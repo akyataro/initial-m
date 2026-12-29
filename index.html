@@ -305,6 +305,31 @@
   .rec-badge{ background:var(--yellow); color:#10162e; font-size:11px; padding:1px 7px;
     margin-left:6px; vertical-align:2px; font-family:"DotGothic16",sans-serif; white-space:nowrap; }
   .part .buyrow .lockmsg{ color:var(--orange); margin-left:auto; text-align:right; }
+  /* test mode: prominent toggle right under the shopkeeper, so
+     free equipment is never buried in the parts scroll column */
+  .test-mode-bar{ display:flex; align-items:center; gap:10px 16px; flex-wrap:wrap;
+    margin-top:12px; padding:12px 14px; background:var(--panel);
+    border:3px solid var(--line); }
+  .test-mode-bar.on{ border-color:var(--yellow); background:#2a2410;
+    box-shadow:0 0 0 1px var(--yellow); }
+  .test-mode-bar .tm-text{ flex:1; min-width:min(260px,100%); }
+  .test-mode-bar .tm-title{ display:block; font-size:19px; color:var(--ink); }
+  .test-mode-bar.on .tm-title{ color:var(--yellow); }
+  .test-mode-bar .tm-desc{ display:block; margin-top:2px; font-size:12.5px;
+    line-height:1.6; color:var(--sub); }
+  .test-toggle{ display:flex; align-items:center; gap:10px; flex:0 0 auto;
+    min-height:52px; padding:8px 14px; background:#05070f; color:var(--sub);
+    border:2px solid var(--line); font-family:"DotGothic16",sans-serif; font-size:18px; }
+  .test-toggle .tm-track{ position:relative; width:58px; height:30px; flex:0 0 auto;
+    background:#232c57; border:2px solid var(--line); }
+  .test-toggle .tm-knob{ position:absolute; top:2px; left:2px; width:22px; height:22px;
+    background:#8a93b8; transition:left .15s; }
+  .test-toggle.on{ color:var(--yellow); border-color:var(--yellow); }
+  .test-toggle.on .tm-track{ background:#574a12; border-color:var(--yellow); }
+  .test-toggle.on .tm-knob{ left:30px; background:var(--yellow); }
+  .test-badge{ background:var(--yellow); color:#10162e; font-size:13px;
+    padding:3px 10px; font-family:"DotGothic16",sans-serif; white-space:nowrap; }
+  .test-badge[hidden]{ display:none; }
 
   /* ---- race screen ---- */
   #raceScreen{ display:none; flex-direction:column; justify-content:center;
@@ -405,6 +430,7 @@
       <div class="cap">
         <span class="area dot">富谷エリア</span>
         <span class="car">愛車：ダイハツ ソニカ RSリミテッド（青・FF）</span>
+        <span class="test-badge" id="testBadgeMenu" hidden>テストモード中</span>
         <span class="wallet dot" id="wallet">所持金 0円</span>
       </div>
     </div>
@@ -420,6 +446,7 @@
       <div class="screen-head">
         <button class="back-btn" type="button" data-go="menu">◀ 戻る</button>
         <span class="place-title dot">チューニングショップ</span>
+        <span class="test-badge" id="testBadgeShop" hidden>テストモード中</span>
       </div>
       <div class="oyaji" aria-live="polite">
         <span class="who">頑固おやじ「鉄さん」</span>
@@ -428,6 +455,16 @@
           <span class="wallet dot" id="walletShop" style="margin-left:0">所持金 0円</span>
           <span class="progress" id="oyajiProgress"></span>
         </span>
+      </div>
+      <div class="test-mode-bar" id="testModeBar">
+        <span class="tm-text">
+          <span class="tm-title dot">テストモード</span>
+          <span class="tm-desc" id="testModeDesc">ONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（プリセットも使えます）。</span>
+        </span>
+        <button class="test-toggle" type="button" id="modeToggle" aria-pressed="false" aria-label="テストモード切替">
+          <span id="testModeState">OFF</span>
+          <span class="tm-track" aria-hidden="true"><span class="tm-knob"></span></span>
+        </button>
       </div>
     <section class="panel" aria-label="チューニングショップ">
       <h2>パーツ一覧<button class="plus-btn" type="button" data-info="garage" aria-label="店の詳しい説明">＋</button></h2>
@@ -456,7 +493,6 @@
         <div class="garage-right" id="garageRight">
           <p class="garage-scroll-hint">パーツ一覧（この欄だけ上下にスクロールできます）</p>
           <div class="preset-row">
-            <button type="button" id="modeToggle">自由装備モードにする</button>
             <button type="button" id="presetStock">ノーマルに戻す</button>
             <button type="button" id="presetFull">全部Lv3（フル装備）</button>
             <button type="button" id="presetZero">直線寄りセット</button>
@@ -957,7 +993,7 @@ function recommendPart(){
 }
 function oyajiState(){
   if(state.freeMode)
-    return { text:"自由装備モードか。好きに試しな。金は取らねぇよ", recId:null };
+    return { text:"テストモードか。好きに試しな。金は取らねぇよ", recId:null };
   var rec=recommendPart();
   var recId=rec?rec.id:null;
   if(oyajiFlash) return { text:oyajiFlash, recId:recId };
@@ -1153,7 +1189,7 @@ function noiseBurst(dur, vol, freq){
 var INFO_STATIC={
   howtoZero:{ title:"直線バトル", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>はパーツで決まるギアの区間が近づくと予告が出て、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、超スローモーション＆白黒になって<b>ピストン</b>が順に現れる。適正位置でタップしてカチッカチッと押し込むほど強いブーストになる。発進からゴールまで約40秒、白線が高速で流れる直線勝負。"+"</p>" },
   howtoTouge:{ title:"峠バトル", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>さきよみパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
-  garage:{ title:"チューニングショップ", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店の頑固おやじは、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。所有Lv以下の付け替えは無料です。検証用の自由装備モードにも切り替えられます。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
+  garage:{ title:"チューニングショップ", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店の頑固おやじは、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。所有Lv以下の付け替えは無料です。店画面上部のテストモードをONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（OFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限、報酬は初回クリアのみ。ライバルは直線バトルか峠バトル、どちらか一方の専門です。</p>"
     +"<p>カードの最高速・加速（峠はペース目安・グリップ）は強さの目安です。自分の最高速上限と加速指数は店で確認できます。</p>" }
@@ -1583,13 +1619,20 @@ function renderTendency(){
 }
 function renderModeControls(){
   var btn=$("modeToggle");
-  btn.textContent=state.freeMode?"通常モードに戻す":"自由装備モードにする";
-  btn.classList.toggle("mode-on",state.freeMode);
+  btn.classList.toggle("on",state.freeMode);
+  btn.setAttribute("aria-pressed",state.freeMode?"true":"false");
+  $("testModeState").textContent=state.freeMode?"ON":"OFF";
+  $("testModeBar").classList.toggle("on",state.freeMode);
+  $("testModeDesc").textContent=state.freeMode
+    ? "テストモード中：全パーツ付け替え放題（プリセットも使えます）。所持金・所有Lvは変わりません。OFFに戻すと通常の所持状態に戻ります。"
+    : "ONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（プリセットも使えます）。";
+  $("testBadgeShop").hidden=!state.freeMode;
+  $("testBadgeMenu").hidden=!state.freeMode;
   ["presetFull","presetZero","presetTouge","presetPeaky"].forEach(function(id){
     $(id).style.display=state.freeMode?"":"none";
   });
   $("garageNote").innerHTML=state.freeMode
-    ? '自由装備モード（検証用）：全パーツ付け替え放題。所持金・所有Lvは変わりません。'
+    ? '<b>テストモード中</b>：全パーツ付け替え放題。所持金・所有Lvは変わりません。'
     : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。付け替えは無料です。';
 }
 function bindTuning(){
