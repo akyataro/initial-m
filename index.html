@@ -1988,6 +1988,58 @@ function gaugeFx(R,x,y,kind){
   if(R.gfxParts.length>170) R.gfxParts.splice(0,R.gfxParts.length-170);
   if(R.gfxRings.length>14) R.gfxRings.splice(0,R.gfxRings.length-14);
 }
+/* ---- speed-number ghost FX ----
+   When the speed surges (a shift engages, nitro fires, a
+   touge boost lands) the big speed readout throws off a few
+   colour-split copies of itself: same digits, offset mostly
+   to the left (the afterimage lags behind the surge) with
+   one small counter-fringe, splitting apart and fading in
+   well under a second. Purely the look of the number -- the
+   digits always show the true current speed and the crisp
+   main number is drawn on top, so it stays readable and the
+   gauge/judgement feedback underneath is untouched.
+   strength 0..1 scales how many ghosts, how far they split
+   and how long they live (better judgement = stronger). */
+function speedGhost(R,strength,kind){
+  var s=clamp(strength,0,1);
+  R.spdGhost={t:0,dur:0.5+0.3*s,strength:s,kind:kind||"shift"};
+}
+function updateSpeedGhost(R,dt){
+  if(!R.spdGhost) return;
+  R.spdGhost.t+=dt;
+  if(R.spdGhost.t>=R.spdGhost.dur) R.spdGhost=null;
+}
+/* Draw the ghosts for `text` at (x,y). Caller sets font and
+   textAlign first and draws the main number right after. */
+function drawSpeedGhosts(R,text,x,y){
+  var g=R.spdGhost; if(!g) return;
+  var u=clamp(g.t/g.dur,0,1);
+  /* already split on the first frame, then eases further
+     apart while fading out */
+  var spread=0.45+0.55*(1-Math.pow(1-u,2));
+  var fade=Math.pow(1-u,0.7);
+  var base=(2.0+2.6*g.strength)*spread;
+  var pal=g.kind==="nitro"
+    ? ["53,208,230","90,140,255","190,245,255","255,210,63"]
+    : g.kind==="boost"
+    ? ["255,210,63","255,159,67","74,222,128","53,208,230"]
+    : ["255,210,63","74,222,128","53,208,230","255,120,170"];
+  var layers=[
+    {m:2.9,dx:-1,dy:-0.08,c:2,a:0.38},
+    {m:1.9,dx:-1,dy: 0.34,c:1,a:0.48},
+    {m:1.0,dx:-1,dy:-0.32,c:0,a:0.60},
+    {m:0.6,dx: 1,dy:-0.25,c:3,a:0.45}
+  ];
+  var count=g.strength<0.45?2:g.strength<0.8?3:4;
+  /* farthest ghost first, nearest last; the counter-fringe
+     (4th layer) only joins on a strong surge */
+  var order=count===2?[1,2]:count===3?[0,1,2]:[0,1,2,3];
+  for(var i=0;i<order.length;i++){
+    var L=layers[order[i]];
+    ctx.fillStyle="rgba("+pal[L.c]+","+(L.a*fade).toFixed(3)+")";
+    ctx.fillText(text,x+L.dx*L.m*base,y+L.dy*L.m*base);
+  }
+}
 function updateGaugeFx(R,dt){
   if(R.gfxRings){
     for(var i=R.gfxRings.length-1;i>=0;i--){
@@ -2490,7 +2542,7 @@ function newZeroRace(rival){
     parts:[], puffAcc:0, rPuffAcc:0, squat:0, dive:0, surge:0, flash:0,
     flashColor:"255,255,255", lightPulse:0, won:null, finalTime:0,
     doneT:0, confettiAcc:0,
-    shiftPop:0, gearFlash:"", bgBoost:0,
+    shiftPop:0, gearFlash:"", bgBoost:0, spdGhost:null,
     zoomPulse:0, shakeT:0, shakeAmp:0, markStrength:1,
     gradePopT:0, gradePopText:"", gradePopColor:"#4ade80", gradePopScale:1,
     gradePopX:240, gfxRings:[], gfxParts:[], needleTrail:[],
@@ -2716,6 +2768,10 @@ function newZeroRace(rival){
       }
     }
     R.shiftPop=0.45+score*0.11;
+    /* gear engaged and speed surging: colour-split ghosts on
+       the speed number, stronger the better the pair of taps
+       (score 0 = bogged down, no surge, no ghosts) */
+    if(score>0) speedGhost(R,0.25+score*0.125,"shift");
     say(score===0&&ct.peakyLoad>=6?"パワーバンド外れた！ 大失速… "+R.gearFlash
       :auto?"過ぎた… "+R.gearFlash
       :GRADE_LABEL[R.upGrade]+"×"+GRADE_LABEL[grade]+"！ "+R.gearFlash,
@@ -2897,6 +2953,9 @@ function newZeroRace(rival){
     R.surge=20; R.squat=Math.max(R.squat,1.15);
     R.zoomPulse=1.15; R.shakeT=0.35; R.shakeAmp=2.6;
     R.shiftPop=1.2; R.gearFlash="ニトロ発動！"; R.bgBoost=1.5;
+    /* slow-mo releases and the boost hits: strongest ghosts,
+       scaled by how well the pistons were hit */
+    speedGhost(R,0.65+0.35*score,"nitro");
     for(var nf=0;nf<26;nf++)
       spawnP(R,58,244,-120-Math.random()*170,(Math.random()-0.5)*44,
         0.35+Math.random()*0.35,4,nf%3?"90,190,255":"210,245,255",-3,0);
@@ -3009,6 +3068,7 @@ function newZeroRace(rival){
     R.surge*=Math.exp(-6*pdt); R.flash=Math.max(0,R.flash-dt*1.6);
     R.lightPulse=Math.max(0,R.lightPulse-dt*3);
     R.shiftPop=Math.max(0,R.shiftPop-dt*1.5);
+    updateSpeedGhost(R,dt);
     R.bgBoost*=Math.exp(-2.4*pdt);
     R.zoomPulse*=Math.exp(-4.2*dt);
     if(R.shakeT>0)R.shakeT-=dt;
@@ -4240,6 +4300,7 @@ function drawLongGauge(R){
   ctx.fillText(gearTxt,x,243);
   ctx.textAlign="right";
   ctx.font=Math.round(30+4*popS)+"px DotGothic16, sans-serif";
+  drawSpeedGhosts(R,String(Math.round(R.v*3.6)),118,243);
   ctx.fillStyle="rgba(0,0,0,.65)";
   ctx.fillText(String(Math.round(R.v*3.6)),120,245);
   ctx.fillStyle=R.nitroT>0?"#7fe7ff":hot?"#ffe678":popS>0.25?"#ffd23f":"#ffffff";
@@ -4529,7 +4590,7 @@ function newTougeRace(rival){
     prevGap:0, passMsg:"", passMsgT:0, passCool:0, skirlAcc:0,
     smokeAcc:0, won:null, finalTime:0, doneT:0, confettiAcc:0, flash:0,
     flashColor:"255,240,200", zoomPulse:0, lineGlow:0, trailAcc:0,
-    spotPopT:0, spotPopText:"", countPopT:0, lastCountShown:-1,
+    spotPopT:0, spotPopText:"", countPopT:0, lastCountShown:-1, spdGhost:null,
     gfxRings:[], gfxParts:[], dotTrail:[], panelCool:0, ringAcc:0
   };
   R.update=function(dt){
@@ -4540,6 +4601,7 @@ function newTougeRace(rival){
     R.flash=Math.max(0,R.flash-dt*1.6);
     R.zoomPulse*=Math.exp(-4.2*dt);
     if(R.spotPopT>0)R.spotPopT=Math.max(0,R.spotPopT-dt*1.4);
+    updateSpeedGhost(R,dt);
     updateGaugeFx(R,dt);
     updateParts(R,dt);
     if(R.scrapeCool>0)R.scrapeCool-=dt;
@@ -4666,6 +4728,9 @@ function newTougeRace(rival){
       if(R.zoneHits>0){
         R.boostMult=1+ct.spotBoostPer*R.zoneHits;
         R.boostT=1.2+0.3*R.zoneHits; R.boosts++; R.flash=0.55;
+        /* boost lands at the zone exit: ghosts on the speed
+           number, stronger the more spots were threaded */
+        speedGhost(R,0.45+0.11*R.zoneHits,"boost");
         R.flashColor="255,225,130"; R.zoomPulse=0.9;
         R.sharpMsg="ブースト×"+R.boostMult.toFixed(2)+"！（"+R.zoneHits+"／"+SPOT_OFFSETS.length+"通過）";
         R.sharpMsgColor="#ffd23f"; R.sharpMsgT=1.7;
@@ -5098,6 +5163,7 @@ function drawTouge(R){
   ctx.strokeRect(8,226,162,40);
   ctx.textAlign="right";
   ctx.font=Math.round(32+(R.boostT>0?3+Math.sin(R.t*14)*1.2:0))+"px DotGothic16, sans-serif";
+  drawSpeedGhosts(R,String(Math.round(R.v*3.6)),108,258);
   ctx.fillStyle="rgba(0,0,0,.65)";
   ctx.fillText(String(Math.round(R.v*3.6)),110,260);
   ctx.fillStyle=R.boostT>0?"#ffd23f":"#ffffff";
