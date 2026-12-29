@@ -189,6 +189,7 @@
   .nitro-type .ntbtns button{ flex:1; min-width:130px; min-height:42px; padding:6px 8px; font-size:13.5px;
     background:#0d1226; color:var(--sub); border:2px solid var(--line); font-family:"DotGothic16",sans-serif; }
   .nitro-type .ntbtns button.on{ background:var(--cyan); color:#10162e; border-color:var(--cyan); }
+  .nitro-type .ntbtns button:disabled{ opacity:.38; cursor:not-allowed; }
 
   .rivals{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
   @media (max-width:640px){ .rivals{ grid-template-columns:1fr; } }
@@ -531,7 +532,7 @@
     <div class="howto">
       <div class="card" id="howtoZeroCard">
         <h2>直線バトル<span class="tag zero dot">直線勝負</span><button class="plus-btn" type="button" data-info="howtoZero" aria-label="直線バトルの詳しい説明">＋</button></h2>
-        <p>発進は<b>丸を緑の円にキープ→青で離す</b>。シフトは<b>タップ2回</b>、ニトロは<b>スワイプ</b>。</p>
+        <p>発進は<b>丸を緑の円にキープ→青で離す</b>。シフトは<b>タップ2回</b>、ニトロ（Lv1購入後）は<b>スワイプ</b>。</p>
       </div>
       <div class="card" id="howtoTougeCard">
         <h2>峠バトル<span class="tag touge dot">糸通し</span><button class="plus-btn" type="button" data-info="howtoTouge" aria-label="峠バトルの詳しい説明">＋</button></h2>
@@ -593,24 +594,29 @@
    timing; there is no travelling orb on the gauge (it read as
    a ping-pong ball rallying and made shifts look frantic).
    Top speed reaches ~207km/h stock (cap ~215).
-   Good stock play (ball kept near the circle center, reaction
-   0.18s, GOOD-grade two-tap shifts (up zone + down zone),
-   all-perfect pistons, mid nitro) finishes in ~40.2s from green
-   and loses to Haruto (~39.9s effective, including the
-   slow-motion crawl both cars share during the piston
-   sequence) by ~0.3s; ECU Lv1 with the same play (~39.5s) wins
-   by ~0.4s, accel ratio alone (~39.6s) also beats Haruto.
-   Gensan (~39.3s) needs ECU Lv2 or ECU Lv1+accel ratio;
-   Yume (~38.6s) needs ECU Lv2+accel ratio. Redlining every
-   shift misses both zones and ends up well over a second slower. Nitro windows
+   Nitro is NOT fitted stock: with no nitro at all, even
+   perfect stock play loses to Haruto by ~1.4s (good play by
+   ~2s), and one light part alone (ECU Lv1) still does not
+   reach him. Buying nitro Lv1 is the early-game treat: with
+   perfect shifts and all-perfect pistons it beats Haruto by
+   ~0.5s, good play (PERFECT+GOOD shifts, 1 PERFECT + 2 GOOD
+   pistons) falls ~0.3s short, and Gensan stays ~0.5-1.2s out
+   of reach on nitro Lv1 alone -- no leapfrogging. Piston
+   count is set by the bottle level (Lv1 = 3 taps, Lv2 = 4,
+   Lv3 = 5) and the boost grows with it; the PERFECT (just)
+   zone is narrow, and each piston falls at its own speed,
+   curve and interval so a memorised rhythm will not land it.
+   Redlining every shift misses both zones and ends up well
+   over a second slower. Nitro windows
    are gear-based so they never overlap a shift: front fires in
    3rd gear, mid in 5th, last in 6th, each opening 0.7s after
    the shift into that gear and closing as the revs approach
    the next shift, with a big approach warning, a pulsing
    edge-glow "now" signal with a remaining gauge, and a missed
-   notice. All three types leave stock play ~0.25-0.35s short
-   of Haruto and ECU Lv1 ahead, once each type's slow-motion
-   length is counted against the rival too. A false start
+   notice. The front type is a touch stronger for good play,
+   the last type rewards a clean finish; all three keep the
+   staging above once each type's slow-motion length is
+   counted against the rival too. A false start
    (releasing before green) costs a fixed 0.85s launch delay
    after green and then launches automatically -- no second
    release needed. Touge course is 1400m, about a
@@ -650,7 +656,7 @@
    ~39.1s (beats Iwao). */
 var RIVALS = [
   { id:"haruto", name:"「青シャツの」ハルト", mode:"zero", venue:"国道4号・富谷バイパス",
-    car:"スズキ アルトワークス（チューニング済み）", img:"assets/rival-alto.png", hint:"推奨：ECU Lv1 か ターボ Lv1 か ギア Lv1", reward:30000,
+    car:"スズキ アルトワークス（チューニング済み）", img:"assets/rival-alto.png", hint:"推奨：ニトロ Lv1（初期は付いてない！）＋ピストンを決める。か、ターボ／ギア＋もう一品", reward:30000,
     quote:"「青信号の瞬間だけは、誰にも負けないつもりだよ」",
     winQuote:"「うわ、負けた……発進は勝ってたのに」", loseQuote:"「ほらね、青信号は俺のものだって」",
     A:3.27, vmax:54, react:0.16 },
@@ -768,10 +774,10 @@ var PARTS=[
    eff:"車体が軽くなり加速アップ。最高速も少し伸び、峠でも理想ラインの帯の中で速度の乗りが良くなる。",
    demerit:"安定感が落ち、峠の針が暴れて帯も細くなり、発進のボールも暴れる（緑の円も小さくなる）。",
    counter:"相性のいいパーツ：エアロ（ダウンフォース）／足回り（揃えると安定感がほぼ戻る）" },
- { id:"nitroLv", label:"ニトロボトル", short:"ニトロ強化（デメリットなし）", img:"nitro", role:"reward", roleLabel:"ご褒美",
-   names:["ノーマルボトル","大容量ボトル","高圧ボトル","特製ボトル"],
-   eff:"ニトロのブーストが強く、長くなる。発動タイミングは下のタイプで選ぶ。",
-   demerit:"デメリットなし。ただし単体では勝てない程度。峠では効かない。",
+ { id:"nitroLv", label:"ニトロボトル", short:"初期なし！ Lv1を買って初めて使える", img:"nitro", role:"reward", roleLabel:"ご褒美",
+   names:["ニトロなし","大容量ボトル","高圧ボトル","特製ボトル"],
+   eff:"初期状態ではニトロ自体が付いていない。Lv1を買うと初めて使えるようになる。発動中は超スローの中でピストンをタップ（Lv1で3回・Lv2で4回・Lv3で5回）、ジャストで決めるほど強く長く噴く。発動タイミングは下のタイプで選ぶ。",
+   demerit:"デメリットなし。ただしピストンのジャスト判定は狭く、落下の速さも毎回変わる。峠では効かない。",
    counter:"組み合わせ：自由（ご褒美枠）" }
 ];
 /* All part effects in one place (see the set design above).
@@ -885,8 +891,10 @@ function computeTune(t){
     ballDamp: Math.max(0.9,2.1-0.13*launchNet),
     ballSpring: 7.5/(1+0.07*launchNet),
     launchGrip: 1 + 0.01*tire,
-    nitroMult: 1 + 0.25*nitroLv,
-    nitroDurMult: 1 + 0.08*nitroLv,
+    /* no bottle (Lv0) = no nitro at all; Lv1 is the early
+       treat, Lv2/Lv3 add taps and a stronger, longer boost */
+    nitroMult: 1 + 0.35*nitroLv,
+    nitroDurMult: 1 + 0.10*nitroLv,
     /* touge: aero shakes the needle, suspension cancels it;
        uncountered attack parts thin the band and sharpen the
        needle (see tougeNet above) */
@@ -935,24 +943,31 @@ function radarScores(t){
              -c.lightNet*2.5,4,92)
   ];
 }
-/* Nitro parts decide WHEN nitro can fire and how it feels. The
-   window is gear-based (front 3rd / mid 5th / last 6th), opening
-   0.7s after the shift into that gear and closing as revs approach
-   the next shift, so the swipe never collides with a
-   shift tap. lo/hi are only the approximate progress-bar segment.
-   Firing drops into ultra slow motion; pistons must be tapped
-   into their zone one by one, click by click. */
+/* Nitro is not fitted stock (bottle Lv0 = no nitro at all, no
+   bottle HUD, no progress-bar segment). The bottle level sets
+   the piston tap count (Lv1 = 3, Lv2 = 4, Lv3 = 5); the type
+   decides WHEN nitro can fire and how it feels. The window is
+   gear-based (front 3rd / mid 5th / last 6th), opening 0.7s
+   after the shift into that gear and closing as revs approach
+   the next shift, so the swipe never collides with a shift
+   tap. lo/hi are only the approximate progress-bar segment.
+   Firing drops into ultra slow motion (world x0.08, black and
+   white); pistons must be tapped into their zone one by one,
+   click by click. The PERFECT (just) zone is narrow -- about
+   half its old width -- inside GOOD and NICE zones, and every
+   piston falls at its own speed, curve and interval. */
 var NITRO_TYPES={
   front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:0.95, dur:3.0,
-          pistons:3, sweep:1.25, perfHalf:0.10,
-          short:"3速で使用可・短く強めに噴く", eff:"3速で使用可（シフト直後を避けて開く）。ピストン3連・速め。序盤に短く強めに噴く。" },
+          sweep:1.25, perfHalf:0.055, goodHalf:0.19, niceHalf:0.28,
+          short:"3速で使用可・短く強めに噴く", eff:"3速で使用可（シフト直後を避けて開く）。落下は速め、ジャストは狭い。序盤に短く強めに噴く。" },
   mid:{ name:"中盤ロング型", gear:4, lo:0.31, hi:0.43, add:0.75, dur:5.5,
-        pistons:4, sweep:1.08, perfHalf:0.13,
-        short:"5速で使用可・長く穏やかに噴く", eff:"5速で使用可（シフト直後を避けて開く）。ピストン4連・ゆっくりで適正ゾーンも広い。中盤に長く穏やかに噴く。" },
+        sweep:1.08, perfHalf:0.070, goodHalf:0.22, niceHalf:0.31,
+        short:"5速で使用可・長く穏やかに噴く", eff:"5速で使用可（シフト直後を避けて開く）。落下はゆっくりめ、ジャストは3タイプで一番広い（それでも狭い）。中盤に長く穏やかに噴く。" },
   last:{ name:"終盤ラスト型", gear:5, lo:0.46, hi:0.58, add:1.45, dur:4.0,
-         pistons:4, sweep:0.92, perfHalf:0.075,
-         short:"6速で使用可・強く短く噴く", eff:"6速で使用可（シフト直後を避けて開く）。ピストン4連・最も速く適正ゾーンも狭い。終盤に強く短く噴く。" }
+         sweep:0.92, perfHalf:0.048, goodHalf:0.17, niceHalf:0.26,
+         short:"6速で使用可・強く短く噴く", eff:"6速で使用可（シフト直後を避けて開く）。落下が最も速くジャストも一番狭い。終盤に強く短く噴く。" }
 };
+function nitroPistonCount(lv){ return lv>=1?lv+2:0; } /* Lv1=3 Lv2=4 Lv3=5 */
 function yen(n){ return n.toLocaleString("ja-JP") + "円"; }
 function $(id){ return document.getElementById(id); }
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
@@ -1204,7 +1219,7 @@ function noiseBurst(dur, vol, freq){
 /* ================= info dialog (＋ボタン) =================
    Screens stay simple; details live behind each item's ＋. */
 var INFO_STATIC={
-  howtoZero:{ title:"直線バトル", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>はパーツで決まるギアの区間が近づくと予告が出て、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、超スローモーション＆白黒になって<b>ピストン</b>が順に現れる。適正位置でタップしてカチッカチッと押し込むほど強いブーストになる。発進からゴールまで約40秒、白線が高速で流れる直線勝負。"+"</p>" },
+  howtoZero:{ title:"直線バトル", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。中心の狭い<b>ジャスト</b>でタップしてカチッカチッと押し込むほど強いブーストになる。発進からゴールまで約40秒、白線が高速で流れる直線勝負。"+"</p>" },
   howtoTouge:{ title:"峠バトル", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>さきよみパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
   garage:{ title:"チューニングショップ", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店の頑固おやじは、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。所有Lv以下の付け替えは無料です。店画面上部のテストモードをONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（OFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>" },
@@ -1281,7 +1296,15 @@ function peakyInfoHTML(){
     +"<p>このままだとミスが増えて、かえって遅くなることもあります。制御パーツ（ECU／クラッチ／足回り／タイヤ／ブレーキ）を揃えると操作感が戻ります。</p>";
 }
 function nitroInfoHTML(){
-  var html="";
+  var lv=state.tune.nitroLv||0;
+  var html="<p><b>ニトロは初期なし。</b>ニトロボトルLv1を買って初めて使えるようになります"
+    +(lv>0?"（いまはLv"+lv+"装備中：ピストン"+nitroPistonCount(lv)+"回）"
+          :"（いまは未装備なので、レース中もボトルは出ません）")
+    +"。Lv2でピストン4回、Lv3で5回に増え、ブーストも強く長くなります。</p>"
+    +"<p>発動すると時間がほぼ止まる超スロー＆白黒になり、ピストンが1つずつ落ちてきます。"
+    +"落下の速さ・加速のしかた・間隔は毎回少しずつ変わるので、見て反応してください。"
+    +"中心の狭い<b>ジャスト（PERFECT）</b>で決めるほど、連続で決めるほど強いブーストになります"
+    +"（GOOD／NICEでも少しは噴きます）。</p>";
   Object.keys(NITRO_TYPES).forEach(function(key){
     var n=NITRO_TYPES[key];
     html+="<p><b>"+n.name+"</b>"+(state.tune.nitro===key?"（選択中）":"")
@@ -1477,7 +1500,7 @@ function renderParts(){
       + '<span class="prole '+part.role+'">'+part.roleLabel+'</span>'
       + (part.id===recId?'<span class="rec-badge">おやじのおすすめ</span>':"")
       + '<button class="plus-btn" type="button" data-info="part:'+part.id+'" aria-label="'+part.label+'の詳しい説明">＋</button></div>'
-      + '<div class="plvname">'+(lv===0?"ノーマル":("Lv"+lv+" "))+" "+part.names[lv]
+      + '<div class="plvname">'+(part.id==="nitroLv"&&lv===0?"未装備":(lv===0?"ノーマル":("Lv"+lv+" ")))+" "+part.names[lv]
       + (state.freeMode?"":' <span style="color:var(--sub)">（所有Lv'+owned+'）</span>')+'</div>'
       + '<div class="peff">'+part.short+'</div>'
       + '<div class="lvbtns" role="group" aria-label="'+part.label+'の段階">';
@@ -1487,7 +1510,7 @@ function renderParts(){
         + ' class="'+(locked?"locked":"")+(i===lv?" on":"")+'"'
         + (locked?' disabled title="未所持"':"")
         + (i===lv?' aria-pressed="true"':' aria-pressed="false"')
-        + '>'+(i===0?"ノーマル":"Lv"+i)+'</button>';
+        + '>'+(i===0?(part.id==="nitroLv"?"なし":"ノーマル"):"Lv"+i)+'</button>';
     }
     html += '</div>';
     if(!state.freeMode){
@@ -1538,6 +1561,9 @@ function renderParts(){
         oyajiFlash="……ほう、Lv1を全部揃えたか。いい根性だ。Lv2も売ってやる";
       else if(nextLv===2&&ownedCountAtLeast(2)>=PARTS.length)
         oyajiFlash="Lv2まで全部揃えたか。……よし、Lv3も売ってやる";
+      else if(part.id==="nitroLv"&&nextLv===1){
+        oyajiFlash="ニトロか！ 初めてのボトルだな。区間でスワイプ、ピストンはジャストで押し込め";
+      }
       else{
         var praise=["いい買い物だ","そう、その調子だ","付けた瞬間、違いが分かるはずだ"];
         var tot=0;
@@ -1547,15 +1573,22 @@ function renderParts(){
       saveGame(); renderParts(); renderTendency();
     });
   }
-  /* nitro type (timing) selector */
+  /* nitro type (timing) selector: no bottle, no type to pick.
+     Lv0 (initial state) shows why it is greyed out; equipping
+     Lv1+ (bought, or free in test mode) enables it at once. */
+  var nitroLvNow=state.tune.nitroLv||0;
   var nthtml="";
   Object.keys(NITRO_TYPES).forEach(function(key){
     nthtml += '<button type="button" data-nitro-type="'+key+'"'
-      + (state.tune.nitro===key?' class="on" aria-pressed="true"':' aria-pressed="false"')
+      + (state.tune.nitro===key&&nitroLvNow>0?' class="on" aria-pressed="true"':' aria-pressed="false"')
+      + (nitroLvNow>0?"":' disabled title="ニトロ未装備"')
       + '>'+NITRO_TYPES[key].name+'</button>';
   });
   $("nitroTypeBtns").innerHTML=nthtml;
-  $("nitroEff").textContent=NITRO_TYPES[state.tune.nitro].short;
+  $("nitroEff").textContent=nitroLvNow>0
+    ? "Lv"+nitroLvNow+"装備中（ピストン"+nitroPistonCount(nitroLvNow)+"回）。"+NITRO_TYPES[state.tune.nitro].short
+    : "ニトロ未装備（初期なし）。ニトロボトルLv1を買うと使えるようになり、タイプも選べます"
+      +(state.freeMode?"。テストモードでは上のLvボタンで自由に装備できます。":"。");
   var ntbtns=$("nitroTypeBtns").querySelectorAll("[data-nitro-type]");
   for(var j=0;j<ntbtns.length;j++){
     ntbtns[j].addEventListener("click",function(){
@@ -2338,8 +2371,14 @@ function newZeroRace(rival){
     pendingD:null, scroll:0, markScroll0:-9999,
     reaction:null, launchEval:"", launchFactor:1, spinT:0, bogT:0,
     gear:0, gearT:0, v:0, x:0, raceT:0, topSpeed:0,
-    nitroLeft:1, nitroT:0, nitroGear:0, nitroMult:1, nitroJudge:"", slow:null,
-    nitroState:"wait", nitroPrev:"wait", nitroLv:tune.nitroLv||0,
+    /* bottle Lv0 = no nitro fitted at all: nothing to fire,
+       no bottle HUD, no progress-bar segment, no guidance */
+    nitroLeft:(tune.nitroLv>0?1:0), nitroT:0, nitroGear:0, nitroMult:1,
+    nitroJudge:"", slow:null,
+    nitroState:(tune.nitroLv>0?"wait":"none"),
+    nitroPrev:(tune.nitroLv>0?"wait":"none"), nitroLv:tune.nitroLv||0,
+    nitroCount:nitroPistonCount(tune.nitroLv||0),
+    slowClock:0, clockSpinT:0,
     nitroPopT:0, nitroShakeT:0, nitroPeekT:0, nitroBurstT:0,
     nitroBurstWeak:false, nitroMissAge:99, nitroFx:[],
     boostT:0, boostMult:1,
@@ -2613,9 +2652,10 @@ function newZeroRace(rival){
   /* swipe (any direction) = nitro. The window is gear-based and opens
      0.7s after the shift into that gear, so it never collides
      with a shift tap; swiping early just warns, swiping after the
-     window fires a weak nitro. */
+     window fires a weak nitro. No bottle (Lv0): the swipe does
+     nothing at all -- there is no nitro to fire. */
   R.onNitroSwipe=function(){
-    if(R.slow||R.phase!=="run") return;
+    if(R.slow||R.phase!=="run"||R.nitroLv<=0) return;
     if(R.shiftPhase==="down"){
       R.nitroShakeT=0.35; if(R.nitroState==="wait") R.nitroPeekT=0.7;
       beep(240,0.14,"square",0.06);
@@ -2632,12 +2672,43 @@ function newZeroRace(rival){
     }
     R.nitroLeft=0; R.nitroGear=R.gear+1;
     R.nitroBurstWeak=R.gear>nitro.gear; nitroBurst(R);
-    R.slow={ t:0, phase:"intro", idx:0, needle:0,
-             center:0.55+Math.random()*0.25, results:[],
-             weak:R.gear>nitro.gear, comboP:0, shake:0, clickT:0,
-             clickGrade:"", lastCx:240 };
+    /* piston plan: every piston falls differently -- its own
+       center, fall speed, acceleration curve and the pause
+       before the next one -- so a memorised rhythm or blind
+       mashing cannot land the narrow just zone. The first
+       piston is a gentle read; later ones vary more. Time to
+       the center is kept reactable (about 0.45-1.05s). */
+    var plan=[];
+    for(var pi=0;pi<R.nitroCount;pi++){
+      var first=pi===0;
+      var center=first?0.55+Math.random()*0.20
+                      :0.48+Math.random()*0.34;
+      var sweep=nitro.sweep*(first?0.95+Math.random()*0.13
+                                  :0.82+Math.random()*0.36);
+      var curves=first?[1]:[0.85,1,1,1.18,1.32];
+      var curve=curves[Math.floor(Math.random()*curves.length)];
+      var tCenter=sweep*Math.pow(center,1/curve);
+      if(tCenter<0.45) sweep*=0.45/tCenter;
+      if(tCenter>1.05) sweep*=1.05/tCenter;
+      plan.push({ center:center, sweep:sweep, curve:curve,
+                  gap:0.24+Math.random()*0.18 });
+    }
+    var motes=[];
+    for(var mi=0;mi<30;mi++)
+      motes.push({ x:Math.random()*480, y:24+Math.random()*222,
+                   vx:-(5+Math.random()*13), vy:(Math.random()-0.5)*5,
+                   r:1+Math.random()*2.2, a:0.25+Math.random()*0.55 });
+    R.slow={ t:0, age:0, phase:"intro", idx:0, needle:0, needleT:0,
+             plan:plan, center:plan[0].center, results:[],
+             weak:R.gear>nitro.gear, comboP:0, maxComboP:0, shake:0,
+             clickT:0, clickGrade:"", lastCx:240, scale:1,
+             rings:[], parts:[], motes:motes, flashT:0, flashGrade:"" };
     R.msgT=0; /* piston panel carries the prompt */
+    /* time stops: a white flash, then colour drains away and
+       the world crawls (scale ramps 1 -> 0.08 in updateSlow) */
+    R.flash=0.9; R.flashColor="255,255,255";
     beep(196,0.5,"sine",0.1); noiseBurst(0.4,0.06,500);
+    setTimeout(function(){ beep(98,0.6,"sine",0.09); },120);
   };
   /* tap during slow motion = press the current piston in.
      It can never be read as a shift: shifts are disabled here. */
@@ -2648,50 +2719,78 @@ function newZeroRace(rival){
   function judgePiston(){
     var sl=R.slow;
     var d=Math.abs(sl.needle-sl.center);
-    var grade = sl.needle>1.02 ? "miss"
-              : d<=nitro.perfHalf ? "perfect"
-              : d<=nitro.perfHalf+0.11 ? "good" : "miss";
+    /* the just (PERFECT) zone is narrow; GOOD and NICE catch
+       the near misses, anything wider is a miss */
+    var grade = d<=nitro.perfHalf ? "perfect"
+              : d<=nitro.goodHalf ? "good"
+              : d<=nitro.niceHalf ? "nice" : "miss";
     sl.results.push(grade);
-    sl.clickGrade=grade; sl.clickT=0.32;
-    sl.shake=grade==="perfect"?1:0.55;
-    sl.lastCx=pistonCx(nitro.pistons,sl.idx);
+    sl.clickGrade=grade; sl.clickT=0.45;
+    sl.flashGrade=grade; sl.flashT=grade==="perfect"?0.32:0.18;
+    sl.lastCx=pistonCx(sl.plan.length,sl.idx);
+    var cx=sl.lastCx, hy=182; /* slammed home at the bore bottom */
+    function burst(n,cols,spd,size){
+      for(var i=0;i<n;i++){
+        var a=Math.random()*Math.PI*2, sp=spd*(0.3+Math.random()*0.9);
+        sl.parts.push({ x:cx, y:hy-6, vx:Math.cos(a)*sp,
+          vy:Math.sin(a)*sp*0.7-40, life:0.45+Math.random()*0.35,
+          max:0.8, size:size, color:cols[i%cols.length], grav:230 });
+      }
+      if(sl.parts.length>160) sl.parts.splice(0,sl.parts.length-160);
+    }
     if(grade==="perfect"){
-      sl.comboP++;
-      /* click ladder: each consecutive perfect clicks higher */
-      beep(740+sl.idx*160+sl.comboP*120,0.09,"square",0.09);
-      setTimeout(function(){ beep(1480+sl.idx*240,0.12,"sine",0.07); },45);
-      noiseBurst(0.07,0.16,3200);
-      for(var si=0;si<9;si++) spawnP(R,sl.lastCx,182,(Math.random()-0.5)*130,
-        -30-Math.random()*70,0.32,3,"255,220,120",-2,240);
+      sl.comboP++; sl.maxComboP=Math.max(sl.maxComboP,sl.comboP);
+      sl.shake=0.75+Math.min(0.9,sl.comboP*0.28);
+      /* click ladder: each consecutive just clicks higher and
+         bursts bigger -- the panel itself starts to glow */
+      beep(740+sl.idx*160+sl.comboP*140,0.09,"square",0.10);
+      setTimeout(function(){ beep(1480+sl.idx*240+sl.comboP*160,0.14,"sine",0.08); },45);
+      noiseBurst(0.07,0.17,3400);
+      burst(14+sl.comboP*7,["255,230,140","255,200,60","255,248,210"],215,4);
+      sl.rings.push({cx:cx,t:0,grade:grade,combo:sl.comboP});
+      if(sl.comboP>=2) sl.rings.push({cx:cx,t:-0.09,grade:grade,combo:sl.comboP});
     } else if(grade==="good"){
-      sl.comboP=0;
+      sl.comboP=0; sl.shake=0.5;
       beep(620+sl.idx*120,0.09,"square",0.07);
       noiseBurst(0.07,0.12,2400);
-      for(var sj=0;sj<5;sj++) spawnP(R,sl.lastCx,182,(Math.random()-0.5)*90,
-        -20-Math.random()*50,0.3,3,"190,220,255",-2,240);
+      burst(10,["160,225,255","110,200,240","220,245,255"],150,3);
+      sl.rings.push({cx:cx,t:0,grade:grade,combo:0});
+    } else if(grade==="nice"){
+      sl.comboP=0; sl.shake=0.35;
+      beep(500+sl.idx*90,0.08,"square",0.06);
+      noiseBurst(0.06,0.09,1800);
+      burst(6,["255,196,130","255,159,67"],105,3);
     } else {
-      sl.comboP=0;
+      sl.comboP=0; sl.shake=0.45;
       beep(210,0.18,"sawtooth",0.07);
       noiseBurst(0.16,0.1,700);
-      for(var sk=0;sk<6;sk++) smokePuff(R,sl.lastCx,178,16,4,"160,165,180");
+      burst(7,["160,165,180","120,126,150"],70,4);
     }
     sl.phase="gap"; sl.t=0;
   }
   function finishNitro(){
     var sl=R.slow; R.slow=null;
-    var score=0, np=0, ng=0, nm=0, i;
+    var n=sl.plan.length;
+    var score=0, np=0, ng=0, nn=0, nm=0, i;
     for(i=0;i<sl.results.length;i++){
       if(sl.results[i]==="perfect"){ score+=1; np++; }
-      else if(sl.results[i]==="good"){ score+=0.53; ng++; }
+      else if(sl.results[i]==="good"){ score+=0.62; ng++; }
+      else if(sl.results[i]==="nice"){ score+=0.32; nn++; }
       else nm++;
     }
-    score/=nitro.pistons;
-    var mult=0.5+0.95*score;
+    score/=n;
+    /* more pistons at higher bottle levels, each just worth
+       the same share -- the level itself (nitroMult/dur) is
+       what makes Lv2/Lv3 hit harder and longer */
+    var mult=0.55+0.95*score;
     if(sl.weak) mult*=0.45;
-    var judge = np===nitro.pistons ? "PERFECT NITRO！"
+    var judge = np===n ? "PERFECT NITRO！"
               : score>=0.72 ? "GREAT NITRO"
               : score>=0.38 ? "GOOD NITRO" : "ニトロ不発気味…";
-    R.nitroJudge=judge+"（ピストン PERFECT×"+np+" GOOD×"+ng+" ミス×"+nm+"）";
+    R.nitroJudge=judge+"（ピストン PERFECT×"+np+" GOOD×"+ng
+      +(nn?" NICE×"+nn:"")+" ミス×"+nm+"）";
+    /* time snaps back: the little clock spins up and fades */
+    R.clockSpinT=0.9;
     R.nitroMult=mult*ct.nitroMult; R.nitroT=nitro.dur*ct.nitroDurMult;
     R.flash=0.55;
     R.flashColor=score>=0.99?"160,220,255":(score>=0.38?"200,230,255":"170,180,200");
@@ -2708,25 +2807,61 @@ function newZeroRace(rival){
   }
   function updateSlow(dt){
     var sl=R.slow; if(!sl) return;
-    sl.t+=dt;
+    sl.t+=dt; sl.age+=dt;
     sl.shake*=Math.exp(-9*dt);
     if(sl.clickT>0)sl.clickT-=dt;
-    if(sl.phase==="intro"&&sl.t>=0.45){
-      sl.phase="piston"; sl.t=0; sl.needle=0;
-      sl.center=0.55+Math.random()*0.25;
-      beep(520,0.06,"sine",0.04);
+    if(sl.flashT>0)sl.flashT-=dt;
+    /* world time scale: slams down to x0.08 on entry, holds
+       through the pistons (which move in real time -- that
+       contrast is the whole point), then rushes back to x1
+       on release so colour and speed return in one breath */
+    if(sl.phase==="intro"){
+      var iu=clamp(sl.t/0.5,0,1);
+      sl.scale=1-(1-0.08)*Math.pow(iu,1.5);
+    } else if(sl.phase==="outro"){
+      var ou=clamp(sl.t/0.5,0,1);
+      sl.scale=0.08+(1-0.08)*ou*ou;
+    } else sl.scale=0.08;
+    /* the clock hand creeps at world speed */
+    R.slowClock+=dt*sl.scale*2.4;
+    /* dust motes drift at a crawl, rings/particles in real time */
+    for(var mi=0;mi<sl.motes.length;mi++){
+      var mo=sl.motes[mi];
+      mo.x+=mo.vx*dt; mo.y+=mo.vy*dt;
+      if(mo.x<-6){ mo.x=486; mo.y=24+Math.random()*222; }
+      if(mo.y<18)mo.y=18; if(mo.y>252)mo.y=252;
+    }
+    for(var ri=sl.rings.length-1;ri>=0;ri--){
+      sl.rings[ri].t+=dt;
+      if(sl.rings[ri].t>0.55) sl.rings.splice(ri,1);
+    }
+    for(var pj=sl.parts.length-1;pj>=0;pj--){
+      var pp=sl.parts[pj];
+      pp.life-=dt;
+      if(pp.life<=0){ sl.parts.splice(pj,1); continue; }
+      pp.x+=pp.vx*dt; pp.y+=pp.vy*dt; pp.vy+=pp.grav*dt;
+      pp.vx*=Math.exp(-2.0*dt);
+    }
+    function startPiston(){
+      var pl=sl.plan[sl.idx];
+      sl.phase="piston"; sl.t=0; sl.needle=0; sl.needleT=0;
+      sl.center=pl.center;
+      beep(520+sl.idx*60,0.06,"sine",0.04);
+    }
+    if(sl.phase==="intro"&&sl.t>=0.5){
+      startPiston();
     } else if(sl.phase==="piston"){
-      sl.needle+=dt/nitro.sweep;
-      if(sl.needle>1.06) judgePiston();   /* let it pass: miss */
-    } else if(sl.phase==="gap"&&sl.t>=0.28){
+      var cur=sl.plan[sl.idx];
+      sl.needleT+=dt;
+      sl.needle=Math.pow(sl.needleT/cur.sweep,cur.curve);
+      /* let it fall past the NICE zone: a miss, move on */
+      if(sl.needle>cur.center+nitro.niceHalf+0.02) judgePiston();
+    } else if(sl.phase==="gap"&&sl.t>=sl.plan[sl.idx].gap){
       sl.idx++;
-      if(sl.idx>=nitro.pistons){ sl.phase="outro"; sl.t=0; beep(1046,0.2,"sine",0.07); }
-      else {
-        sl.phase="piston"; sl.t=0; sl.needle=0;
-        sl.center=0.55+Math.random()*0.25;
-        beep(520+sl.idx*60,0.06,"sine",0.04);
-      }
-    } else if(sl.phase==="outro"&&sl.t>=0.45){
+      if(sl.idx>=sl.plan.length){
+        sl.phase="outro"; sl.t=0; beep(1046,0.2,"sine",0.07);
+      } else startPiston();
+    } else if(sl.phase==="outro"&&sl.t>=0.5){
       finishNitro();
     }
   }
@@ -2760,10 +2895,15 @@ function newZeroRace(rival){
           0.5+Math.random()*0.4,Math.random()<0.3?3:2,
           Math.random()<0.25?"255,255,255":"110,220,255",-30);
     }
-    /* nitro slow-mo: the world (both cars) crawls at 10% while the
-       pistons move in real time, for a long 3.5-5.5 seconds */
+    /* nitro slow-mo: the world (both cars) crawls at x0.08
+       while the pistons move in real time; entry/exit ramp the
+       scale so time visibly stops and then snaps back */
     var pdt=dt;
-    if(R.slow){ pdt=dt*0.10; updateSlow(dt); }
+    if(R.slow){ updateSlow(dt); pdt=dt*(R.slow?R.slow.scale:1); }
+    if(R.clockSpinT>0&&!R.slow){
+      R.clockSpinT-=dt;
+      R.slowClock+=dt*2.4*(1+3*Math.max(0,R.clockSpinT));
+    }
     updateParts(R,pdt);
     R.squat*=Math.exp(-5.5*pdt); R.dive*=Math.exp(-6*pdt);
     R.surge*=Math.exp(-6*pdt); R.flash=Math.max(0,R.flash-dt*1.6);
@@ -2859,7 +2999,8 @@ function newZeroRace(rival){
          starts well into the gear before the window (a few
          seconds of warning with a filling gauge), ready/closing
          is the window itself, missed once the gear has passed */
-      if(R.nitroLeft<=0) R.nitroState="used";
+      if(R.nitroLv<=0) R.nitroState="none";
+      else if(R.nitroLeft<=0) R.nitroState="used";
       else if(R.gear<nitro.gear)
         R.nitroState=(R.gear===nitro.gear-1
           &&R.gearT>0.35*gearDur[R.gear])?"approach":"wait";
@@ -2921,7 +3062,7 @@ function newZeroRace(rival){
       R.x+=R.v*pdt;
       R.topSpeed=Math.max(R.topSpeed,R.v*3.6);
       R.wheelRot+=R.v*pdt*1.6;
-      engineSound(R.slow?R.rpmFrac()*0.35:R.rpmFrac(),true);
+      engineSound(R.slow?R.rpmFrac()*(0.22+0.78*R.slow.scale):R.rpmFrac(),true);
 rivalStep(pdt);
       if(R.x>=COURSE&&!R.finished){
         R.finished=true; R.phase="done";
@@ -2980,8 +3121,10 @@ function finishZero(R){
     +"シフト判定 PERFECT×"+R.shifts.perfect+" GOOD×"+R.shifts.good
     +" NICE×"+R.shifts.nice+" ミス×"+R.shifts.miss
     +"（PERFECT最大"+R.maxCombo+"連続）<br>"
-    +"ニトロ："+R.nitroType.name
-    +(R.nitroGear?(" "+R.nitroGear+"速で "+R.nitroJudge):" 未使用")
+    +(R.nitroLv>0
+      ? "ニトロ Lv"+R.nitroLv+"（"+R.nitroType.name+"）"
+        +(R.nitroGear?(" "+R.nitroGear+"速で "+R.nitroJudge):" 未使用")
+      : "ニトロ：未装備（店でLv1を買うと使える）")
     +(R.falseStart?"<br>フライング×"+R.falseStart:"");
   setTimeout(function(){ if(race===R) showResult(rival,win,rank,lines); },900);
 }
@@ -3071,6 +3214,11 @@ function drawZero(R){
   for(var pxx=-110;pxx<540;pxx+=110)          /* asphalt patches */
     px(pxx+poff,152+((pxx/110+9)%3)*34,46,16,"rgba(20,24,36,.35)");
   var dashLen=clamp(30+R.v*2.1+R.bgBoost*26+(R.nitroT>0?24:0),30,158);
+  /* in ultra slow motion the dashes barely move (scroll crawls
+     at x0.08) and smear into long fading afterimages -- the
+     road itself shows time has almost stopped */
+  var slowAmt=R.slow?slowAmount(R):0;
+  if(slowAmt>0) dashLen=Math.min(230,dashLen*(1+0.85*slowAmt));
   var dashRows=[{y:174,h:3,a:0.55,ph:90},{y:201,h:5,a:0.95,ph:0},
                 {y:234,h:4,a:0.70,ph:45},{y:262,h:5,a:0.90,ph:135}];
   for(var dr=0;dr<dashRows.length;dr++){
@@ -3078,6 +3226,14 @@ function drawZero(R){
     var loff=-((R.scroll+row.ph)%180);
     for(var lx=-180;lx<540;lx+=180){
       var dx0=lx+loff;
+      if(slowAmt>0){
+        for(var gh=3;gh>=1;gh--){
+          ctx.fillStyle="rgba(242,244,250,"
+            +(row.a*0.20*slowAmt*(4-gh)/3).toFixed(2)+")";
+          ctx.fillRect(Math.round(dx0+dashLen*0.45*gh),row.y,
+                       Math.round(dashLen*0.55),row.h);
+        }
+      }
       ctx.fillStyle="rgba(242,244,250,"+(row.a*0.32).toFixed(2)+")";
       ctx.fillRect(Math.round(dx0+dashLen),row.y,Math.round(dashLen*0.4),row.h);
       ctx.fillStyle="rgba(242,244,250,"+row.a.toFixed(2)+")";
@@ -3106,8 +3262,9 @@ function drawZero(R){
   }
   /* smoke */
   R.smoke=R.smoke.filter(function(s){ return s.life>0; });
+  var smokeStep=R.slow?0.016*R.slow.scale:0.016;
   R.smoke.forEach(function(s){
-    s.life-=0.016; s.x-=3; s.y-=0.7;
+    s.life-=smokeStep; s.x-=3*smokeStep/0.016; s.y-=0.7*smokeStep/0.016;
     ctx.fillStyle="rgba(230,235,245,"+(0.5*s.life)+")";
     ctx.beginPath(); ctx.arc(78+s.x,238+s.y,7+(0.7-s.life)*13,0,7); ctx.fill();
   });
@@ -3115,12 +3272,22 @@ function drawZero(R){
   var gapM=R.rx-R.x;
   var rivalX=118+(gapM>=0?1:-1)*Math.min(360,Math.sqrt(Math.abs(gapM))*38);
   var revShake=(R.phase==="lights"||R.phase==="wait")?Math.sin(R.t*85)*0.9:0; /* ready: idling still */
-  var bobR=(R.phase==="run"||R.phase==="done")?Math.sin(R.t*30)*0.6:revShake*0.6;
+  var bobR=R.slow?Math.sin(R.slow.age*5)*0.35
+    :(R.phase==="run"||R.phase==="done")?Math.sin(R.t*30)*0.6:revShake*0.6;
+  if(slowAmt>0){ /* frozen afterimages trailing behind */
+    ctx.save();
+    ctx.globalAlpha=0.10*slowAmt;
+    drawSprite(R.rival.img,rivalX-34,194+bobR,88);
+    ctx.globalAlpha=0.18*slowAmt;
+    drawSprite(R.rival.img,rivalX-17,194+bobR,88);
+    ctx.restore();
+  }
   drawSprite(R.rival.img,rivalX+revShake*0.5,194+bobR,88);
   drawParts(R);
   /* player car: rev shake before launch, squat/dive pitch after */
   var pShake=(R.phase==="lights"||R.phase==="wait")?R.rev:0;
-  var bob=(R.phase==="run"||R.phase==="done")?Math.sin(R.t*34)*0.7:Math.sin(R.t*95)*1.0*pShake;
+  var bob=R.slow?Math.sin(R.slow.age*5.5)*0.4
+    :(R.phase==="run"||R.phase==="done")?Math.sin(R.t*34)*0.7:Math.sin(R.t*95)*1.0*pShake;
   var pcx2=118+R.surge+Math.sin(R.t*110)*1.2*pShake;
   if(R.nitroT>0){ /* blue nitro flame */
     ctx.fillStyle="#2f7fe0";
@@ -3140,11 +3307,19 @@ function drawZero(R){
   ctx.translate(pcx2-30,248);              /* pivot near the rear wheel */
   ctx.rotate(-0.028*R.squat+0.022*R.dive); /* nose up on squat, dive on bog */
   ctx.translate(-(pcx2-30),-248);
+  if(slowAmt>0){
+    ctx.save();
+    ctx.globalAlpha=0.10*slowAmt;
+    drawPlayerSide(pcx2-38,248+bob+R.squat*2.0,104);
+    ctx.globalAlpha=0.19*slowAmt;
+    drawPlayerSide(pcx2-19,248+bob+R.squat*2.0,104);
+    ctx.restore();
+  }
   drawPlayerSide(pcx2,248+bob+R.squat*2.0,104);
   ctx.restore();
   /* speed streaks: build with speed, strongest on nitro/shift */
   var spdI=clamp((R.v-14)/30,0,0.85)+(R.nitroT>0?0.55:0)+R.shiftPop*0.3;
-  if(R.phase==="run"||R.phase==="done"){
+  if((R.phase==="run"||R.phase==="done")&&!R.slow){
     radialLines(150,205,spdI,R.t,R.nitroT>0?"150,220,255":"255,255,255",270);
     var kmh=R.v*3.6;
     if(kmh>165) vignette(clamp((kmh-165)/70,0,0.85)+(R.nitroT>0?0.25:0),
@@ -3152,15 +3327,26 @@ function drawZero(R){
   }
   ctx.restore(); /* scene transform */
   if(R.slow){
-    /* black-and-white slow motion: desaturate the whole scene,
-       then the HUD and pistons are drawn back in colour on top */
+    /* black-and-white ultra slow motion: colour drains away
+       as time stops (intro), holds drained through the
+       pistons, and floods back on release (outro). The HUD,
+       clock and pistons are drawn back in colour on top --
+       only they move at real speed. */
+    var gAmt=slowAmount(R);
     grayCtx.drawImage(cv,0,0);
     ctx.save();
-    ctx.filter="grayscale(1) contrast(1.06)";
+    ctx.globalAlpha=gAmt;
+    ctx.filter="grayscale(1) contrast(1.08) brightness(0.94)";
     ctx.drawImage(grayCv,0,0);
     ctx.restore();
-    if(ctx.filter==="none") px(0,0,W,H,"rgba(18,22,38,.38)"); /* fallback tint */
-    px(0,0,W,20,"#05070f"); px(0,H-20,W,20,"#05070f");        /* letterbox */
+    if(ctx.filter==="none")
+      px(0,0,W,H,"rgba(18,22,38,"+(0.42*gAmt).toFixed(2)+")");
+    vignette(0.95*gAmt,"2,4,12",270);
+    var lb=Math.round(26*gAmt);                              /* letterbox */
+    px(0,0,W,lb,"#05070f"); px(0,H-lb,W,lb,"#05070f");
+    drawSlowFx(R,gAmt);
+  } else if(R.clockSpinT>0){
+    drawSlowClock(R,clamp(R.clockSpinT/0.9,0,1),1);
   }
   /* tension vignette while the lights count up */
   if(R.phase==="lights"&&R.lights>0){
@@ -3180,6 +3366,8 @@ function drawZero(R){
   px(60,8,360*clamp(R.x/COURSE,0,1),7,"#35d0e6");
   px(60+360*clamp(R.rx/COURSE,0,1)-3,5,6,13,"#ff5252");
   px(60+360*clamp(R.x/COURSE,0,1)-3,5,6,13,"#ffd23f");
+  /* no bottle fitted (Lv0): no nitro segment on the bar at all */
+  if(R.nitroLv>0){
   var nw0=60+360*R.nitroType.lo, nw1=60+360*R.nitroType.hi;
   var nst=R.nitroState, nDead=R.nitroLeft<=0||nst==="missed";
   var segFill=nDead?0:nst==="approach"?nitroApproach(R)
@@ -3213,6 +3401,7 @@ function drawZero(R){
     ctx.drawImage(nIcon,Math.round((nw0+nw1)/2-niw/2),4,Math.round(niw),nih);
     ctx.restore();
   }
+  } /* end nitro segment (Lv1+) */
 
   ctx.font="10px DotGothic16, sans-serif"; ctx.fillStyle="#fff";
   ctx.fillText("START",24,15); ctx.fillText("GOAL",426,15);
@@ -3367,7 +3556,7 @@ function drawZero(R){
    while the plate drains. Missed, it greys, sinks and fades to
    a faint ghost (a late swipe still fires the weak nitro).
    Fired, it bursts into particles into the slow motion.
-   Stock (Lv0) shows the Lv1 bottle desaturated. */
+   No bottle fitted (Lv0, the initial state): nothing drawn. */
 var NITRO_CX=449, NITRO_BASE=220;
 function nitroApproach(R){
   var nt=R.nitroType;
@@ -3396,6 +3585,7 @@ function nitroBurst(R){
 }
 function drawNitroBottle(R){
   var st=R.nitroState, lv=R.nitroLv||0;
+  if(lv<=0) return; /* no bottle fitted: no bottle HUD, ever */
   var bursting=R.nitroBurstT>0, peeking=R.nitroPeekT>0;
   var show=bursting||peeking||
     (R.phase==="run"&&!R.slow&&R.nitroLeft>0&&
@@ -3512,22 +3702,106 @@ function drawNitroBottle(R){
 }
 var grayCv=document.createElement("canvas"); grayCv.width=480; grayCv.height=270;
 var grayCtx=grayCv.getContext("2d");
+/* ---- ultra slow-motion dressing ----
+   slowAmount: 0 = normal time, 1 = fully stopped. Ramps in
+   over the intro (colour drains, letterbox closes, world
+   scale slams to x0.08) and back out over the outro. */
+function slowAmount(R){
+  var sl=R.slow; if(!sl) return 0;
+  if(sl.phase==="intro") return clamp(sl.t/0.5,0,1);
+  if(sl.phase==="outro") return 1-clamp(sl.t/0.5,0,1);
+  return 1;
+}
+/* frozen speed streaks + drifting dust + the little clock.
+   The streaks creep at a few px/s and the dust hangs almost
+   still, while the clock's second hand crawls at world speed
+   and the multiplier counts down to x0.08 -- time itself is
+   visibly stopped, against the pistons moving in real time. */
+function drawSlowFx(R,amt){
+  var sl=R.slow;
+  ctx.save();
+  ctx.lineCap="round";
+  for(var i=0;i<16;i++){
+    var y=34+((i*53)%196);
+    var len=70+((i*37)%110);
+    var x=480-(((i*173)+R.t*9)%640);
+    ctx.strokeStyle="rgba(235,242,255,"
+      +(amt*(0.05+0.10*((i*29)%10)/10)).toFixed(3)+")";
+    ctx.lineWidth=2+(i%3);
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+len,y); ctx.stroke();
+  }
+  for(var mi=0;mi<sl.motes.length;mi++){
+    var mo=sl.motes[mi];
+    ctx.fillStyle="rgba(240,246,255,"+(mo.a*amt*0.8).toFixed(3)+")";
+    ctx.beginPath(); ctx.arc(mo.x,mo.y,mo.r,0,7); ctx.fill();
+  }
+  ctx.restore();
+  drawSlowClock(R,amt,sl.scale);
+}
+function drawSlowClock(R,alpha,scale){
+  var cx=446, cy=50, r=17;
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.fillStyle="rgba(5,8,20,.82)";
+  ctx.beginPath(); ctx.arc(cx,cy,r+3,0,7); ctx.fill();
+  ctx.strokeStyle=scale<0.2?"#aef3ff":"#ffd23f"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.stroke();
+  for(var i=0;i<12;i++){
+    var a=i*Math.PI/6;
+    ctx.strokeStyle="rgba(220,230,250,.75)"; ctx.lineWidth=i%3?1:2;
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(a)*(r-4),cy+Math.sin(a)*(r-4));
+    ctx.lineTo(cx+Math.cos(a)*(r-1.5),cy+Math.sin(a)*(r-1.5));
+    ctx.stroke();
+  }
+  var sa=R.slowClock-Math.PI/2, ma=R.slowClock/12-Math.PI/2;
+  ctx.strokeStyle="#ffffff"; ctx.lineWidth=2.5; ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(cx,cy);
+  ctx.lineTo(cx+Math.cos(ma)*9,cy+Math.sin(ma)*9); ctx.stroke();
+  ctx.strokeStyle="#ff5252"; ctx.lineWidth=1.8;
+  ctx.beginPath(); ctx.moveTo(cx-Math.cos(sa)*4,cy-Math.sin(sa)*4);
+  ctx.lineTo(cx+Math.cos(sa)*14,cy+Math.sin(sa)*14); ctx.stroke();
+  ctx.fillStyle="#ffffff";
+  ctx.beginPath(); ctx.arc(cx,cy,2.2,0,7); ctx.fill();
+  ctx.font="12px DotGothic16, sans-serif"; ctx.textAlign="center";
+  ctx.fillStyle=scale<0.2?"#aef3ff":"#ffd23f";
+  ctx.fillText("時間 ×"+scale.toFixed(2),cx,cy+r+16);
+  ctx.textAlign="left";
+  ctx.restore();
+}
 /* nitro piston mechanism, drawn in colour over the B/W slow
-   motion: pistons descend one by one; tap when the active piston
-   head is inside its glowing zone to slam it home with a click */
+   motion: pistons descend one by one at their own speeds; tap
+   when the active piston head is inside the narrow gold just
+   zone to slam it home with a click. Consecutive justs make
+   the bursts, rings and panel glow grow. */
 function drawPistons(R){
-  var sl=R.slow, nt=R.nitroType, n=nt.pistons;
-  var shx=sl.shake>0.02?(Math.random()-0.5)*5*sl.shake:0;
-  var shy=sl.shake>0.02?(Math.random()-0.5)*3*sl.shake:0;
+  var sl=R.slow, nt=R.nitroType, n=sl.plan.length;
+  var shx=sl.shake>0.02?(Math.random()-0.5)*6*sl.shake:0;
+  var shy=sl.shake>0.02?(Math.random()-0.5)*4*sl.shake:0;
   ctx.save(); ctx.translate(shx,shy);
   var px0=52,py0=64,pw=376,ph=162;
-  px(px0,py0,pw,ph,"rgba(5,8,20,.9)");
-  ctx.strokeStyle="#35d0e6"; ctx.lineWidth=2;
+  /* panel glow grows with the just combo */
+  if(sl.comboP>=2){
+    ctx.fillStyle="rgba(255,200,60,"+Math.min(0.22,0.07*sl.comboP).toFixed(2)+")";
+    ctx.fillRect(px0-6,py0-6,pw+12,ph+12);
+  }
+  px(px0,py0,pw,ph,"rgba(5,8,20,.92)");
+  ctx.strokeStyle=sl.comboP>=3?"#ffe678":sl.comboP>=2?"#ffd23f":"#35d0e6";
+  ctx.lineWidth=2+Math.min(2,sl.comboP);
   ctx.strokeRect(px0,py0,pw,ph);
+  /* judgement flash washing over the panel */
+  if(sl.flashT>0){
+    var fc=sl.flashGrade==="perfect"?"255,214,80"
+          :sl.flashGrade==="good"?"110,200,240"
+          :sl.flashGrade==="nice"?"255,170,90":"150,158,185";
+    ctx.fillStyle="rgba("+fc+","+(sl.flashT*0.55).toFixed(3)+")";
+    ctx.fillRect(px0,py0,pw,ph);
+  }
   ctx.font="16px DotGothic16, sans-serif"; ctx.textAlign="center";
   ctx.fillStyle="#fff";
   ctx.fillText(sl.phase==="outro"?"ニトロ発動！"
-    :(sl.weak?"弱いニトロ機構":"ニトロ機構")+"　ピストンをカチッと押し込め！",
+    :(sl.weak?"弱いニトロ機構":"ニトロ機構 Lv"+R.nitroLv)
+     +"　ピストン"+n+"回、カチッと押し込め！",
     240,py0+22);
   ctx.textAlign="left";
   var headTop=104, headBot=182, travel=headBot-headTop;
@@ -3538,66 +3812,121 @@ function drawPistons(R){
     var isNext=(sl.phase==="intro"&&i===0)||(sl.phase==="gap"&&i===sl.idx+1);
     /* cylinder block */
     px(cx-27,96,54,98,grade?"#232c4a":"#1a2140");
-    ctx.strokeStyle=isActive?"#7fe7ff":"#39437a"; ctx.lineWidth=isActive?2:1;
+    ctx.strokeStyle=isActive?"#7fe7ff":isNext?"#5a6aa8":"#39437a";
+    ctx.lineWidth=isActive?2:1;
     ctx.strokeRect(cx-27,96,54,98);
     px(cx-21,102,42,86,"#0d1226");                    /* bore */
     if(isActive){
       var zc=headTop+sl.center*travel;
-      var goodH=(nt.perfHalf+0.11)*travel;
-      var perfH=nt.perfHalf*travel;
-      px(cx-21,zc-goodH,42,goodH*2,"rgba(255,180,60,.35)");   /* good zone */
-      px(cx-21,zc-perfH,42,perfH*2,"rgba(74,222,128,.75)");   /* perfect zone */
+      var niceH=nt.niceHalf*travel, goodH=nt.goodHalf*travel,
+          perfH=nt.perfHalf*travel;
+      var prox=clamp(1-Math.abs(sl.needle-sl.center)/nt.niceHalf,0,1);
+      px(cx-21,zc-niceH,42,niceH*2,"rgba(255,159,67,.20)");   /* NICE */
+      px(cx-21,zc-goodH,42,goodH*2,"rgba(80,190,240,.34)");   /* GOOD */
+      /* the narrow just zone: gold core, pulsing harder and
+         brighter as the head closes in on it */
+      var pulse=0.55+0.45*Math.sin(R.t*(6+14*prox));
+      px(cx-21,zc-perfH,42,perfH*2,
+         "rgba(255,214,80,"+(0.55+0.45*prox*pulse).toFixed(2)+")");
       px(cx-21,zc-1,42,2,"#ffffff");
+      ctx.strokeStyle="rgba(255,240,190,"+(0.5+0.5*prox).toFixed(2)+")";
+      ctx.lineWidth=2;
+      ctx.beginPath();                               /* just brackets */
+      ctx.moveTo(cx-25,zc-perfH-3); ctx.lineTo(cx-25,zc+perfH+3);
+      ctx.moveTo(cx+25,zc-perfH-3); ctx.lineTo(cx+25,zc+perfH+3);
+      ctx.stroke();
     }
     /* piston head position */
     var hy;
     if(grade) hy=headBot;                              /* slammed home */
     else if(isActive) hy=headTop+clamp(sl.needle,0,1.06)*travel;
-    else if(sl.phase==="intro") hy=headTop-14+Math.min(1,sl.t/0.45)*14;
+    else if(sl.phase==="intro") hy=headTop-14+Math.min(1,sl.t/0.5)*14;
     else hy=headTop;
     var inPerf=isActive&&Math.abs(sl.needle-sl.center)<=nt.perfHalf;
-    var headC=grade==="perfect"?"#4ade80":grade==="good"?"#7fc4e8"
-             :grade==="miss"?"#6b7290":inPerf?"#ffe678":isActive?"#ffd23f"
+    var inGood=isActive&&!inPerf&&Math.abs(sl.needle-sl.center)<=nt.goodHalf;
+    /* motion trail: this piston moves in real time while the
+       world is frozen -- streaks above the falling head */
+    if(isActive&&sl.needle>0.03){
+      for(var tr=1;tr<=3;tr++){
+        ctx.fillStyle="rgba(255,225,150,"+(0.20-0.05*tr).toFixed(2)+")";
+        ctx.fillRect(cx-20,hy-8-tr*11,40,7);
+      }
+    }
+    var headC=grade==="perfect"?"#ffe678":grade==="good"?"#7fc4e8"
+             :grade==="nice"?"#ffb066":grade==="miss"?"#6b7290"
+             :inPerf?"#fff3b0":inGood?"#ffd23f":isActive?"#f2c14e"
              :isNext?"#a9b2d8":"#5a6488";
-    px(cx-4,86,8,hy-86,"#8a93a8");                     /* rod */
-    px(cx-20,hy-8,40,16,headC);                        /* head */
-    px(cx-20,hy-8,40,4,"rgba(255,255,255,.55)");
-    px(cx-20,hy+2,40,2,"rgba(0,0,0,.35)");
+    px(cx-4,86,8,Math.max(0,hy-86),"#8a93a8");         /* rod */
+    /* squash on the slam, recovering over the click */
+    var squash=(grade&&i===sl.results.length-1&&sl.clickT>0)
+      ?1-0.45*(sl.clickT/0.45):1;
+    var headH=16*squash;
+    px(cx-20,hy-headH/2,40,headH,headC);               /* head */
+    px(cx-20,hy-headH/2,40,Math.min(4,headH),"rgba(255,255,255,.55)");
+    px(cx-20,hy+headH/2-3,40,2,"rgba(0,0,0,.35)");
     if(grade){
       ctx.font="15px DotGothic16, sans-serif"; ctx.textAlign="center";
       ctx.fillStyle=grade==="miss"?"#ff9f43":"#10162e";
-      ctx.fillText(grade==="perfect"?"◎":grade==="good"?"○":"×",cx,hy+5);
+      ctx.fillText(grade==="perfect"?"◎":grade==="good"?"○"
+                  :grade==="nice"?"△":"×",cx,hy+5);
       ctx.textAlign="left";
       if(i===sl.results.length-1&&sl.clickT>0){
-        /* click ring burst on the just-locked piston */
-        var cr=(0.32-sl.clickT)*130;
-        ctx.strokeStyle=grade==="perfect"?"rgba(255,230,120,.9)"
-          :grade==="good"?"rgba(160,220,255,.8)":"rgba(255,159,67,.7)";
-        ctx.lineWidth=3;
-        ctx.strokeRect(cx-24-cr*0.5,hy-12-cr*0.32,48+cr,24+cr*0.64);
-        ctx.font="17px DotGothic16, sans-serif"; ctx.textAlign="center";
-        ctx.fillStyle=grade==="perfect"?"#ffe678":grade==="good"?"#a9e6ff":"#ff9f43";
-        ctx.fillText(grade==="perfect"?"カチッ！":grade==="good"?"カチッ":"ガタッ…",
-          cx,88);
+        var cu=1-sl.clickT/0.45;
+        var word=grade==="perfect"?"PERFECT！":grade==="good"?"GOOD"
+                :grade==="nice"?"NICE":"ミス…";
+        var wcol=grade==="perfect"?"#ffe678":grade==="good"?"#a9e6ff"
+                :grade==="nice"?"#ffb066":"#ff9f43";
+        var wscale=(grade==="perfect"?1.25+Math.min(0.5,sl.comboP*0.16):1)
+                  *(cu<0.25?0.6+cu/0.25*0.55:1.15-(cu-0.25)*0.2);
+        popMsg(word,cx,84,17,wcol,wscale,Math.min(1,sl.clickT*3));
+        ctx.font="13px DotGothic16, sans-serif"; ctx.textAlign="center";
+        ctx.fillStyle=wcol;
+        ctx.fillText(grade==="perfect"?"カチッ！！":grade==="miss"?"ガタッ…":"カチッ",
+          cx,100);
         ctx.textAlign="left";
       }
     }
     if(isActive&&inPerf){
       ctx.font="14px DotGothic16, sans-serif"; ctx.textAlign="center";
-      ctx.fillStyle="#4ade80";
+      ctx.fillStyle="#ffe678";
       ctx.fillText("今だ！",cx,88);
       ctx.textAlign="left";
     }
+  }
+  /* expanding shockwave rings from slammed pistons */
+  for(var ri=0;ri<sl.rings.length;ri++){
+    var ring=sl.rings[ri];
+    if(ring.t<0) continue;
+    var ru=clamp(ring.t/0.55,0,1), re=1-Math.pow(1-ru,3);
+    var rmax=ring.grade==="perfect"?58+ring.combo*10:40;
+    ctx.strokeStyle="rgba("
+      +(ring.grade==="perfect"?"255,224,120":"160,220,255")+","
+      +(0.95*(1-ru)).toFixed(3)+")";
+    ctx.lineWidth=Math.max(1,4*(1-ru)+1);
+    ctx.beginPath();
+    ctx.ellipse(ring.cx,176,8+rmax*re,(8+rmax*re)*0.62,0,0,7);
+    ctx.stroke();
+    if(ru<0.3){
+      ctx.fillStyle="rgba(255,255,255,"+(0.8*(1-ru/0.3)).toFixed(3)+")";
+      ctx.beginPath(); ctx.arc(ring.cx,176,6+12*ru,0,7); ctx.fill();
+    }
+  }
+  /* burst particles, in colour, real time */
+  for(var pj=0;pj<sl.parts.length;pj++){
+    var pp=sl.parts[pj], pa=clamp(pp.life/pp.max,0,1);
+    var ps=Math.max(2,Math.round(pp.size*pa)+1);
+    ctx.fillStyle="rgba("+pp.color+","+(0.95*pa).toFixed(2)+")";
+    ctx.fillRect(Math.round(pp.x-ps/2),Math.round(pp.y-ps/2),ps,ps);
   }
   /* progress pips + combo */
   ctx.font="13px DotGothic16, sans-serif"; ctx.textAlign="center";
   var pips="";
   for(var j=0;j<n;j++)
     pips+=sl.results[j]==="perfect"?"●":sl.results[j]==="good"?"◐"
-         :sl.results[j]==="miss"?"○":"・";
-  ctx.fillStyle="#a9e6ff";
-  ctx.fillText(pips+(sl.comboP>=2?"　PERFECT ×"+sl.comboP+" 連続！":"")
-    +"　適正ゾーンでタップ",240,py0+ph-8);
+         :sl.results[j]==="nice"?"△":sl.results[j]==="miss"?"×":"・";
+  ctx.fillStyle=sl.comboP>=2?"#ffe678":"#a9e6ff";
+  ctx.fillText(pips+(sl.comboP>=2?"　ジャスト ×"+sl.comboP+" 連続！":"")
+    +"　金色のジャストでタップ",240,py0+ph-8);
   ctx.textAlign="left";
   ctx.restore();
 }
