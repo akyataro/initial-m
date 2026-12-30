@@ -9672,11 +9672,18 @@ var STORY_CHAR_MS=42;
    monologue lands before the title takes over */
 var STORY_CHAR_MS_SLOW=78;
 /* Split each manuscript entry at its newlines into one
-   page per line; a tap moves to the next page. Speaker and
-   name carry over to every page. The expression carries
-   over too, unless the entry gives an array of expressions
-   (one per page), in which case the face changes on the
-   page where that feeling starts. */
+   page per line; a tap moves to the next page. A newline
+   inside one speaker's entry is a pause (間): between its
+   lines sits a blank page -- the message window shown
+   with nothing written in it -- and a tap moves on to the
+   next line. Switching entries (another speaker, or the
+   next speech) goes straight to that line as before.
+   Speaker and name carry over to every page. The
+   expression carries over too, unless the entry gives an
+   array of expressions (one per page), in which case the
+   face changes on the page where that feeling starts;
+   the blank pause keeps the previous line's face, so the
+   next feeling only appears with its line. */
 function expandStoryPages(messages){
   var pages=[];
   messages.forEach(function(m){
@@ -9689,6 +9696,13 @@ function expandStoryPages(messages){
       var e=Array.isArray(m.e)
         ?(pi<m.e.length?m.e[pi]:m.e[m.e.length-1]||"")
         :m.e;
+      if(pi>0){
+        var pe=Array.isArray(m.e)
+          ?(pi-1<m.e.length?m.e[pi-1]:m.e[m.e.length-1]||"")
+          :m.e;
+        pages.push({ w:m.w, t:"", e:pe, n:m.n, cue:"",
+                     blank:true });
+      }
       pages.push({ w:m.w, t:part, e:e, n:m.n,
                    cue:pi===0?m.cue:"" });
     });
@@ -9959,7 +9973,10 @@ function showStoryMessage(){
     $("storyEnemyName").textContent=d.enemyName;
     enemyBox.classList.toggle("dimmed",m.w!==d.enemyWho);
   }
-  var speaker=m.w==="hero"?heroDisplayName()
+  /* the blank pause page writes nothing at all in the
+     window, not even the speaker's name */
+  var speaker=m.blank?""
+    :m.w==="hero"?heroDisplayName()
     :m.w==="jane"?"AIジェーン"
     :STORY_ENEMY[m.w]?d.enemyName:"";
   $("storySpeaker").textContent=speaker;
