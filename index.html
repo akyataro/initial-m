@@ -1164,19 +1164,21 @@ function radarScores(t){
    click by click. The PERFECT (just) zone is narrow -- about
    half its old width -- inside GOOD and NICE zones, and every
    piston falls at its own speed, curve and interval. The fall
-   itself is a touch slower than it was and time eases further
+   is about 20% faster than it was (sweep values below) over a
+   longer drop (taller panel/frame, see PISTON_ART), and time
+   eases further
    right around the just point (updateSlow), so the moment the
    approach circle merges is readable; the judgement widths
    themselves are unchanged. */
 var NITRO_TYPES={
   front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:0.80, dur:1.8,
-          sweep:1.38, perfHalf:0.055, goodHalf:0.19, niceHalf:0.28,
+          sweep:1.10, perfHalf:0.055, goodHalf:0.19, niceHalf:0.28,
           short:"3速で使用可・短く鋭く噴く", eff:"3速で使用可（シフト直後を避けて開く）。落下は速め、ジャストは狭い。序盤に短く鋭く噴く（低速でのブーストは長く効く）。" },
   mid:{ name:"中盤ロング型", gear:4, lo:0.31, hi:0.43, add:1.35, dur:5.5,
-        sweep:1.19, perfHalf:0.070, goodHalf:0.22, niceHalf:0.31,
+        sweep:0.95, perfHalf:0.070, goodHalf:0.22, niceHalf:0.31,
         short:"5速で使用可・長く穏やかに噴く", eff:"5速で使用可（シフト直後を避けて開く）。落下はゆっくりめ、ジャストは3タイプで一番広い（それでも狭い）。中盤に長く穏やかに噴く。" },
   last:{ name:"終盤ラスト型", gear:5, lo:0.46, hi:0.58, add:2.60, dur:4.0,
-         sweep:1.01, perfHalf:0.048, goodHalf:0.17, niceHalf:0.26,
+         sweep:0.81, perfHalf:0.048, goodHalf:0.17, niceHalf:0.26,
          short:"6速で使用可・強く短く噴く", eff:"6速で使用可（シフト直後を避けて開く）。落下が最も速くジャストも一番狭い。終盤に強く短く噴く。" }
 };
 function nitroPistonCount(lv){ return lv>=1?lv+2:0; } /* Lv1=3 Lv2=4 Lv3=5 */
@@ -2176,7 +2178,12 @@ for(var nv=1;nv<=3;nv++) loadSprite("assets/parts/nitro-"+nv+".png");
    back to the old shape drawing. */
 var PISTON_ART={
   unit:"assets/piston-unit.png", frame:"assets/cylinder-frame.png",
-  frameW:76, frameY:92,                 /* frameH = 76*191/144 */
+  /* frame drawn taller than its natural 76*191/144=101px
+     (132px, cylinder walls stretched, unit sprite unstretched)
+     so the head's fall travel grows ~35px -> ~56px inside a
+     taller panel; frame bottom 196 stays clear of the gauge
+     strip at y=222 */
+  frameW:76, frameY:64, frameH:132,
   boreX:36/144, boreY:31/191, boreW:72/144, boreH:131/191,
   headTop:74/150, headH:76/150,         /* of the unit height */
   tints:{ perfect:"255,214,80", good:"110,200,240",
@@ -3722,11 +3729,10 @@ function newZeroRace(rival){
        before the next one -- so a memorised rhythm or blind
        mashing cannot land the narrow just zone. The first
        piston is a gentle read; later ones vary more. Time to
-       the center is kept reactable (about 0.50-1.16s, before
-       the extra easing right around the just point). The
-       pause between pistons is trimmed to match, so the whole
-       slow-motion stretch -- which the race clock counts --
-       stays about as long as it was despite the slower fall. */
+       the center is kept reactable (about 0.42-0.95s, before
+       the extra easing right around the just point): faster
+       than before, over a longer drop, so the head visibly
+       travels. Judgement widths are unchanged. */
     var plan=[];
     for(var pi=0;pi<R.nitroCount;pi++){
       var first=pi===0;
@@ -3737,8 +3743,8 @@ function newZeroRace(rival){
       var curves=first?[1]:[0.85,1,1,1.18,1.32];
       var curve=curves[Math.floor(Math.random()*curves.length)];
       var tCenter=sweep*Math.pow(center,1/curve);
-      if(tCenter<0.50) sweep*=0.50/tCenter;
-      if(tCenter>1.16) sweep*=1.16/tCenter;
+      if(tCenter<0.42) sweep*=0.42/tCenter;
+      if(tCenter>0.95) sweep*=0.95/tCenter;
       plan.push({ center:center, sweep:sweep, curve:curve,
                   gap:0.16+Math.random()*0.14 });
     }
@@ -3780,7 +3786,7 @@ function newZeroRace(rival){
     sl.flashT=grade==="perfect"?0.60:grade==="good"?0.30
              :grade==="nice"?0.20:0.16;
     sl.lastCx=pistonCx(sl.plan.length,sl.idx);
-    var cx=sl.lastCx, hy=182; /* slammed home at the bore bottom */
+    var cx=sl.lastCx, hy=166; /* slammed home at the bore bottom */
     function burst(n,cols,spd,size){
       for(var i=0;i<n;i++){
         var a=Math.random()*Math.PI*2, sp=spd*(0.3+Math.random()*0.9);
@@ -5107,7 +5113,7 @@ function drawPistonSprite(R,sl,nt,cx,grade,isActive,isNext,
               :grade==="nice"?"NICE":"ミス…";
       var wscale=(grade==="perfect"?1.25+Math.min(0.5,sl.comboP*0.16):1)
                 *(cu<0.25?0.6+cu/0.25*0.55:1.15-(cu-0.25)*0.2);
-      popMsg(word,cx,84,17,scol,wscale,Math.min(1,sl.clickT*3));
+      popMsg(word,cx,56,17,scol,wscale,Math.min(1,sl.clickT*3));
       /* no onomatopoeia text: the flash / shockwave / sparks
          drawn by drawPistons carry the hit feel instead */
     }
@@ -5123,7 +5129,7 @@ function drawPistons(R){
   var shx=sl.shake>0.02?(Math.random()-0.5)*6*sl.shake:0;
   var shy=sl.shake>0.02?(Math.random()-0.5)*4*sl.shake:0;
   ctx.save(); ctx.translate(shx,shy);
-  var px0=52,py0=64,pw=376,ph=162;
+  var px0=52,py0=40,pw=376,ph=180;
   /* panel glow grows with the just combo */
   if(sl.comboP>=2){
     ctx.fillStyle="rgba(255,200,60,"+Math.min(0.22,0.07*sl.comboP).toFixed(2)+")";
@@ -5161,12 +5167,12 @@ function drawPistons(R){
   var unitIm=loadSprite(PISTON_ART.unit), frameIm=loadSprite(PISTON_ART.frame);
   var spriteMode=!!(unitIm.complete&&unitIm.naturalWidth
                  &&frameIm.complete&&frameIm.naturalWidth);
-  var frameW=PISTON_ART.frameW, frameH=frameW*191/144, frameY=PISTON_ART.frameY;
+  var frameW=PISTON_ART.frameW, frameH=PISTON_ART.frameH, frameY=PISTON_ART.frameY;
   var boreW=frameW*PISTON_ART.boreW, boreH=frameH*PISTON_ART.boreH;
   var boreTop=frameY+frameH*PISTON_ART.boreY, boreBot=boreTop+boreH;
   var unitW=boreW, unitH=unitW*150/84, headPxH=unitH*PISTON_ART.headH;
-  var headTop=spriteMode?boreTop+headPxH/2:104;
-  var headBot=spriteMode?boreBot-headPxH/2:182;
+  var headTop=spriteMode?boreTop+headPxH/2:103;
+  var headBot=spriteMode?boreBot-headPxH/2:159;
   var travel=headBot-headTop;
   for(var i=0;i<n;i++){
     var cx=pistonCx(n,i);
@@ -5180,11 +5186,11 @@ function drawPistons(R){
       continue;
     }
     /* cylinder block */
-    px(cx-27,96,54,98,grade?"#232c4a":"#1a2140");
+    px(cx-27,70,54,126,grade?"#232c4a":"#1a2140");
     ctx.strokeStyle=isActive?"#7fe7ff":isNext?"#5a6aa8":"#39437a";
     ctx.lineWidth=isActive?2:1;
-    ctx.strokeRect(cx-27,96,54,98);
-    px(cx-21,102,42,86,"#0d1226");                    /* bore */
+    ctx.strokeRect(cx-27,70,54,126);
+    px(cx-21,76,42,114,"#0d1226");                    /* bore */
     /* no zone bands/lines: the approach circle alone (drawn
        over everything below) carries the timing */
     /* piston head position */
@@ -5207,7 +5213,7 @@ function drawPistons(R){
              :grade==="nice"?"#ffb066":grade==="miss"?"#6b7290"
              :inPerf?"#fff3b0":inGood?"#ffd23f":isActive?"#f2c14e"
              :isNext?"#a9b2d8":"#5a6488";
-    px(cx-4,86,8,Math.max(0,hy-86),"#8a93a8");         /* rod */
+    px(cx-4,62,8,Math.max(0,hy-62),"#8a93a8");         /* rod */
     /* squash on the slam, recovering over the click */
     var squash=(grade&&i===sl.results.length-1&&sl.clickT>0)
       ?1-0.45*(sl.clickT/0.45):1;
@@ -5229,7 +5235,7 @@ function drawPistons(R){
                 :grade==="nice"?"#ffb066":"#ff9f43";
         var wscale=(grade==="perfect"?1.25+Math.min(0.5,sl.comboP*0.16):1)
                   *(cu<0.25?0.6+cu/0.25*0.55:1.15-(cu-0.25)*0.2);
-        popMsg(word,cx,84,17,wcol,wscale,Math.min(1,sl.clickT*3));
+        popMsg(word,cx,56,17,wcol,wscale,Math.min(1,sl.clickT*3));
         /* no onomatopoeia text: flash / shockwave / sparks
            below carry the hit feel instead */
       }
@@ -5255,7 +5261,7 @@ function drawPistons(R){
             :bf.grade==="good"?0.65:0.42;
     var bcol=bf.grade==="perfect"?"255,224,120"
             :bf.grade==="good"?"150,220,255":"255,180,110";
-    var by=176, be=1-Math.pow(1-bu,3);
+    var by=168, be=1-Math.pow(1-bu,3);
     /* light pillar on a just, fading as it widens */
     if(bf.grade==="perfect"&&bu<0.7){
       var pw2=10+34*be;
@@ -5312,12 +5318,12 @@ function drawPistons(R){
     ctx.strokeStyle="rgba("+rcol+","+(0.98*(1-ru)).toFixed(3)+")";
     ctx.lineWidth=Math.max(1,(ring.grade==="perfect"?6:4)*(1-ru)+1);
     ctx.beginPath();
-    ctx.ellipse(ring.cx,176,8+rmax*re,(8+rmax*re)*0.62,0,0,7);
+    ctx.ellipse(ring.cx,168,8+rmax*re,(8+rmax*re)*0.62,0,0,7);
     ctx.stroke();
     ctx.strokeStyle="rgba(255,255,255,"+(0.55*(1-ru)).toFixed(3)+")";
     ctx.lineWidth=1.5;
     ctx.beginPath();
-    ctx.ellipse(ring.cx,176,5+(rmax-9)*re,(5+(rmax-9)*re)*0.62,0,0,7);
+    ctx.ellipse(ring.cx,168,5+(rmax-9)*re,(5+(rmax-9)*re)*0.62,0,0,7);
     ctx.stroke();
   }
   /* burst particles, in colour, real time */
