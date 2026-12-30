@@ -943,6 +943,112 @@
     .story-stage img.stage-stand{ transition:none; }
   }
 
+  /* ---- story dialogue, normal main-screen layout ----
+     From the chapter title onward (and for the town meeting)
+     the conversation uses the same window composition as the
+     main screen instead of the black/dim backdrop: top =
+     area background + car, middle = place background +
+     standing sprite, below that the face window(s) beside
+     the area / wallet info windows, and the message window
+     along the bottom. The overlay is opaque in this mode,
+     so the screen behind it (menu mansion, rival list) can
+     never show through. Row heights are fixed tracks, so
+     hiding the faces / message for a title card does not
+     make the rest of the composition jump. */
+  #storyOverlay.show.normal{ display:grid;
+    --snw:min(calc(100vw - 12px), 640px,
+      calc((100dvh - 40px) * .66));
+    grid-template-columns:var(--snw);
+    grid-template-rows:26% minmax(0,1fr)
+      calc(var(--snw) * .29) 24%;
+    justify-content:center; gap:6px;
+    padding:6px 6px calc(6px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background:
+      radial-gradient(1200px 500px at 50% -120px, #24306b 0%, transparent 60%),
+      var(--bg); }
+  #storyOverlay.normal .story-normal-top{
+    height:auto; min-height:0; margin-bottom:0; }
+  #storyOverlay.normal .story-normal-mid{
+    flex:none; min-height:0; }
+  #storyNormalTop[hidden], #storyNormalMid[hidden]{ display:none; }
+  /* the town stage becomes the middle window */
+  #storyOverlay.normal .story-stage{ position:relative;
+    left:auto; top:auto; transform:none;
+    width:auto; height:100%; aspect-ratio:auto; }
+  #storyOverlay.normal .story-faces{ position:relative;
+    left:auto; right:auto; bottom:auto; height:100%;
+    display:flex; gap:6px; align-items:stretch; }
+  #storyOverlay.normal .story-facebox{ position:relative;
+    left:auto !important; right:auto !important; bottom:auto;
+    width:auto; height:100%; aspect-ratio:auto;
+    flex:0 0 29%; }
+  /* keep the face slots reserved while a card hides them,
+     so the info windows never slide sideways */
+  #storyOverlay.normal .story-facebox.left[hidden]{
+    display:block; visibility:hidden; }
+  #storyOverlay.normal.enemy-reserve .story-facebox.right[hidden]{
+    display:block; visibility:hidden; }
+  .story-normal-info{ display:none; }
+  #storyOverlay.normal .story-normal-info{ display:flex;
+    flex:1 1 0; min-width:0; gap:6px; align-items:flex-end; }
+  /* with the other speaker's face window also in the row,
+     side-by-side info windows get too narrow for the
+     wallet figure, so they stack instead */
+  #storyOverlay.normal.enemy-reserve .story-normal-info,
+  #storyOverlay.normal.enemy-present .story-normal-info{
+    flex-direction:column; align-items:stretch;
+    justify-content:flex-end; }
+  #storyOverlay.normal .story-normal-info .story-info{
+    height:calc(var(--snw) * .135); }
+  #storyOverlay.normal .story-normal-info .area{
+    font-size:calc(var(--snw) * .039); }
+  #storyOverlay.normal .story-normal-info .wallet{
+    margin:0; padding:0; background:none; border:0;
+    color:var(--green); font-size:calc(var(--snw) * .04);
+    white-space:nowrap; text-shadow:2px 2px 0 #000; }
+  #storyOverlay.normal .story-facebox .face-name{
+    font-size:calc(var(--snw) * .03); padding:3px 2px; }
+  #storyOverlay.normal .story-msgwin{ position:relative;
+    left:auto; bottom:auto; transform:none;
+    width:auto; height:100%; padding:14px 20px 26px; }
+  /* sound / skip stack at the top-right, clear of the
+     car name plate on the top window */
+  #storyOverlay.normal .story-sound{ left:auto; right:12px; top:64px; }
+
+  /* ---- gear menu (セーブ / ロード / トップメニュー) ---- */
+  #gearBtn{ position:fixed; top:10px; right:10px; z-index:97;
+    width:46px; height:46px; padding:0; font-size:24px;
+    line-height:1; color:var(--ink);
+    background:rgba(5,7,15,.82); border:2px solid var(--line);
+    border-radius:50%; }
+  #gearBtn[hidden]{ display:none; }
+  body.title-mode #gearBtn{ display:none; }
+  #gearBtn:disabled{ opacity:.35; cursor:default; }
+  /* keep the race header clear of the (disabled) gear */
+  body.racing .race-head{ padding-right:56px; }
+  #gearOverlay{ position:fixed; inset:0; z-index:98;
+    display:none; align-items:center; justify-content:center;
+    background:rgba(2,4,12,.62);
+    padding:16px 14px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  #gearOverlay.show{ display:flex; }
+  .gear-card{ width:min(92vw,400px); padding:20px 18px 16px; }
+  .gear-card h2{ margin:0 0 6px; font-size:21px; color:var(--yellow);
+    text-shadow:2px 2px 0 #000; }
+  .gear-msg{ margin:0 0 10px; min-height:1.5em; font-size:14px;
+    color:var(--cyan); }
+  .gear-list{ display:flex; flex-direction:column; gap:8px; }
+  .gear-list[hidden]{ display:none; }
+  .gear-btn{ min-height:50px; padding:10px 14px; text-align:left;
+    font-family:"DotGothic16",sans-serif; font-size:17px;
+    color:var(--ink); background:rgba(5,7,15,.72);
+    border:2px solid var(--line); }
+  .gear-btn:hover, .gear-btn:focus-visible{
+    border-color:var(--yellow); color:#ffe9a8; outline:none; }
+  .gear-btn:disabled{ color:#565e7d; cursor:default; }
+  .gear-btn:disabled:hover{ border-color:var(--line); color:#565e7d; }
+  .gear-confirm-text{ margin:0 0 14px; font-size:15.5px;
+    line-height:1.75; color:var(--ink); }
+
   /* ---- baito (part-time minigames) ---- */
   #menuScreen .cmd-menu{ display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; }
   .baito-cap-note{ margin:2px 0 0; font-size:12px; color:var(--sub); }
@@ -1034,6 +1140,26 @@
     <span class="card-chapter" id="storyCardChapter" hidden></span>
     <span class="card-title" id="storyCardTitle"></span>
   </div></div>
+  <!-- normal main-screen layout windows (chapter 1 onward):
+       top = area background + car, middle = place background
+       + standing sprite; the town stage below takes the
+       middle slot for the Koji meeting instead -->
+  <div class="hero win story-top story-normal-top" id="storyNormalTop" hidden>
+    <img class="bg" id="storyNormalBg" src="assets/menu-bg-tomiya.png" alt="">
+    <div class="car-wrap" id="storyNormalCar" data-brake="0">
+      <img class="car-sprite side" id="storyNormalCarImg" src="assets/sonica-side-a0-t0-v2.png" alt="">
+      <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
+    </div>
+    <div class="car-nameplate menu-plate">
+      <span class="maker" data-car="maker">ダイハツ</span>
+      <span class="cname" data-car="name">ソニカ</span>
+      <span class="grade" data-car="grade">RSリミテッド（青・FF）</span>
+    </div>
+  </div>
+  <div class="win story-home story-normal-mid" id="storyNormalMid" hidden>
+    <img class="home-bg" id="storyNormalMidBg" src="assets/story/bg-home.png" alt="主人公の家のリビング（マンションの室内）のドット絵背景">
+    <img class="hero-stand" id="storyNormalMidStand" src="assets/story/hero-stand-socks.png" alt="赤いジャケットの主人公の立ち絵（室内なので靴下）">
+  </div>
   <div class="win story-stage" id="storyStage" hidden>
     <img class="stage-bg" id="storyStageBg" src="assets/story/bg-town.png" alt="富谷の商店街と国道、緑の山並みのドット絵背景">
     <img class="stage-stand" id="storyStageStand" src="assets/story/koji-stand.png" alt="腕組みをして立つモヒカンの浩二の立ち絵">
@@ -1045,6 +1171,15 @@
       <img class="face-overlay" id="storyHeroBlink" src="assets/story/hero-face-blink.png" data-fallback-src="assets/story/顔瞬き.png" alt="" aria-hidden="true">
       <span class="face-name" id="storyHeroName"></span>
     </div>
+    <!-- area / wallet info windows, normal layout only -->
+    <div class="story-normal-info" id="storyNormalInfo">
+      <div class="win story-info">
+        <span class="area dot" id="storyNormalArea">富谷エリア</span>
+      </div>
+      <div class="win story-info">
+        <span class="wallet dot" id="storyNormalWallet" aria-label="所持金">¥0</span>
+      </div>
+    </div>
     <div class="win story-facebox right" id="storyEnemyFace" hidden>
       <img id="storyEnemyImg" src="assets/story/twilight-flat.png" alt="" style="visibility:hidden">
       <span class="face-name" id="storyEnemyName"></span>
@@ -1054,6 +1189,28 @@
     <span class="story-speaker" id="storySpeaker"></span>
     <p class="story-text" id="storyText"></p>
     <span class="story-next" id="storyNext" aria-hidden="true">▼</span>
+  </div>
+</div>
+
+<!-- ===== GEAR MENU (セーブ / ロード / トップメニュー) ===== -->
+<button id="gearBtn" type="button" aria-label="メニュー"
+  aria-haspopup="dialog" aria-expanded="false">⚙</button>
+<div id="gearOverlay" data-no-hold>
+  <div class="win gear-card" role="dialog" aria-modal="true"
+    aria-labelledby="gearTitle">
+    <h2 class="dot" id="gearTitle">メニュー</h2>
+    <p class="gear-msg" id="gearMsg" aria-live="polite"></p>
+    <div class="gear-list" id="gearMain">
+      <button class="gear-btn" type="button" data-gear="save">セーブ</button>
+      <button class="gear-btn" type="button" data-gear="load" id="gearLoadBtn">ロード</button>
+      <button class="gear-btn" type="button" data-gear="top">トップメニューに戻る</button>
+      <button class="gear-btn" type="button" data-gear="close">閉じる</button>
+    </div>
+    <div class="gear-list" id="gearConfirm" hidden>
+      <p class="gear-confirm-text" id="gearConfirmText"></p>
+      <button class="gear-btn" type="button" id="gearConfirmYes"></button>
+      <button class="gear-btn" type="button" id="gearConfirmNo">やめる</button>
+    </div>
   </div>
 </div>
 
@@ -2247,6 +2404,24 @@ function voiceBlip(who,ch){
   g.connect(AC.destination);
   o.start(t); o.stop(t+v.dur+0.02);
 }
+/* AI Jane's notification chime: a clear ポーン (sine
+   fundamental + faint octave, long soft decay) that rings
+   once when she starts speaking, before her line types out
+   (see showStoryMessage). Not per page, not per character. */
+function janeChime(){
+  if(!AC||!state.sound) return;
+  if(AC.state==="suspended") AC.resume();
+  var t=AC.currentTime;
+  [[1174.66,0.16],[2349.32,0.05]].forEach(function(part){
+    var o=AC.createOscillator(), g=AC.createGain();
+    o.type="sine"; o.frequency.value=part[0];
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(part[1],t+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.9);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t+0.95);
+  });
+}
 function syncSoundButtons(){
   var label="音："+(state.sound?"ON":"OFF");
   var b=$("soundBtn"); if(b) b.textContent=label;
@@ -2560,6 +2735,7 @@ function showBaito(id){
   $("baitoTitle").textContent=BAITO_TITLES[id];
   baitoGames[id].open();
   window.scrollTo(0,0);
+  syncGearBtn();
 }
 /* ---- destination unlocks (story gating) ----
    After the opening only 街に行く shows. Finishing the Koji
@@ -2620,6 +2796,13 @@ function showPlace(place){
   if(place==="town") rivalMode="zero";
   if(place==="touge") rivalMode="touge";
   var onMenu=place==="menu"||place==="baito";
+  /* no screen may linger over the next one: the race
+     screen only ever shows while a race is actually on */
+  if(!race&&!raceIntro){
+    $("raceScreen").style.display="none";
+    document.body.classList.remove(
+      "racing","touge-race","zero-race","touge-touch","zero-touch");
+  }
   $("homeScreen").style.display="";
   $("baitoScreen").style.display="none";
   $("menuScreen").style.display=onMenu?"":"none";
@@ -2645,6 +2828,7 @@ function showPlace(place){
   if(place==="town"||place==="touge") renderHome();
   if(onMenu){ updateWallet(); renderCmdUnlocks(); }
   window.scrollTo(0,0);
+  syncGearBtn();
 }
 /* Story main screen: if the home / standing art cannot
    load, drop those windows and fall back to the plain
@@ -2982,7 +3166,8 @@ function bindNav(){
     if(currentPlace==="title") return; /* title has its own keys */
     if(storyDlg) return; /* dialogue has its own keys */
     if(race||$("infoOverlay").classList.contains("show")
-       ||$("buyOverlay").classList.contains("show")) return;
+       ||$("buyOverlay").classList.contains("show")
+       ||gearMenuOpen()) return;
     if(e.key==="Escape"&&currentPlace==="baitoGame"){ showPlace("baito"); return; }
     if(e.key==="Escape"&&currentPlace!=="menu"){ showPlace("menu"); return; }
     if(currentPlace!=="menu"&&currentPlace!=="baito") return;
@@ -4284,6 +4469,7 @@ function startRace(rival){
   var reduced=heroReducedMotion();
   var intro={ rival:rival, timers:[], setupDone:false };
   raceIntro=intro;
+  syncGearBtn(); /* gear disabled from the intro on */
   ov.hidden=false;
   ov.className="";
   void ov.offsetWidth; /* reflow so the fade to black runs */
@@ -4314,6 +4500,7 @@ function finishRaceIntro(skipped){
   raceIntro=null;
   var ov=$("raceIntro");
   ov.className=""; ov.hidden=true;
+  syncGearBtn(); /* visible again, disabled while racing */
   /* a beat on the race screen before any conversation */
   if(race&&race.tutorial)
     race.tutorialReadyAt=performance.now()+(skipped?400:900);
@@ -9892,6 +10079,7 @@ function startKojiStory(){
   rivalMode="zero";
   startDialogue(STORY_KOJI_MEET,{
     backdrop:"dim", scene:"koji-town", enemy:"koji",
+    layout:"normal",
     /* staged entrance: town only at first, Koji's standing
        sprite on 「と思ったらいたー！」, his face window from
        his first line (manuscript cues) */
@@ -9991,6 +10179,41 @@ function expandStoryPages(messages){
   });
   return pages;
 }
+/* Normal-layout windows follow the live main screen: area
+   background + equipped car (with brake calipers and name
+   plate) on top, area / wallet in the info windows. The
+   middle window is the home background + standing hero,
+   except in town where the stage (town + Koji) takes the
+   slot. Called on dialogue start, on the chapter-card
+   switch, and on finish (storyDlg null = back to plain). */
+function syncStoryLayout(){
+  var d=storyDlg, ov=$("storyOverlay");
+  var normal=!!(d&&d.normal);
+  ov.classList.toggle("normal",normal);
+  ov.classList.toggle("enemy-reserve",
+    normal&&d.scene==="koji-town");
+  $("storyNormalTop").hidden=!normal;
+  $("storyNormalMid").hidden=!normal||d.scene==="koji-town";
+  if(!normal) return;
+  updateHeroCar();
+  var bg=$("menuBgImg"), nbg=$("storyNormalBg");
+  if(bg&&nbg){
+    if(nbg.getAttribute("src")!==bg.getAttribute("src"))
+      nbg.src=bg.getAttribute("src");
+    nbg.alt=bg.alt;
+  }
+  var car=$("heroCarImg"), ncar=$("storyNormalCarImg");
+  if(car&&ncar){
+    if(ncar.getAttribute("src")!==car.getAttribute("src"))
+      ncar.src=car.getAttribute("src");
+    ncar.alt=car.alt;
+  }
+  $("storyNormalCar").setAttribute("data-brake",state.tune.brake);
+  $("storyNormalArea").textContent=currentArea().name;
+  var w=$("storyNormalWallet");
+  w.textContent="¥"+state.wallet.toLocaleString("ja-JP");
+  w.setAttribute("aria-label","所持金 "+yen(state.wallet));
+}
 function startDialogue(messages,opts){
   opts=opts||{};
   if(document.fonts&&document.fonts.load&&messages.some(function(m){
@@ -10008,12 +10231,22 @@ function startDialogue(messages,opts){
     enemyName:!opts.enemyStaged&&opts.enemy&&STORY_ENEMY[opts.enemy]
       ?STORY_ENEMY[opts.enemy].name:"",
     scene:opts.scene||"",
+    /* normal main-screen layout: from the chapter title
+       onward in the opening (pendingNormal flips it when
+       the first line after the card shows, under the black
+       fade), and for whole scenes that ask for it (the
+       town meeting). The pre-chapter opening stays on the
+       black backdrop, battle dialogue stays over the race. */
+    normal:opts.layout==="normal", pendingNormal:false,
+    prevSpeaker:"",
     cardSeq:null, cardTimers:[],
     onEnd:opts.onEnd||null, skipArmUntil:0, skipTimer:null
   };
   resetStoryCard();
   ov.className="show "+(opts.backdrop==="black"?"black":"dim")
     +(opts.sides==="battle"?" battle-sides":"");
+  syncStoryLayout();
+  syncGearBtn();
   /* central town window only for the Koji meeting; if its
      art failed to load, fall back to the plain dimmed
      dialogue over the menu */
@@ -10140,6 +10373,9 @@ function startCardSequence(m){
     }
   }
   var split=brush?null:text.match(/^(第[^章\s　]+章)[\s　]+(.+)$/);
+  /* a chapter title switches the conversation to the
+     normal main-screen layout from the next line on */
+  if(split) d.pendingNormal=true;
   var chapter=$("storyCardChapter");
   chapter.hidden=!split;
   chapter.textContent=split?split[1]:"";
@@ -10228,6 +10464,19 @@ function showStoryMessage(){
     startCardSequence(m);
     return;
   }
+  /* first line after a chapter card: normal layout from
+     here on (still under the black fade when arriving via
+     endCardSequence, so the switch itself is never seen) */
+  if(d.pendingNormal){
+    d.pendingNormal=false;
+    d.normal=true;
+  }
+  syncStoryLayout();
+  /* AI Jane rings her ポーン once when she starts speaking
+     (a fresh speech, not every page of it), then the line
+     types out after a beat */
+  var janeStart=m.w==="jane"&&!m.blank&&d.prevSpeaker!=="jane";
+  if(!m.blank) d.prevSpeaker=m.w;
   card.className="story-card";
   win.hidden=false;
   /* the town stage returns after a card hid it */
@@ -10253,7 +10502,10 @@ function showStoryMessage(){
      made the hero laugh along before his own reaction). */
   if(m.w==="hero")
     d.heroExpr=HERO_FACE_SRC[m.e]?m.e:"normal";
-  if(m.w==="nar"){
+  /* narration hides the faces on the black backdrop; in
+     the normal layout the face window is part of the
+     screen, so it stays (dimmed) like on the main screen */
+  if(m.w==="nar"&&!d.normal){
     heroBox.hidden=true;
   }else{
     heroBox.hidden=false;
@@ -10265,7 +10517,7 @@ function showStoryMessage(){
      "phone" (つま子と息子が電話越しに話す場面) shows no
      opponent name or face either -- d.enemyWho/enemyName
      stay set, so his window returns on the next line */
-  if(m.w==="nar"||m.w==="phone"||!d.enemyWho){
+  if(m.w==="phone"||!d.enemyWho||(m.w==="nar"&&!d.normal)){
     enemyBox.hidden=true;
   }else{
     enemyBox.hidden=false;
@@ -10275,6 +10527,8 @@ function showStoryMessage(){
     $("storyEnemyName").textContent=d.enemyName;
     enemyBox.classList.toggle("dimmed",m.w!==d.enemyWho);
   }
+  $("storyOverlay").classList.toggle("enemy-present",
+    !enemyBox.hidden);
   /* the blank pause page writes nothing at all in the
      window, not even the speaker's name */
   var speaker=m.blank?""
@@ -10285,40 +10539,53 @@ function showStoryMessage(){
   var textEl=$("storyText");
   textEl.className="story-text"+(m.w==="nar"?" narration":"");
   d.fullText=storyText(m.t);
-  if(heroReducedMotion()||d.fullText.length===0){
-    textEl.textContent=d.fullText;
-    d.typing=false;
-    $("storyNext").classList.add("show");
-    scheduleStoryBlink();
-    return;
-  }
-  textEl.textContent="";
-  textEl.scrollTop=0;
-  d.typing=true;
-  /* mouth flaps while the hero's line appears */
-  if(m.w==="hero"&&d.heroExpr==="normal"){
-    var talk=$("storyHeroTalk");
-    if(talk&&talk.naturalWidth>0){
-      var open=true;
-      talk.classList.add("on");
-      d.talkTimer=setInterval(function(){
-        open=!open;
-        talk.classList.toggle("on",open);
-      },140);
+  function startTyping(){
+    if(storyDlg!==d) return;
+    if(heroReducedMotion()||d.fullText.length===0){
+      textEl.textContent=d.fullText;
+      d.typing=false;
+      $("storyNext").classList.add("show");
+      scheduleStoryBlink();
+      return;
     }
+    textEl.textContent="";
+    textEl.scrollTop=0;
+    d.typing=true;
+    /* mouth flaps while the hero's line appears */
+    if(m.w==="hero"&&d.heroExpr==="normal"){
+      var talk=$("storyHeroTalk");
+      if(talk&&talk.naturalWidth>0){
+        var open=true;
+        talk.classList.add("on");
+        d.talkTimer=setInterval(function(){
+          open=!open;
+          talk.classList.toggle("on",open);
+        },140);
+      }
+    }
+    var chars=d.fullText.split(""), shown=0;
+    d.timer=setInterval(function(){
+      shown++;
+      textEl.textContent=chars.slice(0,shown).join("");
+      textEl.scrollTop=textEl.scrollHeight;
+      voiceBlip(m.w,chars[shown-1]);
+      if(shown>=chars.length) completeStoryLine();
+    },m.slow?STORY_CHAR_MS_SLOW:STORY_CHAR_MS);
   }
-  var chars=d.fullText.split(""), shown=0;
-  d.timer=setInterval(function(){
-    shown++;
-    textEl.textContent=chars.slice(0,shown).join("");
-    textEl.scrollTop=textEl.scrollHeight;
-    voiceBlip(m.w,chars[shown-1]);
-    if(shown>=chars.length) completeStoryLine();
-  },m.slow?STORY_CHAR_MS_SLOW:STORY_CHAR_MS);
+  if(janeStart){
+    /* ポーン first, then she speaks; a tap during the beat
+       completes the line at once, like a tap while typing */
+    janeChime();
+    textEl.textContent="";
+    textEl.scrollTop=0;
+    d.typing=true;
+    d.timer=setTimeout(startTyping,520);
+  }else startTyping();
 }
 function completeStoryLine(){
   var d=storyDlg; if(!d) return;
-  if(d.timer){ clearInterval(d.timer); d.timer=null; }
+  if(d.timer){ clearInterval(d.timer); clearTimeout(d.timer);
+    d.timer=null; }
   stopStoryTalk();
   d.typing=false;
   $("storyText").textContent=d.fullText;
@@ -10341,15 +10608,17 @@ function advanceDialogue(){
 }
 function finishDialogue(skipped){
   var d=storyDlg; if(!d) return;
-  if(d.timer) clearInterval(d.timer);
+  if(d.timer){ clearInterval(d.timer); clearTimeout(d.timer); }
   stopStoryTalk();
   stopStoryBlink();
   if(d.skipTimer) clearTimeout(d.skipTimer);
   clearCardTimers();
   storyDlg=null;
+  syncStoryLayout();
   $("storyOverlay").className="";
   resetStoryCard();
   $("storyStage").hidden=true;
+  syncGearBtn();
   if(d.onEnd) d.onEnd(skipped);
 }
 var storyStageFailed=false;
@@ -10415,6 +10684,168 @@ function initDialogue(){
       advanceDialogue();
     }
   });
+}
+
+/* ================= gear menu =================
+   ⚙ at the top-right: セーブ writes the current state,
+   ロード returns to the saved state (with confirmation),
+   トップメニューに戻る goes back to the title screen
+   (confirming that unsaved progress is lost). The button
+   is disabled while a race (or its intro) is running, so
+   a stray tap can never interrupt a battle, and hidden on
+   the title screen and during story dialogue, which have
+   their own controls in that corner. */
+var gearConfirmAction=null;
+function syncGearBtn(){
+  var b=$("gearBtn"); if(!b) return;
+  var racing=!!race||!!raceIntro;
+  b.disabled=racing;
+  b.hidden=!!storyDlg||!!raceIntro||currentPlace==="title";
+  b.setAttribute("aria-label",
+    racing?"メニュー（レース中は使えません）":"メニュー");
+  if(racing||b.hidden) closeGearMenu();
+}
+function gearMenuOpen(){
+  return $("gearOverlay").classList.contains("show");
+}
+function showGearMain(msg){
+  gearConfirmAction=null;
+  $("gearConfirm").hidden=true;
+  $("gearMain").hidden=false;
+  $("gearMsg").textContent=msg||"";
+  $("gearLoadBtn").disabled=!saveExists;
+}
+function openGearMenu(){
+  if($("gearBtn").disabled||$("gearBtn").hidden) return;
+  showGearMain("");
+  $("gearOverlay").classList.add("show");
+  $("gearBtn").setAttribute("aria-expanded","true");
+  var first=$("gearMain").querySelector(".gear-btn");
+  if(first) first.focus();
+}
+function closeGearMenu(){
+  var ov=$("gearOverlay"); if(!ov) return;
+  ov.classList.remove("show");
+  gearConfirmAction=null;
+  var b=$("gearBtn");
+  if(b) b.setAttribute("aria-expanded","false");
+}
+function showGearConfirm(action,text,yesLabel){
+  gearConfirmAction=action;
+  $("gearMain").hidden=true;
+  $("gearConfirm").hidden=false;
+  $("gearMsg").textContent="";
+  $("gearConfirmText").textContent=text;
+  $("gearConfirmYes").textContent=yesLabel;
+  $("gearConfirmNo").focus();
+}
+/* nothing from the previous screen may linger across a
+   load / return-to-title: dialogs, baito, race result */
+function closeTransientScreens(){
+  closeInfo();
+  closeBuyPreview();
+  if(activeBaito&&baitoGames) baitoGames[activeBaito].close();
+  activeBaito=null;
+  $("baitoScreen").style.display="none";
+  if(!race&&!raceIntro) $("raceScreen").style.display="none";
+  $("resultBox").classList.remove("show");
+  engineSound(0,false);
+}
+function gearSave(){
+  saveGame();
+  showGearMain(saveExists?"セーブしました。":"セーブできませんでした。");
+}
+function gearLoad(){
+  var raw=null;
+  try{ raw=localStorage.getItem(SAVE_KEY); }catch(e){}
+  if(!raw||!applySave(JSON.parse(raw))){
+    showGearMain("セーブデータがありません。");
+    return;
+  }
+  saveExists=true;
+  testSession=false;
+  oyajiFlash=null;
+  closeGearMenu();
+  closeTransientScreens();
+  syncSoundButtons();
+  renderModeControls(); renderHome(); renderParts();
+  renderTendency(); updateWallet();
+  if(!state.story.opening&&state.heroName){
+    /* saved mid-opening: resume it, like つづきから */
+    document.body.classList.remove("title-mode");
+    $("titleScreen").hidden=true;
+    $("homeScreen").style.display="";
+    startOpening();
+  }else{
+    document.body.classList.remove("title-mode");
+    $("titleScreen").hidden=true;
+    showPlace("menu");
+  }
+  syncGearBtn();
+}
+function returnToTitle(){
+  closeGearMenu();
+  closeTransientScreens();
+  testSession=false;
+  currentPlace="title";
+  /* reset the title to its main menu, with つづきから
+     reflecting whatever is saved now */
+  $("titleConfirm").hidden=true;
+  $("titleName").hidden=true;
+  $("titleMenu").style.display="";
+  var cont=$("titleContinue");
+  cont.disabled=!saveExists;
+  $("titleContinueSub").textContent=
+    saveExists?"":"セーブデータがありません";
+  var btns=$("titleMenu").querySelectorAll(".title-btn");
+  for(var i=0;i<btns.length;i++)
+    btns[i].classList.toggle("sel",
+      btns[i].getAttribute("data-title")
+        ===(saveExists?"continue":"new"));
+  $("titleScreen").hidden=false;
+  document.body.classList.add("title-mode");
+  document.body.classList.remove("menu-mode");
+  window.scrollTo(0,0);
+  syncGearBtn();
+}
+function initGear(){
+  $("gearBtn").addEventListener("click",function(){
+    if(gearMenuOpen()) closeGearMenu();
+    else openGearMenu();
+  });
+  $("gearOverlay").addEventListener("click",function(e){
+    if(e.target===this) closeGearMenu();
+  });
+  [].forEach.call(document.querySelectorAll("[data-gear]"),
+    function(btn){
+      btn.addEventListener("click",function(){
+        var act=btn.getAttribute("data-gear");
+        if(act==="save") gearSave();
+        else if(act==="load") showGearConfirm("load",
+          "保存されている状態に戻ります。今の進行は失われます。よろしいですか？",
+          "ロードする");
+        else if(act==="top") showGearConfirm("top",
+          "トップメニューに戻ります。セーブしていない進行は失われます。よろしいですか？",
+          "トップメニューに戻る");
+        else closeGearMenu();
+      });
+    });
+  $("gearConfirmYes").addEventListener("click",function(){
+    var act=gearConfirmAction;
+    if(act==="load") gearLoad();
+    else if(act==="top") returnToTitle();
+  });
+  $("gearConfirmNo").addEventListener("click",function(){
+    showGearMain("");
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape"&&gearMenuOpen()){
+      e.preventDefault();
+      if(gearConfirmAction) showGearMain("");
+      else closeGearMenu();
+    }
+  });
+  syncGearBtn();
 }
 
 /* ================= title screen =================
@@ -10567,6 +10998,7 @@ bindTuning();
 bindNav();
 renderHome();
 initDialogue();
+initGear();
 initTitle();
 
 
