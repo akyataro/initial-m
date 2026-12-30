@@ -1137,16 +1137,20 @@ function radarScores(t){
    white); pistons must be tapped into their zone one by one,
    click by click. The PERFECT (just) zone is narrow -- about
    half its old width -- inside GOOD and NICE zones, and every
-   piston falls at its own speed, curve and interval. */
+   piston falls at its own speed, curve and interval. The fall
+   itself is a touch slower than it was and time eases further
+   right around the just point (updateSlow), so the moment the
+   approach circle merges is readable; the judgement widths
+   themselves are unchanged. */
 var NITRO_TYPES={
   front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:0.95, dur:3.0,
-          sweep:1.25, perfHalf:0.055, goodHalf:0.19, niceHalf:0.28,
+          sweep:1.38, perfHalf:0.055, goodHalf:0.19, niceHalf:0.28,
           short:"3速で使用可・短く強めに噴く", eff:"3速で使用可（シフト直後を避けて開く）。落下は速め、ジャストは狭い。序盤に短く強めに噴く。" },
   mid:{ name:"中盤ロング型", gear:4, lo:0.31, hi:0.43, add:0.75, dur:5.5,
-        sweep:1.08, perfHalf:0.070, goodHalf:0.22, niceHalf:0.31,
+        sweep:1.19, perfHalf:0.070, goodHalf:0.22, niceHalf:0.31,
         short:"5速で使用可・長く穏やかに噴く", eff:"5速で使用可（シフト直後を避けて開く）。落下はゆっくりめ、ジャストは3タイプで一番広い（それでも狭い）。中盤に長く穏やかに噴く。" },
   last:{ name:"終盤ラスト型", gear:5, lo:0.46, hi:0.58, add:1.45, dur:4.0,
-         sweep:0.92, perfHalf:0.048, goodHalf:0.17, niceHalf:0.26,
+         sweep:1.01, perfHalf:0.048, goodHalf:0.17, niceHalf:0.26,
          short:"6速で使用可・強く短く噴く", eff:"6速で使用可（シフト直後を避けて開く）。落下が最も速くジャストも一番狭い。終盤に強く短く噴く。" }
 };
 function nitroPistonCount(lv){ return lv>=1?lv+2:0; } /* Lv1=3 Lv2=4 Lv3=5 */
@@ -3497,7 +3501,11 @@ function newZeroRace(rival){
        before the next one -- so a memorised rhythm or blind
        mashing cannot land the narrow just zone. The first
        piston is a gentle read; later ones vary more. Time to
-       the center is kept reactable (about 0.45-1.05s). */
+       the center is kept reactable (about 0.50-1.16s, before
+       the extra easing right around the just point). The
+       pause between pistons is trimmed to match, so the whole
+       slow-motion stretch -- which the race clock counts --
+       stays about as long as it was despite the slower fall. */
     var plan=[];
     for(var pi=0;pi<R.nitroCount;pi++){
       var first=pi===0;
@@ -3508,10 +3516,10 @@ function newZeroRace(rival){
       var curves=first?[1]:[0.85,1,1,1.18,1.32];
       var curve=curves[Math.floor(Math.random()*curves.length)];
       var tCenter=sweep*Math.pow(center,1/curve);
-      if(tCenter<0.45) sweep*=0.45/tCenter;
-      if(tCenter>1.05) sweep*=1.05/tCenter;
+      if(tCenter<0.50) sweep*=0.50/tCenter;
+      if(tCenter>1.16) sweep*=1.16/tCenter;
       plan.push({ center:center, sweep:sweep, curve:curve,
-                  gap:0.24+Math.random()*0.18 });
+                  gap:0.16+Math.random()*0.14 });
     }
     var motes=[];
     for(var mi=0;mi<30;mi++)
@@ -3523,7 +3531,7 @@ function newZeroRace(rival){
              weak:R.gear>nitro.gear, comboP:0, maxComboP:0, shake:0,
              clickT:0, clickGrade:"", lastCx:240, scale:1,
              rings:[], parts:[], bursts:[], motes:motes,
-             flashT:0, flashGrade:"" };
+             flashT:0, flashGrade:"", hitStopT:0, timeFactor:1 };
     R.msgT=0; /* piston panel carries the prompt */
     /* time stops: a white flash, then colour drains away and
        the world crawls (scale ramps 1 -> 0.08 in updateSlow) */
@@ -3548,7 +3556,8 @@ function newZeroRace(rival){
     sl.results.push(grade);
     sl.clickGrade=grade; sl.clickT=0.45;
     sl.flashGrade=grade;
-    sl.flashT=grade==="perfect"?0.48:grade==="good"?0.30:0.20;
+    sl.flashT=grade==="perfect"?0.60:grade==="good"?0.30
+             :grade==="nice"?0.20:0.16;
     sl.lastCx=pistonCx(sl.plan.length,sl.idx);
     var cx=sl.lastCx, hy=182; /* slammed home at the bore bottom */
     function burst(n,cols,spd,size){
@@ -3563,6 +3572,14 @@ function newZeroRace(rival){
     if(grade==="perfect"){
       sl.comboP++; sl.maxComboP=Math.max(sl.maxComboP,sl.comboP);
       sl.shake=1.0+Math.min(1.1,sl.comboP*0.32);
+      /* hit-stop: the whole scene freezes for a beat on a just
+         (longer as the chain grows) under a strong white-gold
+         flash -- GOOD/NICE/miss get neither, so a just lands
+         unmistakably harder. The race clock pauses with it
+         (R.update), so the freeze itself costs no time. */
+      sl.hitStopT=Math.min(0.16,0.07+0.025*sl.comboP);
+      R.flash=Math.max(R.flash,0.60+Math.min(0.35,sl.comboP*0.12));
+      R.flashColor="255,242,205";
       /* click ladder: each consecutive just clicks higher and
          bursts bigger -- the panel itself starts to glow */
       beep(740+sl.idx*160+sl.comboP*140,0.09,"square",0.10);
@@ -3641,6 +3658,18 @@ function newZeroRace(rival){
   }
   function updateSlow(dt){
     var sl=R.slow; if(!sl) return;
+    /* hit-stop after a just: pistons, particles, motes and the
+       world (scale 0) all freeze for a beat; only the flash
+       and the grade word keep moving, so the impact frame
+       reads as a held flash rather than a stutter. The race
+       clock pauses too (see R.update). */
+    if(sl.hitStopT>0){
+      sl.hitStopT=Math.max(0,sl.hitStopT-dt);
+      if(sl.clickT>0)sl.clickT-=dt;
+      if(sl.flashT>0)sl.flashT-=dt;
+      sl.scale=0;
+      return;
+    }
     sl.t+=dt; sl.age+=dt;
     sl.shake*=Math.exp(-9*dt);
     if(sl.clickT>0)sl.clickT-=dt;
@@ -3655,6 +3684,10 @@ function newZeroRace(rival){
     } else if(sl.phase==="outro"){
       var ou=clamp(sl.t/0.5,0,1);
       sl.scale=0.08+(1-0.08)*ou*ou;
+    } else if(sl.phase==="piston"){
+      /* the world eases with the piston around the just point
+         (timeFactor, below): x0.08 dipping to about x0.066 */
+      sl.scale=0.08*(0.55+0.45*(sl.timeFactor||1));
     } else sl.scale=0.08;
     /* the clock hand creeps at world speed */
     R.slowClock+=dt*sl.scale*2.4;
@@ -3683,14 +3716,27 @@ function newZeroRace(rival){
     function startPiston(){
       var pl=sl.plan[sl.idx];
       sl.phase="piston"; sl.t=0; sl.needle=0; sl.needleT=0;
-      sl.center=pl.center;
+      sl.center=pl.center; sl.timeFactor=1;
       beep(520+sl.idx*60,0.06,"sine",0.04);
     }
     if(sl.phase==="intro"&&sl.t>=0.5){
       startPiston();
     } else if(sl.phase==="piston"){
       var cur=sl.plan[sl.idx];
-      sl.needleT+=dt;
+      /* time eases right around the just point: within twice
+         the PERFECT half-width of the centre the fall slows
+         smoothly to x0.62 at the centre itself (and back up
+         past it), so the approach circle's merge can be read
+         instead of rushing past. The judgement widths are
+         untouched -- only how long the head spends in them. */
+      var dNow=Math.abs(sl.needle-sl.center), ramp=nitro.perfHalf*2;
+      var tf=1;
+      if(dNow<ramp){
+        var u=1-dNow/ramp;
+        tf=1-0.38*u*u*(3-2*u);
+      }
+      sl.timeFactor=tf;
+      sl.needleT+=dt*tf;
       sl.needle=Math.pow(sl.needleT/cur.sweep,cur.curve);
       /* let it fall past the NICE zone: a miss, move on */
       if(sl.needle>cur.center+nitro.niceHalf+0.02) judgePiston();
@@ -3834,7 +3880,9 @@ function newZeroRace(rival){
       return;
     }
     if(R.phase==="run"){
-      R.raceT+=dt;
+      /* the just hit-stop freezes the race clock with the
+         scene, so landing a just never costs time */
+      if(!(R.slow&&R.slow.hitStopT>0)) R.raceT+=dt;
       R.gearT+=pdt;
       if(R.shiftPhase==="down") R.downT+=pdt;
       R.autoShift(); /* passed a zone: advance with a miss */
@@ -4640,16 +4688,18 @@ function drawSlowClock(R,alpha,scale){
 function drawApproachCircle(R,cx,zc,dist,prox,inPerf){
   /* Kept small (target diameter 20px, approach ring at most
      62px across -- inside one piston frame, never spilling
-     over the neighbours). The radius curve is steep near the
-     centre, so the last few pixels of gap close visibly and
-     the two rings merge in one readable instant instead of
-     creeping together. White and the glow are reserved for
-     that merge: entering the PERFECT zone alone no longer
-     turns the ring white, so the exact just point (dist = 0,
-     rings perfectly overlapping) is unmistakable. */
+     over the neighbours). The radius curve (exponent 0.85)
+     closes the gap at a near-even rate with only a gentle
+     quickening, instead of the old curve's rush in the last
+     few pixels; on top of that the fall itself eases around
+     the just point (updateSlow's timeFactor), so the final
+     close visibly settles onto the target. Colour carries
+     the state: cyan on the way in, green the moment the head
+     enters the just (PERFECT) zone, and white only at the
+     exact merge (dist = 0, rings perfectly overlapping). */
   var targetR=10;
   var ratio=clamp(dist/0.62,0,1);
-  var r=targetR+21*Math.pow(ratio,0.6);
+  var r=targetR+21*Math.pow(ratio,0.85);
   var gap=r-targetR;
   /* snap: 0 until the gap is under ~4.5px, then ramps to 1
      exactly as the rings overlap; locked covers the closest
@@ -4657,26 +4707,29 @@ function drawApproachCircle(R,cx,zc,dist,prox,inPerf){
   var snap=clamp(1-gap/4.5,0,1);
   var locked=gap<=1.6;
   var pulse=0.55+0.45*Math.sin(R.t*(7+16*prox));
-  /* the approach ring stays cyan (brightening as it closes)
-     so it never blends into the gold target ring or the gold
-     in-zone head tint; white is only for the merge itself */
+  /* cyan brightening as it closes, so it never blends into
+     the gold target ring or the gold in-zone head tint;
+     green inside the just zone; white only for the merge */
   var cr=Math.round(90+90*prox), cg=Math.round(220+25*prox),
       cb=255;
-  var col=locked?"255,255,255":cr+","+cg+","+cb;
+  var col=locked?"255,255,255":inPerf?"74,222,128":cr+","+cg+","+cb;
   var alpha=0.82+0.18*prox;
   ctx.save();
   ctx.lineCap="round";
-  /* glow halo that swells only in the final approach */
+  /* glow halo that swells only in the final approach --
+     green while inside the just zone, gold before it */
   if(snap>0){
-    ctx.strokeStyle="rgba(255,214,80,"
+    ctx.strokeStyle="rgba("+(inPerf?"74,222,128":"255,214,80")+","
       +(snap*(0.35+0.35*pulse)).toFixed(2)+")";
     ctx.lineWidth=7+3*snap;
     ctx.beginPath(); ctx.arc(cx,zc,targetR,0,7); ctx.stroke();
   }
   /* fixed target circle at the just centre, filling in as
-     the head closes in and flashing solid at the merge */
-  ctx.fillStyle="rgba(255,214,80,"
-    +(0.06+0.16*prox+0.38*snap).toFixed(2)+")";
+     the head closes in (green once in the just zone) and
+     flashing solid at the merge */
+  ctx.fillStyle=inPerf
+    ? "rgba(74,222,128,"+(0.20+0.34*snap).toFixed(2)+")"
+    : "rgba(255,214,80,"+(0.06+0.16*prox+0.38*snap).toFixed(2)+")";
   ctx.beginPath(); ctx.arc(cx,zc,targetR,0,7); ctx.fill();
   ctx.strokeStyle="rgba(5,8,20,.85)"; ctx.lineWidth=5.5;
   ctx.beginPath(); ctx.arc(cx,zc,targetR,0,7); ctx.stroke();
@@ -4693,7 +4746,7 @@ function drawApproachCircle(R,cx,zc,dist,prox,inPerf){
     ctx.beginPath(); ctx.arc(cx,zc,r,0,7); ctx.stroke();
   }
   ctx.strokeStyle="rgba("+col+","+alpha.toFixed(2)+")";
-  ctx.lineWidth=locked?1.8:3;
+  ctx.lineWidth=locked?1.8:inPerf?3.8:3;
   ctx.beginPath(); ctx.arc(cx,zc,r,0,7); ctx.stroke();
   /* diagonal ticks riding on the ring, so the shrink reads
      even against the piston head; they stretch and turn
@@ -4718,7 +4771,7 @@ function drawApproachCircle(R,cx,zc,dist,prox,inPerf){
   /* centre dot: the exact just point, swelling at the merge */
   ctx.fillStyle="rgba(5,8,20,.85)";
   ctx.beginPath(); ctx.arc(cx,zc,2.8+1.6*snap,0,7); ctx.fill();
-  ctx.fillStyle=locked?"#ffffff":"#ffe678";
+  ctx.fillStyle=locked?"#ffffff":inPerf?"#4ade80":"#ffe678";
   ctx.beginPath(); ctx.arc(cx,zc,1.8+1.6*snap,0,7); ctx.fill();
   ctx.restore();
 }
@@ -4837,12 +4890,18 @@ function drawPistons(R){
   ctx.strokeStyle=sl.comboP>=3?"#ffe678":sl.comboP>=2?"#ffd23f":"#35d0e6";
   ctx.lineWidth=2+Math.min(2,sl.comboP);
   ctx.strokeRect(px0,py0,pw,ph);
-  /* judgement flash washing over the panel */
+  /* judgement flash washing over the panel: a just floods it
+     white-gold (held through the hit-stop), GOOD/NICE/miss
+     only tint it, so the grades feel clearly apart */
   if(sl.flashT>0){
-    var fc=sl.flashGrade==="perfect"?"255,214,80"
+    var fc=sl.flashGrade==="perfect"?"255,240,200"
           :sl.flashGrade==="good"?"110,200,240"
           :sl.flashGrade==="nice"?"255,170,90":"150,158,185";
-    ctx.fillStyle="rgba("+fc+","+(Math.min(0.42,sl.flashT*0.85)).toFixed(3)+")";
+    var fa=sl.flashGrade==="perfect"?Math.min(0.80,sl.flashT*1.6)
+          :sl.flashGrade==="good"?Math.min(0.34,sl.flashT*1.1)
+          :sl.flashGrade==="nice"?Math.min(0.26,sl.flashT*1.2)
+          :Math.min(0.20,sl.flashT*0.9);
+    ctx.fillStyle="rgba("+fc+","+fa.toFixed(3)+")";
     ctx.fillRect(px0,py0,pw,ph);
   }
   ctx.font="16px DotGothic16, sans-serif"; ctx.textAlign="center";
