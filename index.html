@@ -9439,7 +9439,13 @@ var testSession=false;
 var storyDlg=null;
 /* cue: optional staging cue fired when the line's first page
    shows -- "stand" reveals the stage standing sprite,
-   "face" reveals the enemy face window */
+   "face" reveals the enemy face window.
+   e is the speaker's expression: one key for the whole
+   entry, or an array with one key per page (newline) when
+   the emotion only starts partway through -- the face must
+   never anticipate a later page's feeling (e.g. the hero
+   comes home tired, and only looks surprised once he sees
+   his family is gone). "" means the normal face. */
 function DL(w,t,e,n,cue){
   return { w:w, t:t, e:e||"", n:n||"", cue:cue||"" };
 }
@@ -9449,7 +9455,7 @@ function storyText(t){
 }
 /* --- manuscript: opening + chapter 1 (● = narration) --- */
 var STORY_OPENING=[
-  DL("hero","ふぅー。今日も仕事疲れたなー。ただいまーっ・・・！\nってあれ！つま子と息子がいない！\n・・・え！もしかしてさらわれた！？","surprise"),
+  DL("hero","ふぅー。今日も仕事疲れたなー。ただいまーっ・・・！\nってあれ！つま子と息子がいない！\n・・・え！もしかしてさらわれた！？",["sleepy","surprise","surprise"]),
   DL("nar","プルルルル・・・"),
   DL("hero","あっ。電話だ。もしもーし"),
   DL("tw","クックックッ・・・\nお前の妻と息子はさらった。","grin","？？？"),
@@ -9475,23 +9481,23 @@ var STORY_OPENING=[
   DL("hero","あ。ごめん。ゲームに夢中になっちゃって。\nまじでごめん。\nまじでごめんね wow wow まじでごめんね","embarrassed"),
   DL("tw","いや急にSixTONESの楽曲「マイオンリー」の印象的なフレーズの空耳を歌いださないで？\nほんとしっかりしてほしい。\nじゃあ本題ね？","troubled","？？？"),
   DL("tw","クックックッ・・・\nお前の妻と息子はさらった。","grin","？？？"),
-  DL("hero","えっ！そこから？初めからやり直しなの？\nめんどくさっ！","angry"),
+  DL("hero","えっ！そこから？初めからやり直しなの？\nめんどくさっ！",["surprise","angry"]),
   DL("tw","クックックッ・・・\nお前の妻と息子はさらった。","grin","？？？"),
-  DL("hero","え。あ、あー。\nおまえは一体誰だ！","confused"),
+  DL("hero","え。あ、あー。\nおまえは一体誰だ！",["confused","serious"]),
   DL("tw","クックックッ・・・\n私の名か。そうだな。\n仮に夕闇の貴公子、ミスタートワイライトとでも名乗っておこうか","grin"),
   DL("hero","えっ","surprise"),
   DL("hero","えっ・・・","surprise"),
   DL("hero","もう一回いい？","confused"),
   DL("tw","えっ\nいや、だから、夕闇の貴公子、ミスタートワイライト・・・","stunned"),
-  DL("hero","うわー。聞き間違いじゃなかったかー\nちょっと、引くほどダサいわ・・・\n共感性羞恥でこっちまで恥ずかしくなってきた。\n考えてそれってまじなのかぁ・・・","smug"),
+  DL("hero","うわー。聞き間違いじゃなかったかー\nちょっと、引くほどダサいわ・・・\n共感性羞恥でこっちまで恥ずかしくなってきた。\n考えてそれってまじなのかぁ・・・",["confused","smug","embarrassed","smug"]),
   DL("tw","・・・うるさいうるさいうるさあああああい！\nいいの！もう俺は夕闇の貴公子でいいの！\nていうか人のセンスに文句言うのって人としてどうかと思う！\nそういう時代遅れの感性こそダサいんじゃないかなって思いますけどおおおおお！","shout"),
-  DL("hero","うるさっ！声でかっ！\nもういいよそれで。","angry"),
+  DL("hero","うるさっ！声でかっ！\nもういいよそれで。",["angry",""]),
   DL("hero","・・・それで、つま子と息子は無事なんだろうな？","serious"),
   DL("tw","クックックッ・・・\nもちろん無事だとも。ほら\n「あなたっ！私は無事よ！」\n「パパー。助けてー」","grin"),
-  DL("hero","つま子！息子！\n・・・クッ！夕闇の貴公子！貴様一体何が目的なんだっ！","angry"),
+  DL("hero","つま子！息子！\n・・・クッ！夕闇の貴公子！貴様一体何が目的なんだっ！",["happy","angry"]),
   DL("tw","は？\nゆうやみのきこうし・・？\n・・・・・・あっ私の事か。","stunned"),
   DL("tw","クックックッ・・・\n私の目的を知りたければまずは公道バトルで富谷エリアのボス「モヒカンの浩二」を倒すことだな。","grin"),
-  DL("hero","待って。\n急に過多。\n情報過多。\n公道バトルとかモヒカンの浩二とか誰でも知ってる情報みたいに言い出すの怖っ","scared"),
+  DL("hero","待って。\n急に過多。\n情報過多。\n公道バトルとかモヒカンの浩二とか誰でも知ってる情報みたいに言い出すの怖っ",["confused","confused","confused","scared"]),
   DL("hero","自他の境界線だいじょぶそ？","smug"),
   DL("tw","クックックッ・・・\n私からのヒントは以上だ。検討を祈る","grin"),
   DL("nar","ガチャ","clear"),
@@ -9499,14 +9505,14 @@ var STORY_OPENING=[
   DL("nar","だが、立ち止まっている暇はない。\nここから主人公の長い旅が始まるのであった"),
   DL("card","第1章　旅の始まり"),
   DL("nar","電話が切れて数刻の後、主人公はおもむろにどこかに電話を掛けた。"),
-  DL("hero","あ、ども。お疲れ様です。\n突然の話で恐縮ですが仕事辞めます。今日で辞めます。","serious"),
-  DL("hero","え？いくらなんでも急すぎるぞバッカモーン！ですって？\nそんなこと言われたってしょうがないんだよ！ぼくだって好き好んでこんなことしてるわけじゃないんだから！","embarrassed"),
-  DL("hero","え？とりあえず理由を話してみなさいですって？\n理由を話したところでどうせ信じてくれないじゃないか！\nぼくだっていつもいたずらばっかりしているわけじゃないんだよ！","cry"),
-  DL("hero","え？バッカモーン！頭を冷やしなさい！ですって？\nもういいよ！ふんだ！","angry"),
+  DL("hero","あ、ども。お疲れ様です。\n突然の話で恐縮ですが仕事辞めます。今日で辞めます。",["","serious"]),
+  DL("hero","え？いくらなんでも急すぎるぞバッカモーン！ですって？\nそんなこと言われたってしょうがないんだよ！ぼくだって好き好んでこんなことしてるわけじゃないんだから！",["surprise","embarrassed"]),
+  DL("hero","え？とりあえず理由を話してみなさいですって？\n理由を話したところでどうせ信じてくれないじゃないか！\nぼくだっていつもいたずらばっかりしているわけじゃないんだよ！",["surprise","cry"]),
+  DL("hero","え？バッカモーン！頭を冷やしなさい！ですって？\nもういいよ！ふんだ！",["surprise","angry"]),
   DL("nar","ガチャッ"),
   DL("hero","ふう。とりあえずい仕事は辞める事が出来た。決して辞めたかったから辞めたわけじゃない。緊急事態だから仕方ないんだ。俺だって本当は辞めたくなかった。無念だ。","smug"),
   DL("hero","それにしても磯野課長怒ってたなぁ","sad"),
-  DL("hero","さて。これからどうしたらいいんだろう？\n何をしたらいいのかさっぱり分かんないな。\nそうだ。こういう時はAIに聞こう。","confused"),
+  DL("hero","さて。これからどうしたらいいんだろう？\n何をしたらいいのかさっぱり分かんないな。\nそうだ。こういう時はAIに聞こう。",["confused","confused","happy"]),
   DL("hero","おいAIジェーン。「公道バトルでモヒカンの浩二を倒せって言われたんだけど、どういうこと？」","serious"),
   DL("jane","公道バトルとは車で特定の相手と戦うことです。直線状で速度を競うドラッグレースとコーナーリングの技を競う峠アタックとがあります。"),
   DL("jane","モヒカンの浩二は富谷エリアにいる強敵で、一人目に倒すべき相手です。モヒカンの浩二に会う為には、まずは街に行ってみましょう。"),
@@ -9519,13 +9525,13 @@ var STORY_KOJI_MEET=[
   DL("koji","ん？なんだおめえ？俺の事ジロジロ見やがって、喧嘩売ってんのかぁ？","surprise","","face"),
   DL("hero","いえね。あなたを倒せと夕闇の貴公子さんに言われましてね。ここに来ただけなんです"),
   DL("koji","グヘヘ。ということはお前が主人公か。グヘヘ。待ってたぜ。\nおまえの妻と子のことを知りたければ俺を倒すんだな！","laugh"),
-  DL("hero","あれよあれよとストーリーが進んでいくなぁ\nこれには長文が読めないと言われているZ世代もニッコリ。","laugh"),
+  DL("hero","あれよあれよとストーリーが進んでいくなぁ\nこれには長文が読めないと言われているZ世代もニッコリ。",["","laugh"]),
   DL("hero","いえ、でも倒せって言われても何をしたらいいか分からないのですが","confused"),
   DL("koji","バトルと言えばこれだぁ！","laugh"),
   DL("card","フォント ドラッグレース"),
   DL("hero","ドラッグレース・・・というと、真っすぐ走るやつ？","confused"),
   DL("koji","その真っすぐ走るやつで正解だぁ\nさあ、理解したところで早速勝負といくぜえ！","laugh"),
-  DL("hero","これを理解したと見なすなんてあなた業務レクチャーに向いてないってよく言われない？\nでもまあとりあえずやってみるか！","smug")
+  DL("hero","これを理解したと見なすなんてあなた業務レクチャーに向いてないってよく言われない？\nでもまあとりあえずやってみるか！",["smug","determined"])
 ];
 /* --- Koji tutorial, wording matched to the real controls:
    touch to start the lights, keep the ball in the green
@@ -9546,23 +9552,23 @@ function kojiTutorialStage(stage,dynLine){
     DL("koji","グヘヘ。おまえはドラッグレースが初めてみたいだからなあ\n親切な俺様がちょっくら教えてやるよ","laugh"),
     DL("hero","クッ\n馬鹿にしやがってぇ","angry"),
     DL("koji","まずはスタートだ！画面に触れると信号が始まる。触れたまま、緑の円の中に丸い点をキープし続けやがれ。点が中心に近いほどエンジンの回転数がサイコーな状態だぜ"),
-    DL("koji","信号が緑になった瞬間に指を離せば爆速スタートだ！\nビビって緑の前に離しちまったらフライングで、その分遅れてのんびりスタートになっちまうから気をつけな？グヘヘヘヘヘッ！","laugh"),
+    DL("koji","信号が緑になった瞬間に指を離せば爆速スタートだ！\nビビって緑の前に離しちまったらフライングで、その分遅れてのんびりスタートになっちまうから気をつけな？グヘヘヘヘヘッ！",["","laugh"]),
     DL("hero","口は悪いけどすっごい丁寧に教えてくれるなモヒカンの浩二","happy")
   ];
   if(stage===1) return [
-    DL("koji","グヘヘ\n"+dynLine,dynExpr),
+    DL("koji","グヘヘ\n"+dynLine,["laugh",dynExpr]),
     DL("koji","さて、ここからが本番だぜぇ。走り出すと画面下のゲージの針が右へ上がっていく。針が右端のゾーンに来たら、ジャストのタイミングで画面をタップしな（1回目だ）"),
     DL("koji","すると針が左へ戻っていくから、左端のゾーンに来たらもう一度タップだ（2回目）。これでギアチェンジ完了だぜ"),
     DL("koji","どっちのタップもゾーンの中心に近いほど判定が上がる。NICE、GOOD、PERFECTだ。判定がいいほど加速が伸びるぜ。ゾーンを外すとミスで失速するからな？"),
     DL("hero","なんのつもりでこんなに親切なんだモヒカンの浩二","confused")
   ];
   if(stage===2) return [
-    DL("koji","グヘヘ\n"+dynLine,dynExpr),
+    DL("koji","グヘヘ\n"+dynLine,["laugh",dynExpr]),
     DL("koji","ここから気を抜くんじゃねえぞぉ。ギアが上がるたびに同じだ。針が右端のゾーンでタップ、戻って左端のゾーンでタップ。この2段階をゴールまで繰り返しやがれ！"),
     DL("hero","丁寧にありがとうねぇ","happy")
   ];
   return [
-    DL("koji","グヘヘ\n"+dynLine,dynExpr),
+    DL("koji","グヘヘ\n"+dynLine,["laugh",dynExpr]),
     DL("hero","本当にありがとうねぇ","laugh")
   ];
 }
@@ -9666,9 +9672,11 @@ var STORY_CHAR_MS=42;
    monologue lands before the title takes over */
 var STORY_CHAR_MS_SLOW=78;
 /* Split each manuscript entry at its newlines into one
-   page per line. Speaker, expression and name carry over
-   to every page, so faces stay put while only the text
-   page turns; a tap moves to the next page. */
+   page per line; a tap moves to the next page. Speaker and
+   name carry over to every page. The expression carries
+   over too, unless the entry gives an array of expressions
+   (one per page), in which case the face changes on the
+   page where that feeling starts. */
 function expandStoryPages(messages){
   var pages=[];
   messages.forEach(function(m){
@@ -9678,7 +9686,10 @@ function expandStoryPages(messages){
     });
     if(!parts.length) parts=[""];
     parts.forEach(function(part,pi){
-      pages.push({ w:m.w, t:part, e:m.e, n:m.n,
+      var e=Array.isArray(m.e)
+        ?(pi<m.e.length?m.e[pi]:m.e[m.e.length-1]||"")
+        :m.e;
+      pages.push({ w:m.w, t:part, e:e, n:m.n,
                    cue:pi===0?m.cue:"" });
     });
   });
@@ -9702,6 +9713,7 @@ function startDialogue(messages,opts){
     msgs:expandStoryPages(messages), i:-1, typing:false, fullText:"",
     timer:null, talkTimer:null, blinkTimer:null,
     enemyWho:opts.enemyStaged?"":(opts.enemy||""), enemyExpr:"",
+    heroExpr:"normal",
     enemyPending:opts.enemyStaged?(opts.enemy||""):"",
     enemyName:!opts.enemyStaged&&opts.enemy&&STORY_ENEMY[opts.enemy]
       ?STORY_ENEMY[opts.enemy].name:"",
@@ -9917,8 +9929,13 @@ function showStoryMessage(){
     d.enemyExpr=m.e||"";
     d.enemyName=m.n||STORY_ENEMY[m.w].name;
   }
-  /* hero face (left) */
-  d.heroExpr=HERO_FACE_SRC[m.e]?m.e:"normal";
+  /* hero face (left): his expression only changes on his
+     own lines. While the other speaker talks he keeps the
+     face he last had (dimmed) -- taking m.e here would
+     mirror the enemy's expression onto him (Koji laughing
+     made the hero laugh along before his own reaction). */
+  if(m.w==="hero")
+    d.heroExpr=HERO_FACE_SRC[m.e]?m.e:"normal";
   if(m.w==="nar"){
     heroBox.hidden=true;
   }else{
