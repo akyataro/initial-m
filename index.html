@@ -508,6 +508,14 @@
   .story-face img{ display:block; width:100%; height:100%;
     object-fit:cover; object-position:50% 38%;
     image-rendering:pixelated; }
+  /* blink / talking frames: same 184x184 face sprite, stacked
+     exactly over the base face and flashed on top, so the
+     head never shifts (same trick as the standing blink) */
+  .story-face img.face-overlay{ position:absolute; inset:0;
+    opacity:0; pointer-events:none; }
+  .story-face img.face-overlay.on{ opacity:1; }
+  .story-face img#heroFaceTalk{ z-index:2; }
+  .story-face img#heroFaceBlink{ z-index:3; }
   .story-info{ flex:1 1 0; min-width:0;
     height:50px; height:13.5cqw;
     display:flex; align-items:center; justify-content:center;
@@ -679,6 +687,8 @@
       <div class="story-row">
         <div class="win story-face">
           <img id="heroFaceImg" src="assets/story/hero-face-normal.png" alt="主人公の顔アップ">
+          <img class="face-overlay" id="heroFaceTalk" src="assets/story/hero-face-talk.png" alt="" aria-hidden="true">
+          <img class="face-overlay" id="heroFaceBlink" src="assets/story/hero-face-blink.png" alt="" aria-hidden="true">
         </div>
         <div class="win story-info">
           <span class="area dot" id="areaName">富谷エリア</span>
@@ -691,7 +701,7 @@
     <div class="win story-bottom">
       <span class="test-badge" id="testBadgeMenu" hidden>テストモード中</span>
       <!-- prompt doubles as the dialogue line in story scenes;
-           swap #heroFaceImg src for expression changes -->
+           setHeroFace() for expressions, showHeroLine() for dialogue -->
       <p class="story-prompt dot" id="menuPrompt">どこに行きますか？</p>
       <nav class="cmd-menu" aria-label="コマンド">
         <button class="cmd-btn sel" type="button" data-go="shop" aria-label="店に行く（パーツ購入・チューン）">店に行く</button>
@@ -1874,11 +1884,16 @@ function initStoryFallback(){
 }
 /* Standing hero blinks: the eyes-closed sprite sits exactly
    over the normal one (same size/position) and is shown for
-   ~0.12s every few seconds. If it cannot load, no blinking. */
+   ~0.12s every few seconds. If it cannot load, no blinking.
+   The face window blinks the same way, on its own offset
+   timing, and the two never blink at the same moment. */
+function heroReducedMotion(){
+  return !!(window.matchMedia&&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
 function initHeroBlink(){
   var blink=$("heroStandBlink"); if(!blink) return;
-  if(window.matchMedia&&
-     window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if(heroReducedMotion()) return;
   var ready=false;
   function mark(){ ready=blink.naturalWidth>0; }
   blink.addEventListener("load",mark);
@@ -1887,7 +1902,9 @@ function initHeroBlink(){
     setTimeout(blinkOnce,2400+Math.random()*2400);
   }
   function blinkOnce(){
-    if(!ready||currentPlace!=="menu"||document.hidden){
+    var faceBlink=$("heroFaceBlink");
+    if(!ready||currentPlace!=="menu"||document.hidden||
+       (faceBlink&&faceBlink.classList.contains("on"))){
       setTimeout(blinkOnce,900); return;
     }
     blink.classList.add("on");
@@ -1907,9 +1924,120 @@ function initHeroBlink(){
   }
   schedule();
 }
+/* ---- hero face window: expressions / blink / talking ----
+   Expressions swap the base face; the blink (eyes closed)
+   and talk (mouth open) frames are overlays of the normal
+   face, so they only run while the expression is "normal"
+   and never fight an expression change.
+   Story scenes can drive it with:
+     setHeroFace("normal"|"surprise"|"sad"|"determined")
+     startHeroTalk() / stopHeroTalk()
+     showHeroLine("セリフ")  typewriter in the bottom window,
+                            mouth flaps while text appears   */
+var heroFaceExpr="normal";
+var HERO_FACE_SRC={
+  normal:"assets/story/hero-face-normal.png",
+  surprise:"assets/story/hero-face-surprise.png",
+  sad:"assets/story/hero-face-sad.png",
+  determined:"assets/story/hero-face-determined.png"
+};
+var heroTalkTimer=null, heroLineTimer=null;
+function setHeroFace(expr){
+  if(!HERO_FACE_SRC[expr]) return;
+  heroFaceExpr=expr;
+  if(expr!=="normal"){
+    stopHeroTalk();
+    var b=$("heroFaceBlink"); if(b) b.classList.remove("on");
+  }
+  var img=$("heroFaceImg");
+  if(img) img.src=HERO_FACE_SRC[expr];
+}
+function startHeroTalk(){
+  if(heroFaceExpr!=="normal"||heroTalkTimer||heroReducedMotion()) return;
+  var talk=$("heroFaceTalk");
+  if(!talk||talk.naturalWidth===0) return;
+  var open=true;
+  talk.classList.add("on");
+  heroTalkTimer=setInterval(function(){
+    open=!open;
+    talk.classList.toggle("on",open);
+  },150);
+}
+function stopHeroTalk(){
+  if(heroTalkTimer){ clearInterval(heroTalkTimer); heroTalkTimer=null; }
+  var talk=$("heroFaceTalk"); if(talk) talk.classList.remove("on");
+}
+/* Show a line in the bottom window with a typewriter reveal;
+   the mouth flaps while characters appear and closes at the
+   end. opts: {speed: ms per char, onDone: function}. */
+function showHeroLine(text,opts){
+  opts=opts||{};
+  var el=$("menuPrompt"); if(!el) return;
+  if(heroLineTimer){ clearInterval(heroLineTimer); heroLineTimer=null; }
+  stopHeroTalk();
+  var chars=String(text).split("");
+  if(heroReducedMotion()||chars.length===0){
+    el.textContent=text;
+    if(opts.onDone) opts.onDone();
+    return;
+  }
+  el.textContent="";
+  startHeroTalk();
+  var i=0;
+  heroLineTimer=setInterval(function(){
+    i++;
+    el.textContent=chars.slice(0,i).join("");
+    if(i>=chars.length){
+      clearInterval(heroLineTimer); heroLineTimer=null;
+      stopHeroTalk();
+      if(opts.onDone) opts.onDone();
+    }
+  },opts.speed||55);
+}
+function initHeroFaceBlink(){
+  var blink=$("heroFaceBlink"); if(!blink) return;
+  if(heroReducedMotion()) return;
+  var ready=false;
+  function mark(){ ready=blink.naturalWidth>0; }
+  blink.addEventListener("load",mark);
+  if(blink.complete) mark();
+  function schedule(first){
+    /* first blink comes sooner than the standing hero's, so
+       the two rhythms start out of step with each other */
+    setTimeout(blinkOnce,first?1200+Math.random()*900
+                               :2600+Math.random()*2600);
+  }
+  function blinkOnce(){
+    var standBlink=$("heroStandBlink");
+    if(!ready||currentPlace!=="menu"||document.hidden||
+       heroFaceExpr!=="normal"||heroTalkTimer||
+       (standBlink&&standBlink.classList.contains("on"))){
+      setTimeout(blinkOnce,800); return;
+    }
+    blink.classList.add("on");
+    setTimeout(function(){
+      blink.classList.remove("on");
+      /* occasional double blink */
+      if(Math.random()<.18){
+        setTimeout(function(){
+          if(currentPlace!=="menu"||document.hidden||
+             heroFaceExpr!=="normal"||heroTalkTimer){
+            schedule(); return;
+          }
+          blink.classList.add("on");
+          setTimeout(function(){
+            blink.classList.remove("on"); schedule();
+          },120);
+        },170);
+      }else schedule();
+    },120);
+  }
+  schedule(true);
+}
 function bindNav(){
   initStoryFallback();
   initHeroBlink();
+  initHeroFaceBlink();
   var btns=document.querySelectorAll("[data-go]");
   for(var i=0;i<btns.length;i++){
     btns[i].addEventListener("click",function(){
