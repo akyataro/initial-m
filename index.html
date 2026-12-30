@@ -10,6 +10,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <style>
+  /* 玉ねぎ楷書激無料版v7改: brush calligraphy for manuscript
+     "フォント 〜" cards (the word フォント itself never shows) */
+  @font-face{
+    font-family:"TamanegiGeki";
+    src:url("assets/tamanegi-geki.ttf") format("truetype");
+    font-display:swap;
+  }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root{
     --bg:#0d1226; --panel:#171e3d; --panel2:#1e274e; --ink:#eef1ff; --sub:#a9b2d8;
@@ -794,6 +801,18 @@
     letter-spacing:.16em; text-indent:.16em; color:#fff;
     text-shadow:4px 4px 0 #000, 0 0 26px rgba(53,208,230,.45),
       0 0 60px rgba(255,210,63,.18); }
+  /* manuscript "フォント 〜": the rest of the line slams in
+     huge in 玉ねぎ楷書激, slightly tilted, white brush strokes
+     with a hard black shadow so it reads ドーン over black */
+  .story-card.brush{ transform:scale(1.55) rotate(-4deg);
+    transition:opacity .28s ease, transform .28s cubic-bezier(.16,1.35,.3,1); }
+  .story-card.brush.in{ transform:scale(1) rotate(-2deg); }
+  .story-card.brush.out{ transition-duration:.7s; }
+  .story-card.brush .card-title{
+    font-family:"TamanegiGeki","Hiragino Mincho ProN",serif;
+    font-size:clamp(64px,20vw,156px); line-height:1.18;
+    letter-spacing:.02em; text-indent:0; white-space:pre-line;
+    text-shadow:5px 5px 0 #000, 0 0 34px rgba(255,210,63,.35); }
   /* town meeting: central window with the town backdrop and
      Koji's standing sprite; the face windows overlap its
      lower corners (hero left, Koji right) */
@@ -9503,7 +9522,7 @@ var STORY_KOJI_MEET=[
   DL("hero","あれよあれよとストーリーが進んでいくなぁ\nこれには長文が読めないと言われているZ世代もニッコリ。","laugh"),
   DL("hero","いえ、でも倒せって言われても何をしたらいいか分からないのですが","confused"),
   DL("koji","バトルと言えばこれだぁ！","laugh"),
-  DL("card","ドラッグレース"),
+  DL("card","フォント ドラッグレース"),
   DL("hero","ドラッグレース・・・というと、真っすぐ走るやつ？","confused"),
   DL("koji","その真っすぐ走るやつで正解だぁ\nさあ、理解したところで早速勝負といくぜえ！","laugh"),
   DL("hero","これを理解したと見なすなんてあなた業務レクチャーに向いてないってよく言われない？\nでもまあとりあえずやってみるか！","smug")
@@ -9673,6 +9692,11 @@ function expandStoryPages(messages){
 }
 function startDialogue(messages,opts){
   opts=opts||{};
+  if(document.fonts&&document.fonts.load&&messages.some(function(m){
+       return m.w==="card"&&/^フォント[\s　]/.test(m.t); })){
+    try{ document.fonts.load('118px "TamanegiGeki"',
+      "ドラッグレース"); }catch(e){}
+  }
   var ov=$("storyOverlay");
   storyDlg={
     msgs:expandStoryPages(messages), i:-1, typing:false, fullText:"",
@@ -9779,7 +9803,9 @@ function scheduleStoryBlink(){
    first 0.65s are ignored so the tap that advanced into
    the card (or a double-tap) cannot blow straight past it.
    "第◯章　タイトル" splits into a small chapter label over
-   the big title; other cards show as one big line. */
+   the big title; other cards show as one big line. A card
+   starting "フォント " drops that word and slams the rest in
+   huge in 玉ねぎ楷書激無料版v7改 (see .story-card.brush). */
 function resetStoryCard(){
   var fade=$("storyFade"), card=$("storyCard");
   if(fade) fade.className="";
@@ -9799,11 +9825,22 @@ function cardAfter(ms,fn){
 function startCardSequence(m){
   var d=storyDlg;
   var text=storyText(m.t);
-  var split=text.match(/^(第[^章\s　]+章)[\s　]+(.+)$/);
+  var brush=text.match(/^フォント[\s　]+(.+)$/);
+  if(brush){
+    text=brush[1];
+    /* long brush lines stack in two rows so the glyphs can
+       go truly huge on a phone (ドラッグ / レース) */
+    if(text.length>=6){
+      var mid=Math.ceil(text.length/2);
+      text=text.slice(0,mid)+"\n"+text.slice(mid);
+    }
+  }
+  var split=brush?null:text.match(/^(第[^章\s　]+章)[\s　]+(.+)$/);
   var chapter=$("storyCardChapter");
   chapter.hidden=!split;
   chapter.textContent=split?split[1]:"";
   $("storyCardTitle").textContent=split?split[2]:text;
+  var cardCls="story-card"+(brush?" brush":"");
   d.typing=false; d.fullText="";
   if(heroReducedMotion()){
     /* no staging: plain card, tap to continue */
@@ -9811,7 +9848,7 @@ function startCardSequence(m){
     $("storyHeroFace").hidden=true;
     $("storyEnemyFace").hidden=true;
     $("storyStage").hidden=true;
-    $("storyCard").className="story-card show in";
+    $("storyCard").className=cardCls+" show in";
     return;
   }
   d.cardSeq={ guardUntil:Date.now()+650 };
@@ -9823,7 +9860,7 @@ function startCardSequence(m){
     $("storyEnemyFace").hidden=true;
     $("storyStage").hidden=true;
     var card=$("storyCard");
-    card.className="story-card show";
+    card.className=cardCls+" show";
     void card.offsetWidth; /* reflow so the fade-in runs */
     card.classList.add("in");
     cardAfter(900+1600,function(){
