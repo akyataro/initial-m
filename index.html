@@ -460,6 +460,10 @@
      forward -- only the front caliper shows */
   .car-wrap[data-car-id="insight"] .caliper.rear{ display:none !important; }
   .car-wrap[data-car-id="insight"] .caliper.front{ left:79%; }
+  /* S-FR: long wheelbase, wheels at x=170/538 in the 630px
+     side sprite (body 70..630), calipers at the disc edges */
+  .car-wrap[data-car-id="sfr"] .caliper.rear{ left:13.9%; }
+  .car-wrap[data-car-id="sfr"] .caliper.front{ left:79.6%; }
 
   /* ---- command menu / place screens (ゼロヨンチャンプ風) ---- */
   .cmd-menu{ margin-top:14px; background:#05070f; border:3px solid #fff;
@@ -1492,7 +1496,7 @@
       <h2><span id="rivalTitle">ライバル</span><button class="plus-btn" type="button" data-info="rivals" aria-label="ライバルの詳しい説明">＋</button></h2>
       <p class="note" id="rivalNote">リトライは無制限、報酬は初回クリアのみ。</p>
       <div class="rivals" id="rivalList"></div>
-      <p class="future" id="futureLine">中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>初代インサイト（赤）</b>。どちらも店で近日公開予定です。</p>
+      <p class="future" id="futureLine">中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>インサイト（赤・初代）</b>／<b>S-FR（黄・コンセプト）</b>。いずれも店で近日公開予定です。</p>
     </section>
     </div>
   </div>
@@ -1810,6 +1814,13 @@ var RIVALS = [
    tune ~235km/h, price 2,500,000 yen; a full-tune Charade
    lands around the Insight's middle (all-Lv2 Insight:
    accel index ~304 = full Charade ~304, top ~216km/h).
+   S-FR (4th car) stock ~215km/h, full tune ~260km/h, price
+   3,500,000 yen; a full-tune Insight lands around the S-FR's
+   middle (all-Lv2 S-FR: accel index ~366 = full Insight
+   ~366, top ~244km/h). Simulated 2026-12-30 on the 1200m
+   course: stock/Lv1/Lv2/full all engage 8th before the goal
+   and reach 95% of cap only at ~1040-1120m, goal speed
+   206/220/236/252km/h -- never pinned at the cap.
    tuneScale/topScale damp how much of the
    parts' raw gain the stronger base car keeps, so the same
    12 parts never explode the numbers on later cars.
@@ -1865,9 +1876,22 @@ var CARS={
     /* Unlock timing is NOT decided yet (same as the Charade):
        the story shop shows 近日公開 and cannot sell it; test
        mode can always test-buy and drive it. */
+    unlock:function(){ return false; } },
+  sfr:{ maker:"トヨタ", name:"S-FR", grade:"（黄・コンセプト）",
+    price:3500000,
+    perf:{ topStockKmh:215, topScale:0.91, powerBase:1.60,
+           accelBase:1.615, tuneScale:0.52, tougeStockKmh:149 },
+    radarBase:{ grip:56, stable:42, oper:50 },
+    sprite:{ dir:"assets/car/sfr/", file:"sfr", suffix:"",
+      side:{ w:630, h:288, bodyX:70, bodyW:560, bodyH:188,
+             wheels:[[170,246],[538,246]], rimR:31, discR:26 },
+      rear:{ w:460, h:448, bodyY:135, bodyH:313 } },
+    /* Unlock timing is NOT decided yet (same as the Charade
+       and Insight): the story shop shows 近日公開 and cannot
+       sell it; test mode can always test-buy and drive it. */
     unlock:function(){ return false; } }
 };
-var CAR_ORDER=["sonica","charade","insight"];
+var CAR_ORDER=["sonica","charade","insight","sfr"];
 function currentCar(){ return CARS[state.carId]||CARS.sonica; }
 function carFullName(car){ return car.maker+" "+car.name+car.grade; }
 function freshTune(){
@@ -1973,7 +1997,8 @@ var state = {
   /* per-car ownership + parts; owned/tune alias the current
      car's objects via syncCarAlias() right below */
   cars:{ sonica:freshCarState(true), charade:freshCarState(false),
-         insight:freshCarState(false) },
+         insight:freshCarState(false),
+         sfr:freshCarState(false) },
   owned:{}, tune:freshTune(),
   sound:true
 };
@@ -2062,7 +2087,7 @@ var PARTS=[
    counter:"相性のいいパーツ：エアロ（ダウンフォース）／足回り（揃えると安定感がほぼ戻る）" },
  { id:"nitroLv", label:"ニトロボトル", short:"初期なし！ Lv1を買って初めて使える", img:"nitro", role:"reward", roleLabel:"ご褒美",
    names:["ニトロなし","大容量ボトル","高圧ボトル","特製ボトル"],
-   eff:"初期状態ではニトロ自体が付いていない。Lv1を買うと初めて使えるようになる。発動中は超スローの中でピストンをタップ（Lv1で3回・Lv2で4回・Lv3で5回）、ジャストで決めるほど強く長く噴く。発動タイミングは下のタイプで選ぶ。",
+   eff:"初期状態ではニトロ自体が付いていない。Lv1を買うと初めて使えるようになる。発動中は超スローの中でピストンをタップ（Lv1で3回・Lv2で4回・Lv3で5回）、ジャストで決めるほど強く長く噴く。噴射中はそのギアの最高速を超えて伸び（終盤なら車の最高速も一時的に超える）、噴射が終わると使用直前の速度近くまで徐々に落ち着いていく。発動タイミングは下のタイプで選ぶ。",
    demerit:"デメリットなし。ただしピストンのジャスト判定は狭く、落下の速さも毎回変わる。峠では効かない。",
    counter:"組み合わせ：自由（ご褒美枠）" }
 ];
@@ -2171,8 +2196,8 @@ function computeTune(t,carId){
     power: power,
     accelMult: accelMult,
     topMult: topMult,
-    topCapKmh: 148*1.015*topMult, /* Sonica 150/185; Charade 175/210; Insight 195/235 */
-    accelIndex: power*accelMult*100, /* stock: Sonica 100, Charade ~150, Insight ~201 */
+    topCapKmh: 148*1.015*topMult, /* Sonica 150/185; Charade 175/210; Insight 195/235; S-FR 215/260 */
+    accelIndex: power*accelMult*100, /* stock: Sonica 100, Charade ~150, Insight ~201, S-FR ~258 */
     aeroPen: aeroPen, tirePen: tirePen, brakePen: brakePen,
     /* shift gauge: ease = needle surge through the zones,
        durScale = time per gear, zoneAdj narrows/widens zones */
@@ -2213,7 +2238,7 @@ function computeTune(t,carId){
     spotBoostPer: 0.028 + 0.004*brake,
     needleShake: 2.0*Math.max(0,aero-susp)+1.2*lightNet,
     /* touge top speed: own-stock ratio for display, absolute
-       km/h for the race (stock: Sonica 126, Charade 136, Insight 143) */
+       km/h for the race (stock: Sonica 126, Charade 136, Insight 143, S-FR 149) */
     tougeMaxMult: 1+(0.006*ecu+0.010*turbo+0.004*muffler
                    +0.008*aero-0.003*tirePen+0.012*light)*perf.tuneScale,
     tougeMaxKmh: perf.tougeStockKmh*(1+(0.006*ecu+0.010*turbo
@@ -2288,17 +2313,30 @@ function carSpec(id){
    eases further
    right around the just point (updateSlow), so the moment the
    approach circle merges is readable; the judgement widths
-   themselves are unchanged. */
+   themselves are unchanged.
+   Overspeed + decay (2026-12-30): while spraying, nitro may
+   push past the gear ceiling (in the last type, past the
+   car's top-speed cap itself); once the spray ends, the
+   excess decays over `decay` seconds back toward near the
+   speed at firing (see finishNitro / the run update). Push
+   durations are 0.8x the old ones so the hump + decay keeps
+   the old time gain: simulated all 4 cars x Lv1-3 x 3 types,
+   perfect play, mean gain -0.31s vs -0.28s before, per-type
+   means within 0.07s of before; stock Sonica + nitro Lv1
+   mid type 39.76s vs 39.67s before, so rival staging holds.
+   Full-tune peaks: last type exceeds the cap (Sonica
+   189>185, Charade 214>210, Insight 238>235, S-FR 262>260
+   km/h), then settles ~10km/h below the peak within ~4s. */
 var NITRO_TYPES={
-  front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:2.80, dur:3.0,
+  front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:2.80, dur:2.4, decay:3.0,
           sweep:1.10, perfHalf:0.055, goodHalf:0.19, niceHalf:0.28,
-          short:"3速で使用可・短く鋭く噴く", eff:"3速で使用可（シフト直後を避けて開く）。落下は速め、ジャストは狭い。序盤に短く鋭く噴く（低速でのブーストは長く効く）。" },
-  mid:{ name:"中盤ロング型", gear:4, lo:0.31, hi:0.43, add:1.75, dur:5.5,
+          short:"3速で使用可・短く鋭く噴く", eff:"3速で使用可（シフト直後を避けて開く）。落下は速め、ジャストは狭い。序盤に短く鋭く噴いてそのギアの最高速を超え、超えた分は早めに落ち着く。" },
+  mid:{ name:"中盤ロング型", gear:4, lo:0.31, hi:0.43, add:1.75, dur:4.4, decay:4.0,
         sweep:0.95, perfHalf:0.070, goodHalf:0.22, niceHalf:0.31,
-        short:"5速で使用可・長く穏やかに噴く", eff:"5速で使用可（シフト直後を避けて開く）。落下はゆっくりめ、ジャストは3タイプで一番広い（それでも狭い）。中盤に長く穏やかに噴く。" },
-  last:{ name:"終盤ラスト型", gear:5, lo:0.46, hi:0.58, add:2.60, dur:3.6,
+        short:"5速で使用可・長く穏やかに噴く", eff:"5速で使用可（シフト直後を避けて開く）。落下はゆっくりめ、ジャストは3タイプで一番広い（それでも狭い）。中盤に長く穏やかに噴いてそのギアの最高速を超え、噴射後は使用直前の速度近くまでゆっくり落ち着く。" },
+  last:{ name:"終盤ラスト型", gear:5, lo:0.46, hi:0.58, add:2.60, dur:2.9, decay:4.5,
          sweep:0.81, perfHalf:0.048, goodHalf:0.17, niceHalf:0.26,
-         short:"6速で使用可・強く短く噴く", eff:"6速で使用可（シフト直後を避けて開く）。落下が最も速くジャストも一番狭い。終盤に強く短く噴く。" }
+         short:"6速で使用可・強く短く噴く", eff:"6速で使用可（シフト直後を避けて開く）。落下が最も速くジャストも一番狭い。終盤に強く短く噴き、一時的に車の最高速を超えることもある。超えた分は噴射後に落ち着いていく。" }
 };
 function nitroPistonCount(lv){ return lv>=1?lv+2:0; } /* Lv1=3 Lv2=4 Lv3=5 */
 function yen(n){ return n.toLocaleString("ja-JP") + "円"; }
@@ -2454,7 +2492,8 @@ function resetSaveState(){
   state.baitoDaily={ date:"", total:0 };
   state.cars={ sonica:freshCarState(true),
                charade:freshCarState(false),
-               insight:freshCarState(false) };
+               insight:freshCarState(false),
+               sfr:freshCarState(false) };
   syncCarAlias();
   tatsutoFlash=null;
   shopStoryPurchase=false;
@@ -2811,11 +2850,11 @@ function toggleSound(){
 /* ================= info dialog (＋ボタン) =================
    Screens stay simple; details live behind each item's ＋. */
 var INFO_STATIC={
-  howtoZero:{ title:"ドラッグレース", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。発進からゴールまでノーマルで約40秒（チューンするほど短くなる）、白線が高速で流れる直線勝負。"+"</p>" },
+  howtoZero:{ title:"ドラッグレース", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。噴射中はそのギアの最高速を超えて伸び（終盤なら車の最高速も一時的に超える）、噴射が終わると使用直前の速度近くまで徐々に下がって落ち着く。発進からゴールまでノーマルで約40秒（チューンするほど短くなる）、白線が高速で流れる直線勝負。"+"</p>" },
   howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>ハンドリングパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
   garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。店画面上部のテストモードをONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（OFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>"
-    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。解放タイミングはまだ未定なので、どちらもストーリーでは近日公開表示のまま買えません（テストモードでは無料でテスト購入・乗り換えできます）。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。</p>" },
+    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。解放タイミングはまだ未定なので、いずれもストーリーでは近日公開表示のまま買えません（テストモードでは無料でテスト購入・乗り換えできます）。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限、報酬は初回クリアのみ。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。</p>"
     +"<p>カードの最高速・加速（峠はペース目安・グリップ）は強さの目安です。自分の最高速上限と加速指数は店で確認できます。</p>" }
 };
@@ -2976,7 +3015,10 @@ function nitroInfoHTML(){
     +"ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、"
     +"ジャスト位置で一番小さくなって中心の円にぴったり重なります。その瞬間にタップしてください。"
     +"ジャスト（PERFECT）で決めるほど、連続で決めるほど強いブーストになります"
-    +"（GOOD／NICEでも少しは噴きます）。</p>";
+    +"（GOOD／NICEでも少しは噴きます）。</p>"
+    +"<p>噴射中はそのギアの最高速を超えて伸びます。終盤タイプなら車の最高速そのものを一時的に超えることもあります。"
+    +"ただし噴射が終わると、超えた分は数秒かけて使用直前の速度近くまで下がって落ち着きます。"
+    +"前半・中盤・終盤、どこで使っても同じです。落ち着く間もシフトすれば次のギアの伸びは得られます。</p>";
   var bottle=PARTS.filter(function(x){ return x.id==="nitroLv"; })[0];
   html+='<table class="info-table"><tr><th>段階</th><th>パーツ名</th>'
     +"<th class=\"num\">ピストン</th><th class=\"num\">噴射の強さ</th>"
@@ -3786,8 +3828,10 @@ $("buyConfirm").addEventListener("click",function(){
 });
 /* ---- car purchase / switch (shop cards) ----
    The Charade is the second car (1,500,000 yen, stock top
-   ~175km/h, full tune ~210km/h) and the Insight the third
-   (2,500,000 yen, stock ~195km/h, full ~235km/h). Their
+   ~175km/h, full tune ~210km/h), the Insight the third
+   (2,500,000 yen, stock ~195km/h, full ~235km/h) and the
+   S-FR the fourth (3,500,000 yen, stock ~215km/h, full
+   ~260km/h). Their
    story unlock timing is
    not decided, so in the story the card only says 近日公開;
    test mode can test-buy it for free and drive it, but a
@@ -4249,7 +4293,7 @@ var SPRITES={};
    same variant, then the Sonica's old flat path. */
 function spriteFallbacks(src){
   var m=String(src).match(
-    /^assets\/car\/(sonica|charade|insight)\/(.+)$/);
+    /^assets\/car\/(sonica|charade|insight|sfr)\/(.+)$/);
   if(!m) return [];
   var car=m[1], file=m[2], out=[];
   var old=file.replace(/-m\d\.png$/,".png");
@@ -4258,7 +4302,7 @@ function spriteFallbacks(src){
     out.push("assets/car/"+car+"/"+old);
   }
   if(car!=="sonica"){
-    var sonica=old.replace(/^(charade|insight)/,"sonica");
+    var sonica=old.replace(/^(charade|insight|sfr)/,"sonica");
     if(!/-v2\.png$/.test(sonica))
       sonica=sonica.replace(/\.png$/,"-v2.png");
     out.push("assets/car/sonica/"+sonica,"assets/"+sonica);
@@ -5679,12 +5723,17 @@ function newZeroRace(rival){
      the cap itself is only approached near the goal (full
      Charade, mid nitro, perfect play: nitro at ~170km/h in
      5th, then 184 / 195 / 201km/h engaging 6th/7th/8th and
-     ~207km/h at the goal -- never pinned at 210). Nitro is
-     subject to the same drag against a ceiling only 5% above
-     the gear's, so it is a temporary push toward (slightly
-     past) the current gear's limit, never a jump to the cap;
-     once it ends, drag settles the car back and the remaining
-     shifts still gain speed. acc[] is the stock Sonica's
+     ~207km/h at the goal -- never pinned at 210). Nitro
+     (overspeed + decay, 2026-12-30) pushes against a ceiling
+     above the gear's own -- up to ~+20% for all-perfect
+     pistons at bottle Lv3, never more than 14% over the car's
+     top-speed cap, so the last type briefly exceeds the cap
+     (full-tune S-FR peaks ~262 of 260km/h) -- and once the
+     spray ends the excess decays over a few seconds back
+     toward near the speed at firing, whichever part of the
+     race it was used in. The remaining shifts still gain
+     speed; push durations were shortened to 0.8x so the
+     time gain matches the old model (see NITRO_TYPES). acc[] is the stock Sonica's
      base accel per gear; stronger cars/tunes scale it by
      accelMult^0.75 * power^1.15 (damped, so a stronger car
      reaches its higher ceilings in its shorter gear times
@@ -5700,8 +5749,9 @@ function newZeroRace(rival){
      only in roughly the last third of the course, (2) speed
      still climbs after every shift up to 8th (8th engaged
      before the goal, goal speed just under the cap, not
-     pinned at it), (3) nitro does not stick the car at the
-     cap, and (4) rival staging (who is beatable with what)
+     pinned at it), (3) nitro overspeeds only briefly and
+     decays back toward the firing speed instead of sticking
+     at the cap, and (4) rival staging (who is beatable with what)
      is unchanged. Adjust perf, the gear ceilings or
      carFactor until all four hold. *** */
   var gearTopFrac=[0.39,0.58,0.71,0.805,0.87,0.915,0.955,0.998],
@@ -5771,6 +5821,7 @@ function newZeroRace(rival){
     /* bottle Lv0 = no nitro fitted at all: nothing to fire,
        no bottle HUD, no progress-bar segment, no guidance */
     nitroLeft:(tune.nitroLv>0?1:0), nitroT:0, nitroGear:0, nitroMult:1,
+    nitroBaseV:0, nitroDecayT:0, nitroDecayTarget:0,
     nitroJudge:"", slow:null,
     nitroState:(tune.nitroLv>0?"wait":"none"),
     nitroPrev:(tune.nitroLv>0?"wait":"none"), nitroLv:tune.nitroLv||0,
@@ -6223,6 +6274,13 @@ function newZeroRace(rival){
     /* time snaps back: the little clock spins up and fades */
     R.clockSpinT=0.9;
     R.nitroMult=mult*ct.nitroMult; R.nitroT=nitro.dur*ct.nitroDurMult;
+    /* overspeed decay: remember the speed just before firing;
+       after the spray the excess settles back toward a little
+       above it (a quarter of the way to this gear's ceiling,
+       since the window opens early in the gear) */
+    R.nitroBaseV=R.v;
+    R.nitroDecayTarget=R.v+0.25*Math.max(0,tops[R.gear]-R.v);
+    R.nitroDecayT=nitro.decay||4;
     R.flash=0.55;
     R.flashColor=score>=0.99?"160,220,255":(score>=0.38?"200,230,255":"170,180,200");
     R.surge=20; R.squat=Math.max(R.squat,1.15);
@@ -6537,13 +6595,31 @@ function newZeroRace(rival){
       if(R.bogT>0){ R.bogT-=pdt; a*=ct.missBogFactor; }
       if(R.boostT>0){ R.boostT-=pdt; a*=R.boostMult; }
       if(R.nitroT>0){ R.nitroT-=pdt;
-        /* nitro pushes against a ceiling only 5% above the
-           gear's own: a temporary surge, never a jump to the
-           top-speed cap, and drag settles it back afterwards */
-        var nu=R.v/(ceil*1.05);
+        /* nitro may overspeed: it pushes against a ceiling
+           above the gear's own (how far above depends on the
+           piston score and bottle level via nitroMult; all-
+           perfect Lv3 is ~+20% over the gear ceiling), capped
+           at 14% over the car's top-speed cap, so the last
+           type can briefly exceed the cap itself */
+        var nCeil=Math.min(ceil*(1.02+0.06*R.nitroMult),cap*1.14);
+        var nu=R.v/nCeil;
         a+=nitro.add*R.nitroMult*Math.max(1-nu*nu*nu,-0.2);
+      }else if(R.nitroDecayT>0){
+        /* spray over: the overspeed decays back toward near
+           the speed at firing, fading out over the last 2s
+           so the car resumes climbing smoothly. A weak push
+           (missed pistons / late weak fire) decays gentler,
+           so it never turns into a penalty. Shifting during
+           the decay still unlocks the next gear's ceiling --
+           the speed settles, it does not reset. */
+        R.nitroDecayT-=pdt;
+        if(R.v>R.nitroDecayTarget){
+          var dFade=clamp(R.nitroDecayT/2,0,1);
+          var dK=0.15*clamp(R.nitroMult/2,0.25,1)*dFade;
+          a-=dK*(R.v-R.nitroDecayTarget);
+        }
       }
-      var vCap=cap*1.005; /* hard asymptote just above the cap */
+      var vCap=cap*1.14*1.005; /* hard asymptote above the nitro overspeed limit */
       if(R.v>vCap) a=Math.min(a,(vCap-R.v)*0.8);
       R.v=Math.max(0,R.v+a*pdt);
       R.x+=R.v*pdt;
