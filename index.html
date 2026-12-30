@@ -457,7 +457,7 @@
      height so the whole race fits without scrolling), and the
      result overlays it when the race ends */
   body.touge-race .stage{ width:min(100%, max(300px, calc((100vh - 148px) * 480 / 540))); width:min(100%, max(300px, calc((100dvh - 148px) * 480 / 540))); }
-  body.zero-race .stage, body.zero-race .keys{
+  body.zero-race .stage{
     width:min(100%, max(300px, calc((100vh - 152px) * 480 / 270)));
     width:min(100%, max(300px, calc((100dvh - 152px) * 480 / 270)));
     margin-left:auto; margin-right:auto;
@@ -487,7 +487,6 @@
   .ctl:disabled{ filter:grayscale(.8) brightness(.6); }
   .ctl.dim{ filter:grayscale(.75) brightness(.62); }
   .ctl.ready{ outline:3px solid #fff; outline-offset:-3px; filter:brightness(1.18); }
-  .keys{ font-size:12px; color:var(--sub); margin-top:8px; text-align:center; }
 
   /* result overlay: fixed over the race screen, shown only after
      the finish; it blocks every press from reaching the race */
@@ -676,7 +675,6 @@
     </div>
     <div class="stage"><canvas id="game" width="480" height="270"></canvas></div>
     <div class="controls" id="controls"></div>
-    <p class="keys" id="keysHint"></p>
     <div class="result" id="resultBox" data-no-hold></div>
   </div>
 
@@ -1437,7 +1435,7 @@ function noiseBurst(dur, vol, freq){
    Screens stay simple; details live behind each item's ＋. */
 var INFO_STATIC={
   howtoZero:{ title:"ドラッグレース", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。発進からゴールまでノーマルで約40秒（チューンするほど短くなる）、白線が高速で流れる直線勝負。"+"</p>" },
-  howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>さきよみパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
+  howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>ハンドリングパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
   garage:{ title:"チューニングショップ", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店の頑固おやじは、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。店画面上部のテストモードをONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（OFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限、報酬は初回クリアのみ。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。</p>"
@@ -3043,18 +3041,11 @@ function loop(now){
   rafId=requestAnimationFrame(loop);
 }
 function buildControls(mode){
+  /* no buttons and no on-screen instructions: both battles are
+     one-thumb gestures anywhere on the page (how-to lives on the
+     rival screen's cards and the + dialogs) */
   var c=$("controls"); c.innerHTML="";
   input.hold=false;
-  if(mode==="zero"){
-    /* no buttons: everything is one-thumb gestures, anywhere on
-       the page -- drag to keep the ball in the green circle and
-       release to launch, tap to shift, swipe (any direction) for
-       nitro, tap the pistons in slow motion */
-    $("keysHint").textContent="ドラッグで丸を緑の中にキープ→青で離して発進 ／ タップ2回＝シフト（上端→下端）";
-  } else {
-    /* no button: holding anywhere on screen raises the needle */
-    $("keysHint").textContent="画面のどこでも長押し＝針が上がる／離すと下がる（スペースキー長押しでもOK）";
-  }
 }
 var kbKeys={};
 var resultKeyGuardUntil=0;
@@ -3096,7 +3087,16 @@ document.addEventListener("keydown",function(e){
     }
     return;
   }
-  if(e.code==="Space"){ e.preventDefault(); spaceHeld=true; syncHold(); }
+  if(e.code==="Space"){
+    e.preventDefault();
+    if(race.phase==="done"){
+      /* start the goal fade-out, same as the straight battle */
+      resultKeyGuardUntil=performance.now()+600;
+      if(race.startFadeOut) race.startFadeOut();
+      return;
+    }
+    spaceHeld=true; syncHold();
+  }
 });
 document.addEventListener("keyup",function(e){
   delete kbKeys[e.code];
@@ -3203,9 +3203,18 @@ function tougeHolding(){
     && !$("resultBox").classList.contains("show");
 }
 document.addEventListener("pointerdown",function(e){
-  if(!tougeHolding()) return;
+  if(!race||race.mode!=="touge"
+     ||$("resultBox").classList.contains("show")) return;
   if(e.target && e.target.closest
      && e.target.closest("button,select,input,textarea,a,[data-no-hold]")) return;
+  if(race.phase==="done"){
+    /* goal coast-out: a tap starts the fade to the result */
+    e.preventDefault();
+    audioInit(); if(AC && AC.state==="suspended") AC.resume();
+    if(race.startFadeOut) race.startFadeOut();
+    return;
+  }
+  if(!tougeHolding()) return;
   e.preventDefault();
   audioInit(); if(AC && AC.state==="suspended") AC.resume();
   holdPointers[e.pointerId]=true;
@@ -3242,8 +3251,8 @@ function showResult(rival, win, rankText, linesHtml, pre){
   clearHold();
   document.body.classList.remove("touge-touch","zero-touch");
   zeroPtr=null;
-  /* pre: the straight battle settles the reward at the goal,
-     before its tap-to-fade coast-out; the touge grants it here */
+  /* pre: both battles settle the reward at the goal, before
+     the tap-to-fade coast-out */
   var first = pre ? pre.first : (win && !state.cleared[rival.id]);
   if(!pre&&first){ state.cleared[rival.id]=true; state.wallet+=rival.reward; saveGame(); }
   var walletAfter = pre ? pre.wallet : state.wallet;
@@ -3500,7 +3509,7 @@ function newZeroRace(rival){
       R.pendingLaunch=true; R.pendingD=R.ballD(); /* judged where the ball was */
       R.ballVX+=(Math.random()-0.5)*160; R.ballVY-=90; /* ball jumps */
       R.flash=0.5; R.flashColor="255,60,60"; R.dive=1;
-      say("フライング！ 青から0.85秒遅れて自動発進","#ff5252"); beep(160,0.35,"square",0.1);
+      say("フライング！","#ff5252"); beep(160,0.35,"square",0.1);
       return;
     }
     if(R.phase!=="wait") return;
@@ -3508,7 +3517,7 @@ function newZeroRace(rival){
       /* false-start penalty still running: launch is automatic
          when it expires, no further input needed */
       if(!R.pendingLaunch){ R.pendingLaunch=true; R.pendingD=R.ballD(); }
-      say("フライングのペナルティ中… あと"+R.launchLock.toFixed(1)+"秒で自動発進","#ff9f43");
+      say("フライング！ あと"+R.launchLock.toFixed(1)+"秒","#ff9f43");
       beep(240,0.14,"square",0.06);
       return;
     }
@@ -3591,8 +3600,7 @@ function newZeroRace(rival){
     var fallRate=(gauge.ease/1.18)*(1-0.07*tune.susp)*(1-0.06*(tune.clutch||0));
     R.downDur=clamp(0.60+(R.upRpm-LOW_C)*0.92,0.50,1.38)/fallRate; /* longer fall, faster needle */
     if(grade==="miss") R.bogT=Math.max(R.bogT,ct.missBogDur*0.45);
-    say(auto?"過ぎた！ 下端でタップ"
-      :GRADE_LABEL[grade]+"！ 下端でもう一度タップ",GRADE_COLOR[grade]);
+    say(auto?"過ぎた！":GRADE_LABEL[grade]+"！",GRADE_COLOR[grade]);
     beep(grade==="perfect"?1320:grade==="good"?990:grade==="nice"?760:300,
          0.1,"square",0.06);
     gradePop(grade,R.combo,rpm);
@@ -4579,19 +4587,15 @@ function drawZero(R){
       ctx.fillStyle="rgba(74,222,128,.35)"; ctx.beginPath(); ctx.arc(240,43,18+R.lightPulse*10,0,7); ctx.fill();
     }
     if(R.falseStart>0){
-      /* false start: the loss and the automatic launch, always
-         on screen so there is nothing to figure out */
+      /* false start: just the call and the wait, no explanation */
       px(58,60,364,24,"rgba(60,10,10,.85)");
       ctx.strokeStyle="#ff5252"; ctx.lineWidth=2; ctx.strokeRect(58,60,364,24);
       centerMsg(R.phase==="lights"
-          ?"フライング！ 青から0.85秒遅れて自動発進"
-          :"フライング！ あと"+R.launchLock.toFixed(1)+"秒で自動発進（操作不要）",
+          ?"フライング！"
+          :"フライング！ あと"+R.launchLock.toFixed(1)+"秒",
         "#ffb3b3",16,77);
-    } else {
-      centerMsg(R.phase==="ready"?"画面に触れてエンジンをふかそう"
-        :R.phase==="lights"?"丸を緑の中にキープ、青で離して発進"
-        :"GO！ 指を離して発進！",
-        R.phase==="wait"?"#4ade80":R.phase==="ready"?"#ffd23f":"#ffffff",18,72);
+    } else if(R.phase==="wait"){
+      centerMsg("GO！","#4ade80",22,74);
     }
     /* the green circle (sweet zone) and the inertia ball */
     var dBall=R.ballD(), inCircle=dBall<=1, deadCenter=dBall<=0.35;
@@ -4627,14 +4631,10 @@ function drawZero(R){
     ctx.lineWidth=2; ctx.strokeStyle="#10162e"; ctx.stroke();
     ctx.fillStyle="rgba(255,255,255,.85)";
     ctx.beginPath(); ctx.arc(R.ballX-3.5,R.ballY-3.5,3.2,0,7); ctx.fill();
-    centerMsg(R.phase==="ready"?"触れたら信号が始まる"
-      :R.falseStart>0?"そのまま待てば自動で発進する"
-      :!R.revHolding?"指を置いてドラッグ"
-      :deadCenter?"ど真ん中！キープ"
-      :inCircle?"適正！そのまま"
-      :"はみ出し！戻せ",
-      R.phase==="ready"?"#ffd23f":R.falseStart>0?"#ffb3b3":!R.revHolding?"#ffd23f":deadCenter?"#ffe678":inCircle?"#4ade80":"#ff9f43",
-      15,210);
+    /* ball state only -- no operating instructions on screen */
+    if(R.revHolding&&!R.falseStart)
+      centerMsg(deadCenter?"ど真ん中！":inCircle?"適正！":"はみ出し！",
+        deadCenter?"#ffe678":inCircle?"#4ade80":"#ff9f43",15,210);
   }
   /* nitro guidance is the bottle on the gauge (drawNitroBottle):
      no sentences. While the window is open the screen edge also
@@ -4651,9 +4651,7 @@ function drawZero(R){
     ctx.lineWidth=8; ctx.strokeRect(8,8,W-16,H-16);
   }
   if(R.msgT>0 && (R.phase!=="lights"||R.msg.indexOf("フライング")>=0)){
-    /* shift instructions stay modest: the big judgement word is
-       on the gauge, this is just the reminder of what to do next */
-    var isShiftMsg=R.msg.indexOf("タップ")>=0||R.msg.indexOf("速！")>=0;
+    var isShiftMsg=R.msg.indexOf("速！")>=0;
     centerMsg(R.msg,R.msgColor,isShiftMsg?17:24,92);
   }
   /* shift speed-up pop: gear + jumping speed readout */
@@ -4691,19 +4689,10 @@ function drawZero(R){
       pu<0.18?0.6+pu/0.18*0.55:1.15-(pu-0.18)*0.16,
       Math.min(1,R.passMsgT*2));
   }
-  /* one-thumb hint while running (early gears only: after that
-     it just crowds the gauge the eyes are locked on) */
-  if(R.phase==="run"&&!R.slow&&R.gear<=1){
-    ctx.font="12px DotGothic16, sans-serif";
-    ctx.fillStyle="rgba(238,241,255,.78)";
-    ctx.fillText("タップ2回＝シフト（上端→下端）",12,214);
-  }
   if(R.slow) drawPistons(R);
   /* goal coast-out: the scene keeps running until a tap, and
      only then fades to black (~0.85s) into the result */
   if(R.phase==="done"){
-    if(R.doneT>0.9&&!R.resultShown&&R.fadeT===null)
-      centerMsg("タップで結果へ","rgba(238,241,255,.8)",13,164);
     var fu=R.fadeT===null?0:clamp(R.fadeT/0.85,0,1);
     if(fu>0) px(0,0,W,H,"rgba(2,3,10,"+(fu*fu*(3-2*fu)).toFixed(3)+")");
   }
@@ -5161,8 +5150,7 @@ function drawPistons(R){
   ctx.font="16px DotGothic16, sans-serif"; ctx.textAlign="center";
   ctx.fillStyle="#fff";
   ctx.fillText(sl.phase==="outro"?"ニトロ発動！"
-    :(sl.weak?"弱いニトロ機構":"ニトロ機構 Lv"+R.nitroLv)
-     +"　円が重なったらタップ！",
+    :(sl.weak?"弱いニトロ機構":"ニトロ機構 Lv"+R.nitroLv),
     240,py0+22);
   ctx.textAlign="left";
   /* sprite parts when both images loaded; the head centre then
@@ -5346,8 +5334,8 @@ function drawPistons(R){
     pips+=sl.results[j]==="perfect"?"●":sl.results[j]==="good"?"◐"
          :sl.results[j]==="nice"?"△":sl.results[j]==="miss"?"×":"・";
   ctx.fillStyle=sl.comboP>=2?"#ffe678":"#a9e6ff";
-  ctx.fillText(pips+(sl.comboP>=2?"　ジャスト ×"+sl.comboP+" 連続！":"")
-    +"　円が一番小さい所でタップ",240,py0+ph-8);
+  ctx.fillText(pips+(sl.comboP>=2?"　ジャスト ×"+sl.comboP+" 連続！":""),
+    240,py0+ph-8);
   ctx.textAlign="left";
   ctx.restore();
 }
@@ -5419,20 +5407,8 @@ function drawLongGauge(R){
   ctx.font="13px DotGothic16, sans-serif";
   ctx.fillStyle="#a9b2d8";
   ctx.fillText("km/h",122,243);
-  ctx.font="12px DotGothic16, sans-serif";
-  ctx.textAlign="center";
-  if(launching){
-    ctx.fillStyle="#a9b2d8";
-    ctx.fillText("発進キープ度 ― 緑で離して発進",300,243);
-  } else if(R.gear<R.maxGear){
-    ctx.fillStyle=heat>0.85?"#ffffff":(!down?"#aef3ff":"#ffe678");
-    ctx.fillText(!down?"1回目：上端のゾーンでタップ ▲"
-                       :"2回目：下端のゾーンでタップ ▼",
-                 R.combo>=2?264:300,243);
-  } else {
-    ctx.fillStyle="#a9b2d8";
-    ctx.fillText("回転数 ― トップギア",300,243);
-  }
+  /* no centre label: the pulsing zone and its triangle marker
+     already show which end to aim for */
   ctx.textAlign="right";
   if(!launching&&R.combo>=2){
     /* combo counter living on the gauge, swelling with the chain */
@@ -5700,7 +5676,8 @@ function newTougeRace(rival){
     tgScene:rival.tougeScene||"mountainUp",
     tgTime:["day","dusk","night"][Math.floor(Math.random()*3)],
     prevGap:0, passMsg:"", passMsgT:0, passCool:0, skirlAcc:0,
-    smokeAcc:0, won:null, finalTime:0, doneT:0, confettiAcc:0, flash:0,
+    smokeAcc:0, won:null, finalTime:0, doneT:0, fadeT:null,
+    pendingResult:null, resultShown:false, confettiAcc:0, flash:0,
     flashColor:"255,240,200", zoomPulse:0, lineGlow:0, trailAcc:0,
     spotPopT:0, spotPopText:"", countPopT:0, lastCountShown:-1, spdGhost:null,
     gfxRings:[], gfxParts:[], dotTrail:[], panelCool:0, ringAcc:0
@@ -5733,8 +5710,8 @@ function newTougeRace(rival){
       R.nVel += ct.needleShake*(Math.sin(R.t*7.3)+0.6*Math.sin(R.t*11.7+1.3))*dt;
     R.nVel *= Math.exp(-ct.needleDamp*dt);
     R.needle += R.nVel*dt;
-    if(R.needle>1){ R.needle=1; if(R.nVel>0.55&&R.scrapeCool<=0) scrape(R); R.nVel*=-0.25; }
-    if(R.needle<-1){ R.needle=-1; if(R.nVel<-0.55&&R.scrapeCool<=0) scrape(R); R.nVel*=-0.25; }
+    if(R.needle>1){ R.needle=1; if(R.phase==="run"&&R.nVel>0.55&&R.scrapeCool<=0) scrape(R); R.nVel*=-0.25; }
+    if(R.needle<-1){ R.needle=-1; if(R.phase==="run"&&R.nVel<-0.55&&R.scrapeCool<=0) scrape(R); R.nVel*=-0.25; }
     if(R.phase==="count"){
       R.countT+=dt;
       var n=3-Math.floor(R.countT/0.75);
@@ -5750,14 +5727,26 @@ function newTougeRace(rival){
       return;
     }
     if(R.phase==="done"){
+      /* after the goal both cars keep running at goal speed
+         for as long as the player likes -- there is no auto
+         fade. A tap (or key) starts the fade-out to the
+         result screen; win/time/reward were settled at the
+         goal, so waiting changes nothing. The needle eases
+         onto the ideal line so the car threads the road on
+         its own during the coast-out. */
       R.doneT+=dt;
-      R.v*=Math.exp(-0.7*dt);
+      if(R.fadeT!==null) R.fadeT+=dt;
+      R.needle+=(bandCenter(R.x)-R.needle)*Math.min(1,dt*2.2);
+      R.nVel*=Math.exp(-3*dt);
       R.x+=R.v*dt; R.rx+=R.v*0.92*dt;
-      R.carX+=(240+R.needle*46-R.carX)*Math.min(1,dt*3);
-      R.roll*=Math.exp(-3*dt);
-      engineSound(clamp(0.15+R.v/80,0,0.55),true);
+      var csDone=curveSignal(R.x+16);
+      R.roll+=(clamp(csDone*0.072,-0.082,0.082)-R.roll)*Math.min(1,dt*7);
+      R.carX+=(240+R.needle*46+csDone*14-R.carX)*Math.min(1,dt*9);
+      var fadeU2=R.fadeT===null?0:clamp(R.fadeT/0.85,0,1);
+      engineSound(clamp(0.15+R.v/80,0,0.55)*(1-0.7*fadeU2),fadeU2<0.97);
+      if(R.fadeT!==null&&R.fadeT>=0.85&&R.showResultNow) R.showResultNow();
       if(Math.random()<dt*12) smokePuff(R,R.carX+24,256,6,3.5);
-      if(R.won){
+      if(R.won&&R.doneT<5){
         R.confettiAcc+=dt*26;
         var cols2=["255,210,63","53,208,230","255,82,82","74,222,128","255,159,67"];
         while(R.confettiAcc>1){ R.confettiAcc--;
@@ -5833,7 +5822,7 @@ function newTougeRace(rival){
     if(zi>=0){
       if(R.zoneIdx!==zi){
         R.zoneHits=0;
-        R.sharpMsg="急カーブ！ 金色スポットを通れ"; R.sharpMsgColor="#ff9f43"; R.sharpMsgT=1.5;
+        R.sharpMsg="急カーブ！"; R.sharpMsgColor="#ff9f43"; R.sharpMsgT=1.5;
         beep(740,0.14,"square",0.07);
       }
     } else if(R.zoneIdx>=0){
@@ -5941,7 +5930,30 @@ function finishTouge(R){
     +"ライン維持率 <b>"+keep+"%</b> ／ 最長キープ <b>"+R.maxCombo.toFixed(1)+"秒</b><br>"
     +"スイートスポット <b>"+R.spotsHit+"／"+(SHARP_ZONES.length*SPOT_OFFSETS.length)+"通過</b>（ブースト"+R.boosts+"回）"
     +" ／ 接触×"+R.scrapes;
-  setTimeout(function(){ if(race===R) showResult(rival,win,rank,lines); },900);
+  /* win/time/reward are settled here, at the goal: the reward
+     is granted now, and the coast-out only decides when the
+     result screen appears -- the cars keep running until the
+     player taps, and the tap starts the fade-out */
+  var first=win&&!state.cleared[rival.id];
+  if(first){ state.cleared[rival.id]=true; state.wallet+=rival.reward; saveGame(); }
+  R.pendingResult={rival:rival,win:win,rank:rank,lines:lines,
+                   first:first,wallet:state.wallet};
+  R.showResultNow=function(){
+    if(R.resultShown||race!==R||!R.pendingResult) return;
+    R.resultShown=true;
+    var p=R.pendingResult;
+    showResult(p.rival,p.win,p.rank,p.lines,p);
+  };
+  /* tap-to-fade: the first tap after the goal starts the
+     ~0.85s fade (drawn in drawTouge, timed in the update);
+     later taps are ignored. The timeout is only a safety net
+     for a stalled rAF during that fade -- nothing here runs
+     before the tap, so the coast-out never ends on its own. */
+  R.startFadeOut=function(){
+    if(R.resultShown||R.fadeT!==null||race!==R||!R.pendingResult) return;
+    R.fadeT=0;
+    setTimeout(function(){ if(race===R&&R.showResultNow) R.showResultNow(); },1100);
+  };
 }
 function drawTouge(R){
   var W=480,H=270;
@@ -6367,7 +6379,6 @@ function drawTouge(R){
      the preview wave is predicting), press/release from the
      band's own rise/fall over the same stretch */
   var csAhead=curveSignal(R.x+75);
-  var dc=bandCenter(R.x+80)-bandCenter(R.x+20);
   /* sharp-curve approach / in-zone status takes the warning slot */
   var nextSharp=-1;
   for(var ns=0;ns<SHARP_ZONES.length;ns++)
@@ -6384,12 +6395,11 @@ function drawTouge(R){
       R.zoneHits>0?"#ffd23f":"#ff9f43",17,64);
   } else if(R.phase==="run"&&nextSharp>0&&nextSharp<115){
     sharpHud=true;
-    centerMsg("急カーブ接近！ 金色スポットを通れ","#ff9f43",16,64);
+    centerMsg("急カーブ接近！","#ff9f43",16,64);
   }
   if(R.sharpMsgT>0) centerMsg(R.sharpMsg,R.sharpMsgColor,21,88);
   if(R.phase==="run"&&!sharpHud&&Math.abs(csAhead)>0.58){
-    centerMsg((csAhead>0?"右カーブ ▶▶":"◀◀ 左カーブ")
-      +(dc>0.15?" 押して上げろ":dc<-0.15?" 離して下げろ":""),"#ffcf8a",15,64);
+    centerMsg(csAhead>0?"右カーブ ▶▶":"◀◀ 左カーブ","#ffcf8a",15,64);
   }
   if(R.msgT>0) centerMsg(R.msg,"#ff5252",20,92);
   if(R.passMsgT>0){
@@ -6406,7 +6416,6 @@ function drawTouge(R){
     var cu=1-R.countPopT;
     popMsg(n>0?String(n):"GO！",240,132,48,n>0?"#ffffff":"#4ade80",
       R.countPopT>0?(cu<0.25?0.5+cu/0.25*0.75:1.25-(cu-0.25)*0.33):1,1);
-    centerMsg("画面を押してる間 上がる／離すと下がる","#ffffff",15,158);
   }
   if(R.phase==="done"){
     checkerBand(24,16,R.doneT*90,0.95);
@@ -6416,6 +6425,12 @@ function drawTouge(R){
     if(R.finalTime) popMsg(R.finalTime.toFixed(1)+"秒",240,140,25,"#ffffff",gs2,1);
   }
   drawPreview(R);
+  /* goal coast-out: the scene keeps running until a tap, and
+     only then fades to black (~0.85s) into the result */
+  if(R.phase==="done"){
+    var fu2=R.fadeT===null?0:clamp(R.fadeT/0.85,0,1);
+    if(fu2>0) px(0,0,W,cv.height,"rgba(2,3,10,"+(fu2*fu2*(3-2*fu2)).toFixed(3)+")");
+  }
 }
 /* ---- preview panel (thread-the-needle lookahead) ----
    Horizontal strip under the scene. The "now" line at the left carries
@@ -6755,16 +6770,11 @@ function drawPreview(R){
     px(nowX+10,y0+19,120*comboHeat,4,
        comboHeat>=0.99?"#ffe678":comboHeat>=0.5?"#ffd23f":"#4ade80");
   }
-  /* gutter labels: hold state highlighted */
+  /* gutter label, split over two lines to fit the gutter */
   ctx.font="13px DotGothic16, sans-serif";
-  ctx.fillStyle=input.hold?"#ffe678":"#a9b2d8";
-  ctx.fillText("▲押す",5,plotTop+10);
   ctx.fillStyle="#a9b2d8";
-  ctx.fillText("さきよみ",5,mid+4);
-  ctx.fillStyle=!input.hold?"#a9e6ff":"#a9b2d8";
-  ctx.fillText("▼離す",5,plotBot);
-  ctx.fillStyle="rgba(169,178,216,.75)";
-  ctx.fillText("この先→",424,y0+ph-4);
+  ctx.fillText("ハンド",5,mid-2);
+  ctx.fillText("リング",5,mid+14);
 }
 function drawNeedleGauge(R){
   var x=446,y0=38,y1=212,h=y1-y0;
@@ -6780,12 +6790,6 @@ function drawNeedleGauge(R){
     :(R.phase==="run"&&R.zoneIdx>=0)?"rgba(255,150,60,.85)"
     :inBand?"rgba(120,255,180,.8)":"rgba(80,95,150,.6)";
   ctx.lineWidth=2; ctx.strokeRect(x-14,y0-20,42,h+44);
-  ctx.font="10px DotGothic16, sans-serif"; ctx.textAlign="center";
-  ctx.fillStyle="#a9b2d8";
-  ctx.fillText("針",x+7,y0-8);
-  ctx.fillStyle=input.hold?"#ffe678":"#a9b2d8";
-  ctx.fillText(input.hold?"押す▲":"離す▼",x+7,y1+16);
-  ctx.textAlign="left";
   function Y(v){ return y0+(1-(v+1)/2)*h; }
   px(x,Y(1),14,h,"#39415a");
   /* band rect clamped to the gauge: at tire Lv2 the wide band's
