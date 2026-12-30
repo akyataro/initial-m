@@ -2207,16 +2207,19 @@ function noiseBurst(dur, vol, freq){
    pip per typed character, pitch and timbre per speaker --
    hero mid square, Mr. Twilight low triangle, Koji low rough
    sawtooth through a lowpass, AI Jane high sine. Narration
-   and cards stay silent. Volumes are set so every speaker
-   reads clearly on a phone speaker -- Mr. Twilight's low
-   triangle needs the most gain of the four.
+   and cards stay silent. Volumes are matched by ear on a
+   phone speaker, not by number: Mr. Twilight's 165Hz
+   triangle loses most of its level to the small speaker's
+   low-end rolloff (and a triangle's RMS is well under its
+   peak, unlike the hero's square), so his gain sits far
+   above the hero's 0.055 to sound the same volume.
    The context is created/resumed from tap handlers
    (audioInit in advanceDialogue / startDialogue), so nothing
    sounds before the first tap; state.sound mutes everything
    (race screen button and the dialogue 音 button share it). */
 var VOICE_BLIP={
   hero:{ freq:520, type:"square",   vol:0.055, dur:0.045, jitter:0.05 },
-  tw:  { freq:165, type:"triangle", vol:0.120, dur:0.060, jitter:0.04 },
+  tw:  { freq:165, type:"triangle", vol:0.300, dur:0.060, jitter:0.04 },
   koji:{ freq:125, type:"sawtooth", vol:0.070, dur:0.055, jitter:0.12,
          lowpass:700 },
   jane:{ freq:880, type:"sine",     vol:0.045, dur:0.040, jitter:0.02 }
@@ -9688,7 +9691,11 @@ document.getElementById("backBtn").addEventListener("click",function(){ showPlac
    drag race at each step. Test mode never triggers story. */
 var testSession=false;
 var storyDlg=null;
-/* cue: optional staging cue fired when the line's first page
+/* In the text, "\n" is a plain page turn to the next line
+   and "\n\n" (a blank line, as in story-source.txt) puts
+   the blank pause page between the lines -- see
+   expandStoryPages.
+   cue: optional staging cue fired when the line's first page
    shows -- "stand" reveals the stage standing sprite,
    "face" reveals the enemy face window.
    e is the speaker's expression: one key for the whole
@@ -9724,7 +9731,7 @@ var STORY_OPENING=[
   DL("tw","あっあっ","stunned","？？？"),
   DL("tw","違う違う。間違えちゃった","troubled","？？？"),
   DL("tw","ちょっと待ってもらっていい？","troubled","？？？"),
-  DL("tw","うーん\n（・・・おーい。なんか名前聞かれたんだけどなんて答えたらいい？・・・おーい。おーいってば。・・・・・・駄目だ。全然聞いてくれてない）","troubled","？？？"),
+  DL("tw","うーん\n\n（・・・おーい。なんか名前聞かれたんだけどなんて答えたらいい？・・・おーい。おーいってば。・・・・・・駄目だ。全然聞いてくれてない）","troubled","？？？"),
   DL("tw","うーん・・・","troubled","？？？"),
   DL("tw","ごめんだけどちょっとかけなおすわ","flat","？？？"),
   DL("nar","ガチャ","clear"),
@@ -9925,31 +9932,40 @@ var STORY_CHAR_MS=42;
    monologue lands before the title takes over */
 var STORY_CHAR_MS_SLOW=78;
 /* Split each manuscript entry at its newlines into one
-   page per line; a tap moves to the next page. A newline
-   inside one speaker's entry is a pause (間): between its
-   lines sits a blank page -- the message window shown
-   with nothing written in it -- and a tap moves on to the
-   next line. Switching entries (another speaker, or the
-   next speech) goes straight to that line as before.
-   Speaker and name carry over to every page. The
-   expression carries over too, unless the entry gives an
-   array of expressions (one per page), in which case the
-   face changes on the page where that feeling starts;
-   the blank pause keeps the previous line's face, so the
-   next feeling only appears with its line. */
+   page per line; a tap moves to the next page. Only a
+   blank line inside one speaker's entry ("あ\n\nい", as
+   written in story-source.txt) is a pause (間): between
+   those lines sits a blank page -- the message window
+   shown with nothing written in it -- and a tap moves on
+   to the next line. A plain newline ("あ\nい") turns the
+   page with no pause, and switching entries (another
+   speaker, or the next speech) goes straight to that
+   line as before. Speaker and name carry over to every
+   page. The expression carries over too, unless the
+   entry gives an array of expressions (one per line
+   page), in which case the face changes on the page
+   where that feeling starts; the blank pause keeps the
+   previous line's face, so the next feeling only appears
+   with its line. */
 function expandStoryPages(messages){
   var pages=[];
   messages.forEach(function(m){
     if(m.w==="card"){ pages.push(m); return; }
-    var parts=String(m.t).split("\n").filter(function(s){
-      return s.length>0;
+    /* keep the empty segments: one or more of them between
+       two lines is the blank-line pause; leading/trailing
+       empties are ignored */
+    var parts=[], pauseBefore=[], pendingPause=false;
+    String(m.t).split("\n").forEach(function(s){
+      if(!s.length){ if(parts.length) pendingPause=true; return; }
+      parts.push(s); pauseBefore.push(pendingPause);
+      pendingPause=false;
     });
-    if(!parts.length) parts=[""];
+    if(!parts.length){ parts=[""]; pauseBefore=[false]; }
     parts.forEach(function(part,pi){
       var e=Array.isArray(m.e)
         ?(pi<m.e.length?m.e[pi]:m.e[m.e.length-1]||"")
         :m.e;
-      if(pi>0){
+      if(pi>0&&pauseBefore[pi]){
         var pe=Array.isArray(m.e)
           ?(pi-1<m.e.length?m.e[pi-1]:m.e[m.e.length-1]||"")
           :m.e;
