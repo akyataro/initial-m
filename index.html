@@ -2224,6 +2224,9 @@ var VOICE_BLIP={
          lowpass:700 },
   jane:{ freq:880, type:"sine",     vol:0.045, dur:0.040, jitter:0.02 }
 };
+/* つま子と息子の電話越しの声 ("phone") は、名前も顔も
+   出さないが、ピコピコ音は電話越しの音色のまま流す */
+VOICE_BLIP.phone=VOICE_BLIP.tw;
 function voiceBlip(who,ch){
   var v=VOICE_BLIP[who];
   if(!v||!AC||!state.sound) return;
@@ -9756,7 +9759,11 @@ var STORY_OPENING=[
   DL("tw","・・・うるさいうるさいうるさあああああい！\nいいの！もう俺は夕闇の貴公子でいいの！\nていうか誰かのセンスに文句言うのって人としてどうかと思う！\nそういう時代遅れの感性こそダサいんじゃないかなって思いますけどおおおおお！","shout"),
   DL("hero","うるさっ！声でかっ！\nもういいよそれで。",["angry",""]),
   DL("hero","・・・それで、つま子と息子は無事なんだろうな？","serious"),
-  DL("tw","クックックッ・・・\nもちろん無事だとも。ほら\n「あなたっ！私は無事よ！」\n「パパー。助けてー」","grin"),
+  DL("tw","クックックッ・・・\nもちろん無事だとも。ほら","grin"),
+  /* つま子と息子が電話越しに話す間は、相手側の名前も
+     顔も出さない（"phone" は名前プレート・顔ウインドウ
+     なし。次の主人公のセリフで貴公子の顔が戻る） */
+  DL("phone","「あなたっ！私は無事よ！」\n「パパー。助けてー」"),
   DL("hero","つま子！息子！\n・・・クッ！夕闇の貴公子！貴様一体何が目的なんだっ！",["happy","angry"]),
   DL("tw","は？\nゆうやみのきこうし・・？\n・・・・・・あっ私の事か。","stunned"),
   DL("tw","クックックッ・・・\n私の目的を知りたければまずは公道バトルで富谷エリアのボス「モヒカンの浩二」を倒すことだな。","grin"),
@@ -10254,8 +10261,11 @@ function showStoryMessage(){
     $("storyHeroName").textContent=heroDisplayName();
     heroBox.classList.toggle("dimmed",m.w!=="hero");
   }
-  /* enemy face (right); narration shows no faces */
-  if(m.w==="nar"||!d.enemyWho){
+  /* enemy face (right); narration shows no faces, and
+     "phone" (つま子と息子が電話越しに話す場面) shows no
+     opponent name or face either -- d.enemyWho/enemyName
+     stay set, so his window returns on the next line */
+  if(m.w==="nar"||m.w==="phone"||!d.enemyWho){
     enemyBox.hidden=true;
   }else{
     enemyBox.hidden=false;
