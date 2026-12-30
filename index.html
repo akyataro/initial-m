@@ -747,6 +747,23 @@
   .story-card span{ font-family:"DotGothic16",sans-serif;
     font-size:clamp(30px,9vw,54px); letter-spacing:.14em; color:#fff;
     text-shadow:3px 3px 0 #000, 0 0 22px rgba(53,208,230,.35); }
+  /* town meeting: central window with the town backdrop and
+     Koji's standing sprite; the face windows overlap its
+     lower corners (hero left, Koji right) */
+  .story-stage{ position:absolute; left:50%;
+    transform:translateX(-50%); top:12px;
+    bottom:calc(min(34vh,250px) + 22px
+      + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    width:min(680px,94vw); }
+  .story-stage[hidden]{ display:none; }
+  .story-stage img.stage-bg{ position:absolute; inset:0;
+    width:100%; height:100%; object-fit:cover;
+    object-position:50% 62%; image-rendering:pixelated; }
+  .story-stage img.stage-stand{ position:absolute; z-index:2;
+    left:56%; bottom:0; height:90%; width:auto; max-width:54%;
+    object-fit:contain; object-position:50% 100%;
+    transform:translateX(-50%); image-rendering:pixelated;
+    filter:drop-shadow(4px 4px 0 rgba(0,0,0,.38)); }
   .story-faces{ position:absolute; left:0; right:0;
     bottom:calc(min(34vh,250px) + 12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     height:0; }
@@ -755,8 +772,18 @@
     transition:opacity .18s ease, filter .18s ease; }
   .story-facebox.left{ left:max(10px,calc(50% - 350px)); }
   .story-facebox.right{ right:max(10px,calc(50% - 350px)); }
+  /* battle dialogue only: hero on the right, enemy on the
+     left (normal scenes keep hero left / enemy right, so
+     the right-facing hero looks toward the other speaker) */
+  #storyOverlay.battle-sides .story-facebox.left{
+    left:auto; right:max(10px,calc(50% - 350px)); }
+  #storyOverlay.battle-sides .story-facebox.right{
+    right:auto; left:max(10px,calc(50% - 350px)); }
   .story-facebox[hidden]{ display:none; }
-  .story-facebox.dimmed{ opacity:.45; filter:grayscale(.5) brightness(.75); }
+  /* listening face: darkened but opaque, so it never melts
+     into a bright stage backdrop behind it */
+  .story-facebox.dimmed{ opacity:1; }
+  .story-facebox.dimmed img{ filter:grayscale(.45) brightness(.68); }
   .story-facebox img{ display:block; width:100%; height:100%;
     object-fit:cover; object-position:50% 38%;
     image-rendering:pixelated; background:#10162e; }
@@ -876,6 +903,10 @@
 <div id="storyOverlay" data-no-hold>
   <button class="story-skip" type="button" id="storySkip">スキップ</button>
   <div class="story-card" id="storyCard"><span id="storyCardText"></span></div>
+  <div class="win story-stage" id="storyStage" hidden>
+    <img class="stage-bg" id="storyStageBg" src="assets/menu-bg-tomiya.png" alt="富谷の街並み（白壁土蔵と熊野神社の鳥居、七ッ森）のドット絵背景">
+    <img class="stage-stand" id="storyStageStand" src="assets/story/koji-stand.png" alt="腕組みをして立つモヒカンの浩二の立ち絵">
+  </div>
   <div class="story-faces">
     <div class="win story-facebox left" id="storyHeroFace" hidden>
       <img id="storyHeroImg" src="assets/story/hero-face-normal.png" alt="主人公の顔アップ">
@@ -9245,15 +9276,15 @@ var STORY_OPENING=[
 /* --- manuscript: meeting Koji in town --- */
 var STORY_KOJI_MEET=[
   DL("hero","街に来てみたはいいけど当然人がいっぱいで人探し大変じゃないかな・・\nと思ったらいたー！モヒカンのいかつい人いたー！あれは間違いなく浩二ー！","surprise"),
-  DL("koji","ん？なんだおめえ？俺の事ジロジロ見やがって、喧嘩売ってんのかぁ？"),
+  DL("koji","ん？なんだおめえ？俺の事ジロジロ見やがって、喧嘩売ってんのかぁ？","surprise"),
   DL("hero","いえね。あなたを倒せと夕闇の貴公子さんに言われましてね。ここに来ただけなんです"),
-  DL("koji","グヘヘ。ということはお前が主人公か。グヘヘ。待ってたぜ。\nおまえの妻と子のことを知りたければ俺を倒すんだな！"),
+  DL("koji","グヘヘ。ということはお前が主人公か。グヘヘ。待ってたぜ。\nおまえの妻と子のことを知りたければ俺を倒すんだな！","laugh"),
   DL("hero","あれよあれよとストーリーが進んでいくなぁ\nこれには長文が読めないと言われているZ世代もニッコリ。"),
   DL("hero","いえ、でも倒せって言われても何をしたらいいか分からないのですが"),
-  DL("koji","バトルと言えばこれだぁ！"),
+  DL("koji","バトルと言えばこれだぁ！","laugh"),
   DL("card","ドラッグレース"),
   DL("hero","ドラッグレース・・・というと、真っすぐ走るやつ？","surprise"),
-  DL("koji","その真っすぐ走るやつで正解だぁ\nさあ、理解したところで早速勝負といくぜえ！"),
+  DL("koji","その真っすぐ走るやつで正解だぁ\nさあ、理解したところで早速勝負といくぜえ！","laugh"),
   DL("hero","これを理解したと見なすなんてあなた業務レクチャーに向いてないってよく言われない？\nでもまあとりあえずやってみるか！")
 ];
 /* --- Koji tutorial, wording matched to the real controls:
@@ -9264,27 +9295,34 @@ var STORY_KOJI_MEET=[
    NICE / GOOD / PERFECT by closeness to each zone center.
    The judgement lines are picked from the actual result. --- */
 function kojiTutorialStage(stage,dynLine){
+  /* reaction face follows the judgement line: mocking laugh
+     when the player fluffs it, surprise / disappointment
+     when the player is better than Koji expected */
+  var dynExpr=/亀さん|よそ見|だっせえ|面白くなりそう/.test(dynLine||"")
+    ?"laugh"
+    :/何者|なかなかの腕前/.test(dynLine||"")?"surprise"
+    :/ラッキーパンチ|ビギナーズラック/.test(dynLine||"")?"sad":"";
   if(stage===0) return [
-    DL("koji","グヘヘ。おまえはドラッグレースが初めてみたいだからなあ\n親切な俺様がちょっくら教えてやるよ"),
+    DL("koji","グヘヘ。おまえはドラッグレースが初めてみたいだからなあ\n親切な俺様がちょっくら教えてやるよ","laugh"),
     DL("hero","クッ\n馬鹿にしやがってぇ","determined"),
     DL("koji","まずはスタートだ！画面に触れると信号が始まる。触れたまま、緑の円の中に丸い点をキープし続けやがれ。点が中心に近いほどエンジンの回転数がサイコーな状態だぜ"),
-    DL("koji","信号が緑になった瞬間に指を離せば爆速スタートだ！\nビビって緑の前に離しちまったらフライングで、その分遅れてのんびりスタートになっちまうから気をつけな？グヘヘヘヘヘッ！"),
+    DL("koji","信号が緑になった瞬間に指を離せば爆速スタートだ！\nビビって緑の前に離しちまったらフライングで、その分遅れてのんびりスタートになっちまうから気をつけな？グヘヘヘヘヘッ！","laugh"),
     DL("hero","口は悪いけどすっごい丁寧に教えてくれるなモヒカンの浩二")
   ];
   if(stage===1) return [
-    DL("koji","グヘヘ\n"+dynLine),
+    DL("koji","グヘヘ\n"+dynLine,dynExpr),
     DL("koji","さて、ここからが本番だぜぇ。走り出すと画面下のゲージの針が右へ上がっていく。針が右端のゾーンに来たら、ジャストのタイミングで画面をタップしな（1回目だ）"),
     DL("koji","すると針が左へ戻っていくから、左端のゾーンに来たらもう一度タップだ（2回目）。これでギアチェンジ完了だぜ"),
     DL("koji","どっちのタップもゾーンの中心に近いほど判定が上がる。NICE、GOOD、PERFECTだ。判定がいいほど加速が伸びるぜ。ゾーンを外すとミスで失速するからな？"),
     DL("hero","なんのつもりでこんなに親切なんだモヒカンの浩二")
   ];
   if(stage===2) return [
-    DL("koji","グヘヘ\n"+dynLine),
+    DL("koji","グヘヘ\n"+dynLine,dynExpr),
     DL("koji","ここから気を抜くんじゃねえぞぉ。ギアが上がるたびに同じだ。針が右端のゾーンでタップ、戻って左端のゾーンでタップ。この2段階をゴールまで繰り返しやがれ！"),
     DL("hero","丁寧にありがとうねぇ")
   ];
   return [
-    DL("koji","グヘヘ\n"+dynLine),
+    DL("koji","グヘヘ\n"+dynLine,dynExpr),
     DL("hero","本当にありがとうねぇ")
   ];
 }
@@ -9309,21 +9347,23 @@ function checkKojiTutorial(){
   var stage=race.tutorial.stage;
   if(stage===0){
     race.tutorial.stage=1;
-    startDialogue(kojiTutorialStage(0),{ backdrop:"dim" });
+    startDialogue(kojiTutorialStage(0),
+      { backdrop:"dim", sides:"battle" });
   }else if(stage===1&&race.phase==="run"
       &&race.raceT-(race.reaction||0)>1.2){
     race.tutorial.stage=2;
     startDialogue(kojiTutorialStage(1,kojiLaunchLine(race)),
-      { backdrop:"dim" });
+      { backdrop:"dim", sides:"battle" });
   }else if(stage===2&&race.tutScores.length>=1){
     race.tutorial.stage=3;
     startDialogue(kojiTutorialStage(2,
-      kojiShiftLine(2,race.tutScores[0])),{ backdrop:"dim" });
+      kojiShiftLine(2,race.tutScores[0])),
+      { backdrop:"dim", sides:"battle" });
   }else if(stage===3&&race.tutScores.length>=2){
     race.tutorial.stage=4;
     startDialogue(kojiTutorialStage(3,
       kojiShiftLine(3,race.tutScores[1])),{
-      backdrop:"dim",
+      backdrop:"dim", sides:"battle",
       onEnd:function(){
         state.story.kojiTutorial=true;
         saveGame();
@@ -9337,7 +9377,7 @@ function storyKojiPending(){
 function startKojiStory(){
   rivalMode="zero";
   startDialogue(STORY_KOJI_MEET,{
-    backdrop:"dim",
+    backdrop:"dim", scene:"koji-town", enemy:"koji",
     onEnd:function(){
       state.story.kojiMet=true;
       saveGame();
@@ -9364,7 +9404,8 @@ var STORY_ENEMY={
          +(/^(grin|stunned|angry|troubled|shout|flat)$/.test(e)?e:"flat")
          +".png"; } },
   koji:{ name:"モヒカンの浩二",
-         src:function(){ return "assets/story/koji-face.png"; } }
+         src:function(e){ return "assets/story/koji-face"
+           +(/^(laugh|surprise|sad)$/.test(e)?"-"+e:"")+".png"; } }
 };
 function storyFaceFallback(img){
   var fb=img.getAttribute("data-fallback-src");
@@ -9380,10 +9421,17 @@ function startDialogue(messages,opts){
   storyDlg={
     msgs:messages, i:-1, typing:false, fullText:"",
     timer:null, talkTimer:null, blinkTimer:null,
-    enemyWho:"", enemyExpr:"", enemyName:"",
+    enemyWho:opts.enemy||"", enemyExpr:"",
+    enemyName:opts.enemy&&STORY_ENEMY[opts.enemy]
+      ?STORY_ENEMY[opts.enemy].name:"",
     onEnd:opts.onEnd||null, skipArmUntil:0, skipTimer:null
   };
-  ov.className="show "+(opts.backdrop==="black"?"black":"dim");
+  ov.className="show "+(opts.backdrop==="black"?"black":"dim")
+    +(opts.sides==="battle"?" battle-sides":"");
+  /* central town window only for the Koji meeting; if its
+     art failed to load, fall back to the plain dimmed
+     dialogue over the menu */
+  $("storyStage").hidden=opts.scene!=="koji-town"||storyStageFailed;
   disarmStorySkip();
   engineSound(0,false);
   /* preload the faces this scene uses, so swaps never flash;
@@ -9391,7 +9439,8 @@ function startDialogue(messages,opts){
      plate on a dark window instead of breaking the scene */
   ["twilight-grin","twilight-stunned","twilight-angry",
    "twilight-troubled","twilight-shout","twilight-flat",
-   "koji-face"].forEach(function(n){
+   "koji-face","koji-face-laugh","koji-face-surprise",
+   "koji-face-sad","koji-stand"].forEach(function(n){
     var im=new Image(); im.src="assets/story/"+n+".png";
   });
   showStoryMessage();
@@ -9561,12 +9610,33 @@ function finishDialogue(skipped){
   storyDlg=null;
   $("storyOverlay").className="";
   $("storyCard").classList.remove("show");
+  $("storyStage").hidden=true;
   if(d.onEnd) d.onEnd(skipped);
 }
+var storyStageFailed=false;
 function initDialogue(){
   storyFaceFallback($("storyHeroTalk"));
   storyFaceFallback($("storyHeroBlink"));
+  /* town stage art missing (not yet uploaded): hide the
+     central window and keep the conventional dialogue */
+  ["storyStageBg","storyStageStand"].forEach(function(id){
+    var im=$(id);
+    function fail(){
+      storyStageFailed=true;
+      $("storyStage").hidden=true;
+    }
+    im.addEventListener("error",fail);
+    if(im.complete&&im.naturalWidth===0) fail();
+  });
   $("storyEnemyImg").addEventListener("error",function(){
+    /* a missing Koji expression falls back to his normal
+       face; only if that is missing too does the window
+       keep just its name plate */
+    var src=this.getAttribute("src")||"";
+    if(/koji-face-(laugh|surprise|sad)\.png$/.test(src)){
+      this.src="assets/story/koji-face.png";
+      return;
+    }
     this.style.visibility="hidden";
   });
   $("storyOverlay").addEventListener("click",function(e){
