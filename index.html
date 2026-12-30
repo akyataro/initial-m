@@ -294,6 +294,63 @@
   .zone-line{ display:flex; align-items:center; gap:8px; }
   .peaky-warn.show{ display:flex; align-items:center; gap:8px; }
   .rival .spec{ font-size:13px; color:var(--cyan); margin-top:4px; }
+  /* battle card: face window + name, car, radar comparison
+     (own car vs rival), rough win rate, defeat badge/count */
+  .rival .card-top{ display:flex; gap:12px; align-items:flex-start; }
+  .rival .face{ flex:0 0 84px; width:84px; height:84px;
+    border:3px solid #c8a45f; outline:2px solid #000;
+    background:#fff; overflow:hidden; position:relative; }
+  .rival .face img{ display:block; width:100%; height:100%;
+    object-fit:cover; object-position:50% 30%;
+    image-rendering:pixelated; }
+  .rival .face .defeat-badge{ position:absolute; left:0; right:0;
+    bottom:0; background:var(--red); color:#fff; text-align:center;
+    font-family:"DotGothic16",sans-serif; font-size:12.5px;
+    line-height:1.5; letter-spacing:.12em; }
+  .rival .card-main{ flex:1; min-width:0; }
+  .rival .card-main .name{ font-size:20px; }
+  .rival .wins{ font-size:12.5px; color:var(--yellow); margin-top:4px;
+    line-height:1.6; }
+  .rival .wins .none{ color:var(--sub); }
+  .rival .compare{ display:flex; gap:10px; align-items:center;
+    margin-top:8px; flex-wrap:wrap; }
+  .rival .compare .radar-mini{ flex:0 0 168px; width:168px; }
+  .rival .compare .radar-mini svg{ display:block; width:100%; height:auto; }
+  .rival .compare .vs-box{ flex:1; min-width:130px; }
+  .rival .winrate{ font-family:"DotGothic16",sans-serif;
+    font-size:15px; color:var(--sub); line-height:1.5; }
+  .rival .winrate b{ font-size:30px; color:var(--yellow);
+    font-weight:400; }
+  .rival .winrate.hard b{ color:var(--orange); }
+  .rival .winrate.easy b{ color:var(--green); }
+  .rival .radar-legend2{ font-size:11.5px; color:var(--sub);
+    line-height:1.7; }
+  .rival .radar-legend2 .sw{ display:inline-block; width:14px;
+    height:4px; vertical-align:middle; margin:0 4px 2px 2px; }
+  @media (max-width:640px){
+    .rival .face{ flex-basis:72px; width:72px; height:72px; }
+    .rival .compare .radar-mini{ flex-basis:152px; width:152px; }
+  }
+  /* connect area expansion: Miyagi municipalities, unlocked
+     by defeating every rival of the previous area */
+  .area-bar{ margin-top:12px; background:var(--panel);
+    border:2px solid var(--line); padding:10px 12px 12px; }
+  .area-bar[hidden]{ display:none; }
+  .area-bar .area-head{ display:flex; align-items:baseline;
+    gap:10px; flex-wrap:wrap; }
+  .area-bar .area-title{ font-family:"DotGothic16",sans-serif;
+    font-size:17px; color:var(--yellow); }
+  .area-bar .area-progress{ font-size:12.5px; color:var(--sub); }
+  .area-list{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .area-chip{ min-height:36px; padding:4px 8px; text-align:left;
+    background:#0d1226; color:var(--sub); border:2px solid var(--line);
+    font-family:"DotGothic16",sans-serif; font-size:13px;
+    line-height:1.4; }
+  .area-chip .sub{ display:block; font-size:10.5px; }
+  .area-chip.current{ border-color:var(--yellow); color:var(--yellow); }
+  .area-chip.unlocked{ color:var(--ink); }
+  .area-chip.locked{ opacity:.55; }
+  .area-chip:disabled{ cursor:default; }
   .info-overlay{ display:none; position:fixed; inset:0; z-index:80;
     background:rgba(5,8,24,.74); align-items:center; justify-content:center;
     padding:16px 14px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
@@ -1503,6 +1560,14 @@
         <p><b>長押しで針アップ、離すとダウン</b>。光る理想ラインの帯の中をキープ。</p>
       </div>
     </div>
+    <div class="area-bar" id="areaBar" hidden>
+      <div class="area-head">
+        <span class="area-title" id="areaBarTitle">エリア</span>
+        <span class="area-progress" id="areaProgress"></span>
+        <button class="plus-btn" type="button" data-info="areas" aria-label="エリア拡大の詳しい説明">＋</button>
+      </div>
+      <div class="area-list" id="areaList"></div>
+    </div>
     <section class="panel" aria-label="ライバル">
       <h2><span id="rivalTitle">ライバル</span><button class="plus-btn" type="button" data-info="rivals" aria-label="ライバルの詳しい説明">＋</button></h2>
       <p class="note" id="rivalNote">リトライは無制限、報酬は初回クリアのみ。</p>
@@ -1674,6 +1739,18 @@
    speed; the cap is only approached near the goal, never
    pinned from mid-race -- see the model comment and the
    mandatory simulation rule for adding cars/areas there).
+   Fine grades above GOOD (2026-12-30): shift taps grade
+   NICE/GOOD/GREAT/PERFECT (PERFECT ~30% narrower, GREAT
+   inside the old GOOD, outer edges unchanged) with a finer
+   boost table whose top (double PERFECT) is stronger;
+   nitro pistons grade the same way; touge sweet spots grade
+   GOOD/GREAT/PERFECT and threading the exact band centre
+   adds up to +1.4% target speed. Simulated: ordinary good
+   play times are unchanged, perfect play gains ~0.15-0.2s
+   on the straight and ~0.5s on the touge, enough to beat a
+   rival one step above (stock perfect beats Koji in
+   connect; all-Lv1 touge good play takes Iwao). Peaky
+   builds stay severe (zones/band unchanged at the outside).
    Simulated perfect play on the Tomiya course (from green,
    reaction 0.15s, slow motion excluded as it delays both
    cars equally): stock ~40.0s (goal ~142km/h), good play
@@ -1766,6 +1843,15 @@
    tire+suspension Lv1 ~40.7s (still loses to Fumie ~40.4s),
    Lv2+Lv2 ~39.9s (beats Fumie, loses to Iwao ~39.6s), +ECU Lv2
    ~39.1s (beats Iwao). */
+/* face: portrait shown on the battle card (Koji reuses his
+   story face; the others are coarse-dot portraits in the same
+   style). radar: the rival car's five axes on the player's
+   radar scale (加速/最高速/峠グリップ/安定/操作性, axis max
+   160), estimated from A/vmax (straight) or pace (touge) so
+   the card can overlay it on the player's own chart.
+   area: which municipality area the rival belongs to (see
+   AREA_ORDER); defeating every rival of an area unlocks the
+   next one in connect mode. */
 var RIVALS = [
   /* story first opponent (tutorial): NOT beatable in a stock
      Sonica -- simulated stock perfect play ~40.0s against his
@@ -1774,37 +1860,37 @@ var RIVALS = [
      gear Lv1 good ~39.7s, aero Lv1 good ~39.7s, ECU Lv1
      perfect ~39.8s. Car sprite is a stand-in until his own
      car is decided. */
-  { id:"koji", name:"「モヒカンの」浩二", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
-    car:"モヒカンの浩二の愛車", img:"assets/rival-alto.png", hint:"推奨：少しチューンしてから（ターボLv1など）。ノーマルではまず勝てない", reward:20000,
+  { id:"koji", area:"tomiya", face:"assets/story/koji-face.png", radar:[45,45,40,42,40], name:"「モヒカンの」浩二", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
+    car:"モヒカンの浩二の愛車", img:"assets/rival-alto.png", hint:"推奨：少しチューンしてから（ターボLv1など）。ノーマルではまず勝てないが、完璧な操作なら届く", reward:20000,
     quote:"「グヘヘ。待ってたぜ」",
     winQuote:"「グヘヘ……やるじゃねえか」", loseQuote:"「グヘヘヘヘ！よっっっわっっ！！！！！！！！！こんなに弱いやつと戦ったのは久しぶりだぜぇ」",
     A:3.43, vmax:44, react:0.35 },
-  { id:"haruto", name:"「青シャツの」ハルト", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
+  { id:"haruto", area:"tomiya", face:"assets/story/rival-face-haruto.png", radar:[48,45,42,44,58], name:"「青シャツの」ハルト", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
     car:"スズキ アルトワークス（チューニング済み）", img:"assets/rival-alto.png", hint:"推奨：ニトロ Lv1（初期は付いてない！）＋ピストンを決める。か、ターボ／ギア＋もう一品", reward:30000,
     quote:"「青信号の瞬間だけは、誰にも負けないつもりだよ」",
     winQuote:"「うわ、負けた……発進は勝ってたのに」", loseQuote:"「ほらね、青信号は俺のものだって」",
     A:3.48, vmax:44, react:0.16 },
-  { id:"michiru", name:"「鼻歌の」ミチル", mode:"touge", tougeScene:"mountainUp", venue:"将監トンネル方面",
+  { id:"michiru", area:"tomiya", face:"assets/story/rival-face-michiru.png", radar:[44,42,52,48,55], name:"「鼻歌の」ミチル", mode:"touge", tougeScene:"mountainUp", venue:"将監トンネル方面",
     car:"ダイハツ ミラジーノ（チューニング済み）", img:"assets/rival-gino-rear-v2.png", hint:"推奨：タイヤ Lv1 か 足回り Lv1", reward:45000,
     quote:"「エンジンの音、いい音階だね。鼻歌が合っちゃう」",
     winQuote:"「あれ、リズム崩されちゃった……」", loseQuote:"「ふふ、今日もいい音階だった」",
     pace:35.25 },
-  { id:"gensan", name:"「軽トラの」源さん", mode:"zero", scene:"country", venue:"国道4号・富谷バイパス",
+  { id:"gensan", area:"tomiya", face:"assets/story/rival-face-gensan.png", radar:[58,47,38,50,44], name:"「軽トラの」源さん", mode:"zero", scene:"country", venue:"国道4号・富谷バイパス",
     car:"スズキ キャリイ（魔改造）", img:"assets/rival-carry.png", hint:"推奨：ターボ＋ECUのセット。攻めだけ盛るとゾーンが狭くてミス連発", reward:60000,
     quote:"「荷台は空っぽだ。積んでるのはターボだけだよ」",
     winQuote:"「まいった。明日は白菜積んで出直すよ」", loseQuote:"「軽トラ舐めんなよ、若いの」",
     A:3.66, vmax:45, react:0.28 },
-  { id:"fumie", name:"「安全運転の」フミエ", mode:"touge", tougeScene:"mountainDown", venue:"大沢峠",
+  { id:"fumie", area:"tomiya", face:"assets/story/rival-face-fumie.png", radar:[46,45,58,62,58], name:"「安全運転の」フミエ", mode:"touge", tougeScene:"mountainDown", venue:"大沢峠",
     car:"トヨタ ヴィッツ（チューニング済み）", img:"assets/rival-vitz-rear-v2.png", hint:"推奨：タイヤ＋足回り（エアロの針の暴れも消せる）、ブレーキでスポットも", reward:80000,
     quote:"「あらあら、急がなくても峠は逃げませんよ」",
     winQuote:"「まあまあ、上手になりましたねえ」", loseQuote:"「ブレーキを踏まないのが一番速いのよ」",
     pace:36.15 },
-  { id:"yume", name:"「眠そうな」ユメ", mode:"zero", scene:"metro", venue:"国道4号・富谷バイパス",
+  { id:"yume", area:"tomiya", face:"assets/story/rival-face-yume.png", radar:[51,58,48,40,62], name:"「眠そうな」ユメ", mode:"zero", scene:"metro", venue:"国道4号・富谷バイパス",
     car:"ホンダ ビート（フルチューン）", img:"assets/rival-beat.png", hint:"推奨：攻め＋制御パーツ（ECU／クラッチ）＋完璧なシフトとニトロ", reward:100000,
     quote:"「……ん。スタートの瞬間だけ、起こして」",
     winQuote:"「……負けた。じゃあ、寝るね」", loseQuote:"「……勝った。じゃあ、寝るね」",
     A:3.54, vmax:48.5, react:0.12 },
-  { id:"iwao", name:"「鉄壁の」岩男", mode:"touge", tougeScene:"coastUp", boss:true, venue:"大沢峠〜将監トンネル",
+  { id:"iwao", area:"tomiya", face:"assets/story/rival-face-iwao.png", radar:[56,54,66,60,56], name:"「鉄壁の」岩男", mode:"touge", tougeScene:"coastUp", boss:true, venue:"大沢峠〜将監トンネル",
     car:"スバル インプレッサ WRX（フルチューン）", img:"assets/rival-impreza-rear-v2.png", hint:"推奨：タイヤ・足回り・ブレーキを上げて、エアロ／ECUで伸びも", reward:150000,
     quote:"「富谷の峠は、そう簡単には通さん」",
     winQuote:"「……見事だ。富谷の峠は、お前に預ける」", loseQuote:"「まだまだだ。出直してこい」",
@@ -1964,9 +2050,48 @@ function renderCarName(){
    renderArea(). If an area background fails to load, the old
    generic one is used. */
 var AREAS={
-  tomiya:{ name:"富谷エリア", roman:"TOMIYA", course:1200, menuBg:"assets/menu-bg-tomiya.png",
-    menuBgAlt:"富谷しんまちの白壁土蔵と熊野神社の鳥居、七ッ森の山並みのドット絵背景" }
+  tomiya:{ name:"富谷エリア", city:"富谷市", roman:"TOMIYA", course:1200, menuBg:"assets/menu-bg-tomiya.png",
+    menuBgAlt:"富谷しんまちの白壁土蔵と熊野神社の鳥居、七ッ森の山並みのドット絵背景" },
+  taiwa:{ name:"大和エリア", city:"大和町・大衡村", roman:"TAIWA", course:1400 },
+  izumi:{ name:"泉エリア", city:"仙台市泉区", roman:"IZUMI", course:1500 },
+  rifu:{ name:"利府・松島エリア", city:"利府町・松島町", roman:"RIFU", course:1600 },
+  osaki:{ name:"大崎エリア", city:"大崎市", roman:"OSAKI", course:1700 },
+  shiogama:{ name:"塩竈・多賀城エリア", city:"塩竈市・多賀城市", roman:"SHIOGAMA", course:1800 },
+  sendai:{ name:"仙台エリア", city:"仙台市中心部", roman:"SENDAI", course:1900 },
+  ishinomaki:{ name:"石巻エリア", city:"石巻市", roman:"ISHINOMAKI", course:2000 },
+  neighbor:{ name:"隣県エリア", city:"山形・福島・岩手方面", roman:"NEXT", course:2100 }
 };
+/* Area expansion (connect mode): start in Tomiya and unlock
+   the next Miyagi municipality area by defeating EVERY rival
+   of the current area; after Miyagi comes the neighbouring
+   prefectures. Only Tomiya has rivals so far -- later areas
+   show as 準備中 once unlocked (their rivals, backgrounds and
+   longer courses come with future updates). Car unlocks are a
+   separate condition and are NOT tied to areas. */
+var AREA_ORDER=["tomiya","taiwa","izumi","rifu","osaki",
+                "shiogama","sendai","ishinomaki","neighbor"];
+function areaRivals(areaId){
+  return RIVALS.filter(function(r){ return (r.area||"tomiya")===areaId; });
+}
+function areaClearedCount(areaId){
+  return areaRivals(areaId).filter(function(r){
+    return state.cleared[r.id]; }).length;
+}
+function areaComplete(areaId){
+  var rs=areaRivals(areaId);
+  return rs.length>0&&rs.every(function(r){ return state.cleared[r.id]; });
+}
+/* unlocked = first area, or the previous area is complete.
+   An area with no rivals yet can be unlocked (準備中) but
+   cannot complete, so expansion pauses there honestly. */
+function areaUnlocked(areaId){
+  var i=AREA_ORDER.indexOf(areaId);
+  if(i<=0) return true;
+  return areaUnlocked(AREA_ORDER[i-1])&&areaComplete(AREA_ORDER[i-1]);
+}
+function unlockedAreaIds(){
+  return AREA_ORDER.filter(areaUnlocked);
+}
 var MENU_BG_FALLBACK="assets/menu-bg.webp";
 function currentArea(){ return AREAS[state.areaId]||AREAS.tomiya; }
 function renderArea(){
@@ -1978,7 +2103,8 @@ function renderArea(){
     bg.onerror=null;
     if(bg.getAttribute("src")!==MENU_BG_FALLBACK) bg.src=MENU_BG_FALLBACK;
   };
-  if(bg.getAttribute("src")!==area.menuBg) bg.src=area.menuBg;
+  var want=area.menuBg||MENU_BG_FALLBACK;
+  if(bg.getAttribute("src")!==want) bg.src=want;
 }
 /* Course length shown to the player (rival card, rival info
    and the race header): straight battle from the area, touge
@@ -1999,9 +2125,14 @@ var INITIAL_WALLET=40000;
    - "story":   the story game. No Venu 3 link; money comes
                 from baito and rival rewards only.
    - "connect": the Venu 3 linked game. No story dialogue;
-                every destination is open from the start and
-                cars can be bought with the salary income
-                (income.json) + baito + rival rewards.
+                shop / town / touge are open from the start,
+                cars can be bought from the start, and money
+                comes ONLY from the salary (steps / sleep /
+                activity in income.json): no baito destination
+                and no rival prize money. Winning instead earns
+                a defeat badge + per-car win count, and beating
+                every rival of an area unlocks the next Miyagi
+                municipality area (see AREA_ORDER).
    - "test":    everything open, free parts/cars (freeMode),
                 as before.
    gameMode is the mode of the current session; it only
@@ -2011,11 +2142,12 @@ var MODE_LABELS={ story:"ストーリーモード",
                   connect:"コネクトモード",
                   test:"テストモード" };
 function baitoLinkedMode(){
-  /* baito pay tables: linked (connect/test) pays less per
-     run because the salary is the main income; in the story
-     baito is a main income source, so it pays the higher
-     unlinked table */
-  return gameMode!=="story";
+  /* baito pay tables: the linked table pays less per run
+     because the salary is the main income; in the story baito
+     is a main income source, so it pays the higher unlinked
+     table. Connect mode has no baito at all (salary only);
+     only the test mode still reaches baito with linked pay. */
+  return gameMode==="test";
 }
 var state = {
   carId:"sonica", areaId:"tomiya",
@@ -2030,7 +2162,7 @@ var state = {
      badge until the place is first visited. */
   unlocks:{ shop:false, touge:false, baito:false },
   unlockNew:{ shop:false, touge:false, baito:false },
-  cleared:{}, wallet:INITIAL_WALLET, claimedIncome:{}, freeMode:false,
+  cleared:{}, wins:{}, wallet:INITIAL_WALLET, claimedIncome:{}, freeMode:false,
   baitoDaily:{ date:"", total:0 },
   /* per-car ownership + parts; owned/tune alias the current
      car's objects via syncCarAlias() right below */
@@ -2367,13 +2499,13 @@ function carSpec(id){
    km/h), then settles ~10km/h below the peak within ~4s. */
 var NITRO_TYPES={
   front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:2.80, dur:2.4, decay:3.0,
-          sweep:1.10, perfHalf:0.055, goodHalf:0.19, niceHalf:0.28,
+          sweep:1.10, perfHalf:0.041, greatHalf:0.105, goodHalf:0.19, niceHalf:0.28,
           short:"3速で使用可・短く鋭く噴く", eff:"3速で使用可（シフト直後を避けて開く）。落下は速め、ジャストは狭い。序盤に短く鋭く噴いてそのギアの最高速を超え、超えた分は早めに落ち着く。" },
   mid:{ name:"中盤ロング型", gear:4, lo:0.31, hi:0.43, add:1.75, dur:4.4, decay:4.0,
-        sweep:0.95, perfHalf:0.070, goodHalf:0.22, niceHalf:0.31,
+        sweep:0.95, perfHalf:0.053, greatHalf:0.133, goodHalf:0.22, niceHalf:0.31,
         short:"5速で使用可・長く穏やかに噴く", eff:"5速で使用可（シフト直後を避けて開く）。落下はゆっくりめ、ジャストは3タイプで一番広い（それでも狭い）。中盤に長く穏やかに噴いてそのギアの最高速を超え、噴射後は使用直前の速度近くまでゆっくり落ち着く。" },
   last:{ name:"終盤ラスト型", gear:5, lo:0.46, hi:0.58, add:2.60, dur:2.9, decay:4.5,
-         sweep:0.81, perfHalf:0.048, goodHalf:0.17, niceHalf:0.26,
+         sweep:0.81, perfHalf:0.036, greatHalf:0.091, goodHalf:0.17, niceHalf:0.26,
          short:"6速で使用可・強く短く噴く", eff:"6速で使用可（シフト直後を避けて開く）。落下が最も速くジャストも一番狭い。終盤に強く短く噴き、一時的に車の最高速を超えることもある。超えた分は噴射後に落ち着いていく。" }
 };
 function nitroPistonCount(lv){ return lv>=1?lv+2:0; } /* Lv1=3 Lv2=4 Lv3=5 */
@@ -2505,12 +2637,13 @@ function saveData(){
     cars[id]={ owned:cs.owned, testOwned:cs.testOwned,
                ownedParts:cs.ownedParts, tune:cs.tune };
   });
-  return { version:2, mode:gameMode,
+  return { version:3, mode:gameMode,
     carId:state.carId, areaId:state.areaId,
     heroName:state.heroName, story:state.story,
     unlocks:state.unlocks, unlockNew:state.unlockNew,
     wallet:state.wallet, cars:cars,
     owned:state.owned, tune:state.tune, cleared:state.cleared,
+    wins:state.wins,
     claimedIncome:state.claimedIncome, freeMode:state.freeMode,
     baitoDaily:state.baitoDaily,
     sound:state.sound };
@@ -2540,7 +2673,8 @@ function enforceModeRules(forceFree){
     if(forceFree) state.freeMode=true;
   }else state.freeMode=false;
   if(gameMode==="connect"){
-    state.unlocks={ shop:true, touge:true, baito:true };
+    /* salary-only economy: baito never opens in connect */
+    state.unlocks={ shop:true, touge:true, baito:false };
     state.unlockNew={ shop:false, touge:false, baito:false };
   }
   if(!state.freeMode) CAR_ORDER.forEach(function(id){
@@ -2564,9 +2698,13 @@ function freshState(mode){
   state.story={ opening:false, kojiMet:false, kojiTutorial:false,
                 kojiAfter:false, shopFirst:false };
   var open=mode==="connect";
-  state.unlocks={ shop:open, touge:open, baito:open };
+  state.unlocks={ shop:open, touge:open, baito:false };
   state.unlockNew={ shop:false, touge:false, baito:false };
-  state.wallet=INITIAL_WALLET; state.cleared={};
+  /* connect money is the salary only, so it starts at zero
+     and the first お給料明細 on entry is the first income;
+     the story starts from the hero's savings */
+  state.wallet=mode==="connect"?0:INITIAL_WALLET;
+  state.cleared={}; state.wins={};
   state.claimedIncome={}; state.freeMode=false;
   state.baitoDaily={ date:"", total:0 };
   state.cars={ sonica:freshCarState(true),
@@ -2637,6 +2775,22 @@ function applySave(d){
     state.cars[id]=cs;
   });
   RIVALS.forEach(function(r){ if((d.cleared||{})[r.id]) state.cleared[r.id]=true; });
+  /* per-car defeat counts: wins[rivalId][carId] = times beaten
+     in that car. Older saves have none; the badge (cleared)
+     still shows and counting starts from the next win. */
+  state.wins={};
+  if(d.wins&&typeof d.wins==="object"){
+    RIVALS.forEach(function(r){
+      var src=d.wins[r.id];
+      if(!src||typeof src!=="object") return;
+      var entry={};
+      CAR_ORDER.forEach(function(carId){
+        var n=Math.floor(+src[carId]||0);
+        if(n>0) entry[carId]=Math.min(n,9999);
+      });
+      if(Object.keys(entry).length) state.wins[r.id]=entry;
+    });
+  }
   var claimed=d.claimedIncome||{};
   Object.keys(claimed).forEach(function(k){
     if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&claimed[k]) state.claimedIncome[k]=true;
@@ -2692,10 +2846,10 @@ function applySave(d){
   if(state.story.kojiAfter&&!state.story.shopFirst
      &&(carState("sonica").ownedParts.aero||0)>=1)
     state.story.shopFirst=true;
-  /* baito stays closed in the story until its unlock
-     timing is decided; clear any flag an earlier build
-     already set (connect/test show everything anyway) */
-  if(gameMode==="story"){
+  /* baito stays closed in the story until its unlock timing
+     is decided, and never opens in connect (salary only);
+     clear any flag an earlier build already set */
+  if(gameMode==="story"||gameMode==="connect"){
     state.unlocks.baito=false;
     state.unlockNew.baito=false;
   }
@@ -2746,6 +2900,9 @@ function baitoRemaining(){
 }
 function baitoWallet(){ return state.wallet; }
 function awardBaitoPay(pay){
+  /* connect economy is salary-only: baito pay never lands */
+  if(gameMode==="connect")
+    return { paid:0, capped:true, todayTotal:baitoTodayTotal() };
   pay=Math.max(0,Math.floor(pay)||0);
   var paid=Math.min(pay,baitoRemaining());
   state.baitoDaily={ date:dateStr(new Date()),
@@ -2963,13 +3120,15 @@ function toggleSound(){
 /* ================= info dialog (＋ボタン) =================
    Screens stay simple; details live behind each item's ＋. */
 var INFO_STATIC={
-  howtoZero:{ title:"ドラッグレース", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。噴射中はそのギアの最高速を超えて伸び（終盤なら車の最高速も一時的に超える）、噴射が終わると使用直前の速度近くまで徐々に下がって落ち着く。発進からゴールまでノーマルで約40秒（チューンするほど短くなる）、白線が高速で流れる直線勝負。"+"</p>" },
-  howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>ハンドリングパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
-  garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。お金の稼ぎ方はモードで違います。コネクトモードではVenu 3の歩数・睡眠・活動で稼いだお給料（起動時に明細が出ます）とバイトとライバル報酬、ストーリーモードではバイトとライバル報酬だけです。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。テストモードでは、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（店画面上部のスイッチでOFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
+  howtoZero:{ title:"ドラッグレース", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→GREAT→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分、GREATはその外側）、2回の判定の組み合わせで加速の伸びが細かく変わる。GOOD以上の判定を決め続ければ、格上の相手にも勝てる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。噴射中はそのギアの最高速を超えて伸び（終盤なら車の最高速も一時的に超える）、噴射が終わると使用直前の速度近くまで徐々に下がって落ち着く。発進からゴールまでノーマルで約40秒（チューンするほど短くなる）、白線が高速で流れる直線勝負。"+"</p>" },
+  howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速く、<b>ど真ん中を糸で通すようにキープ</b>するとさらに伸びる。はみ出すと失速する。画面下の<b>ハンドリングパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。中心に近いほど<b>GOOD→GREAT→PERFECT</b>と判定が上がり、区間出口の<b>ブースト</b>が細かく強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
+  garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。お金の稼ぎ方はモードで違います。コネクトモードではVenu 3の歩数・睡眠・活動で稼いだお給料（起動時に明細が出ます）だけです（バイトもライバルの賞金もありません。勝つと撃破バッジとエリア解放が進みます）。ストーリーモードではバイトとライバル報酬だけです。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。テストモードでは、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（店画面上部のスイッチでOFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>"
     +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。ストーリーモードでは解放タイミングがまだ未定なので、いずれも近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。</p>" },
-  rivals:{ title:"ライバル", body:"<p>リトライは無制限、報酬は初回クリアのみ。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。</p>"
-    +"<p>カードの最高速・加速（峠はペース目安・グリップ）は強さの目安です。自分の最高速上限と加速指数は店で確認できます。</p>" }
+  rivals:{ title:"ライバル", body:"<p>リトライは無制限。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。カードには顔・車・自分の車とのレーダーチャート比較・ざっくり勝率・この車で倒した回数が表示されます。</p>"
+    +"<p>勝率はいまの車と装備でふつうに走った場合の目安です。判定を細かく決めれば、勝率の低い格上にも勝てます。コネクトモードでは賞金はなく、初撃破で撃破バッジが付き、エリアの全員を倒すと次のエリアが開きます（ストーリー／テストでは初回報酬があります）。</p>" },
+  areas:{ title:"エリア拡大", body:"<p>コネクトモードは<b>富谷市</b>から始まります。エリアのライバルを<b>全員</b>倒すと、次の宮城の市区町村エリアが解放されます（大和町・大衡村→仙台市泉区→利府町・松島町→大崎市→塩竈市・多賀城市→仙台市中心部→石巻市→隣県方面）。</p>"
+    +"<p>解放されたエリアのライバルは順次追加予定で、それまでは「準備中」と表示されます。車の解放はエリアとは別条件です（コネクトモードでは車は店で最初から購入できます）。</p>" }
 };
 function openInfo(title, html){
   $("infoTitle").textContent=title;
@@ -3128,7 +3287,7 @@ function nitroInfoHTML(){
     +"ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、"
     +"ジャスト位置で一番小さくなって中心の円にぴったり重なります。その瞬間にタップしてください。"
     +"ジャスト（PERFECT）で決めるほど、連続で決めるほど強いブーストになります"
-    +"（GOOD／NICEでも少しは噴きます）。</p>"
+    +"（GREAT／GOOD／NICEでも段階的に噴きます）。</p>"
     +"<p>噴射中はそのギアの最高速を超えて伸びます。終盤タイプなら車の最高速そのものを一時的に超えることもあります。"
     +"ただし噴射が終わると、超えた分は数秒かけて使用直前の速度近くまで下がって落ち着きます。"
     +"前半・中盤・終盤、どこで使っても同じです。落ち着く間もシフトすれば次のギアの伸びは得られます。</p>";
@@ -3160,10 +3319,16 @@ function rivalInfoHTML(r){
   var spec=r.mode==="zero"
     ? "最高速 <b>"+Math.round(r.vmax*3.6)+"km/h</b>／加速 <b>"+starStr+"</b>"
     : "ペース目安 <b>"+Math.round(r.pace*3.6)+"km/h</b>／グリップ <b>"+starStr+"</b>";
+  var countThisCar=(state.wins[r.id]||{})[state.carId]||0;
   return "<p>"+r.venue+"／"+courseLabel(r)+"／"+r.car+"</p><p>"+spec+"</p>"
+    +"<p>ざっくり勝率 <b>約"+winRate(r).pct+"%</b>（いまの車・装備でふつうに走った場合の目安。判定を決めれば格上にも勝てます）</p>"
     +'<p class="counter">'+r.hint+"</p>"
     +"<p>"+r.quote+"</p>"
-    +"<p>初回報酬 "+yen(r.reward)+"（リトライ無制限）</p>";
+    +"<p>"+(state.cleared[r.id]?"撃破バッジ取得済み":"未撃破")
+    +"／この車（"+currentCar().name+"）で倒した回数 "+countThisCar+"回</p>"
+    +(gameMode==="connect"
+      ? "<p>賞金はなし（お金は歩数・睡眠・アクティビティのお給料のみ）。エリアの全員を倒すと次のエリアが開きます。リトライ無制限。</p>"
+      : "<p>初回報酬 "+yen(r.reward)+"（リトライ無制限）</p>");
 }
 function garageInfoHTML(){
   return INFO_STATIC.garage.body
@@ -3260,6 +3425,7 @@ function initBaitoGames(){
   };
 }
 function showBaito(id){
+  if(!destUnlocked("baito")){ showPlace("menu"); return; }
   initBaitoGames();
   if(activeBaito&&activeBaito!==id) baitoGames[activeBaito].close();
   activeBaito=id;
@@ -3282,14 +3448,20 @@ function showBaito(id){
    and beating a town rival other than Koji opens 峠に行く
    (see showResult). バイトに行く stays closed in the
    story for now -- its unlock timing is not decided yet.
-   Connect and test show every destination from the start
-   (connect has no story to gate behind). A newly opened
+   Connect shows shop / town / touge from the start (no story
+   to gate behind) but never baito -- its money is the salary
+   only. Test shows everything. A newly opened
    place carries a NEW badge until it is first visited;
    both the unlock and the badge live in the save. */
 var DEST_LABELS={ shop:"店に行く", touge:"峠に行く", baito:"バイトに行く" };
-function destAllOpen(){ return gameMode!=="story"||state.freeMode; }
+function destAllOpen(){ return gameMode==="test"||state.freeMode; }
 function destUnlocked(place){
   if(place==="town"||place==="menu") return true;
+  /* baito: test mode only for now -- the story unlock timing
+     is undecided and connect is salary-only, so the baito
+     destination never shows in either */
+  if(place==="baito") return destAllOpen();
+  if(gameMode==="connect") return place==="shop"||place==="touge";
   if(destAllOpen()) return true;
   return !!state.unlocks[place];
 }
@@ -3767,39 +3939,346 @@ function bindNav(){
     e.preventDefault();
   });
 }
+/* ---- rough win rate for the battle card ----
+   Estimated from the performance gap: a deterministic
+   "ordinary good play" run of the player's current car
+   (reaction 0.22s, GOODxGOOD shifts, good nitro pistons /
+   a laggy line-tracking controller on the touge) against the
+   rival's own pace model. The margin in seconds goes through
+   a logistic curve, so an even match reads ~50%, a rival one
+   step above reads low but never zero -- perfect play can
+   still beat a stronger rival, which is the point. Shown in
+   5% steps as a rough guide, never as a promise. */
+function estimateZeroTime(){
+  var ct=computeTune(state.tune);
+  var gearTopFrac=[0.39,0.58,0.71,0.805,0.87,0.915,0.955,0.998];
+  var acc=[4.80,3.22,2.59,2.11,1.78,1.44,1.20,0.91];
+  var gearDur=[3.8,4.3,4.5,4.6,4.6,4.4,4.2];
+  var cap=ct.topCapKmh/3.6;
+  var tops=gearTopFrac.map(function(f){ return cap*f; });
+  var tf=Math.pow(ct.accelMult,0.75)*Math.pow(ct.power,1.15);
+  acc=acc.map(function(a){ return a*tf; });
+  var carFactor=150.22/currentCar().perf.topStockKmh;
+  gearDur=gearDur.map(function(d){ return d*ct.durScale*0.82*carFactor; });
+  var nitro=NITRO_TYPES[state.tune.nitro]||NITRO_TYPES.mid;
+  var reaction=0.22, launchFactor=clamp(1.22-0.30*Math.pow(0.4,1.4),0.55,1.22)*ct.launchGrip;
+  var raceT=reaction, gear=0, gearT=0, v=0, x=0, course=currentArea().course||1200;
+  var shiftPhase="up", downT=0, downDur=1;
+  var boostT=0, boostMult=1;
+  var nitroLeft=(state.tune.nitroLv>0?1:0), nitroT=0, nitroMult=1;
+  var nitroDecayT=0, nitroDecayTarget=0;
+  var dt=0.01;
+  while(x<course&&raceT<90){
+    raceT+=dt; gearT+=dt;
+    if(shiftPhase==="down") downT+=dt;
+    if(gear<7&&shiftPhase==="up"&&gearT>=gearDur[gear]){
+      shiftPhase="down"; downT=0;
+      var fallRate=Math.max(0.98,ct.ease/1.18)
+        *(1-0.07*(state.tune.susp||0))*(1-0.06*(state.tune.clutch||0));
+      downDur=clamp(0.60+(PERF_C[gear]-LOW_C)*0.92,0.50,1.38)/fallRate*carFactor;
+    }else if(gear<7&&shiftPhase==="down"){
+      var du=clamp(downT/downDur,0,1);
+      var rpm=PERF_C[gear]*(1-Math.pow(du,0.85));
+      if(rpm<=LOW_C){
+        gear++; gearT=0; shiftPhase="up";
+        boostMult=1.38; boostT=2.1; /* GOOD x GOOD */
+      }
+    }
+    if(nitroLeft&&gear===nitro.gear&&gearT>=0.9&&shiftPhase==="up"){
+      nitroLeft=0;
+      nitroMult=(0.55+0.95*0.62)*ct.nitroMult; /* good pistons */
+      nitroT=nitro.dur*ct.nitroDurMult;
+      nitroDecayTarget=v+0.25*Math.max(0,tops[gear]-v);
+      nitroDecayT=nitro.decay||4;
+    }
+    var ceil=tops[gear], u=v/ceil;
+    var a=acc[gear]*(1-u*u*u);
+    if(raceT-reaction<2.6) a*=launchFactor;
+    if(shiftPhase==="down") a*=0.72;
+    if(boostT>0){ boostT-=dt; a*=boostMult; }
+    if(nitroT>0){
+      nitroT-=dt;
+      var nCeil=Math.min(ceil*(1.02+0.06*nitroMult),cap*1.14);
+      var nu=v/nCeil;
+      a+=nitro.add*nitroMult*Math.max(1-nu*nu*nu,-0.2);
+    }else if(nitroDecayT>0){
+      nitroDecayT-=dt;
+      if(v>nitroDecayTarget){
+        var dFade=clamp(nitroDecayT/2,0,1);
+        a-=0.15*clamp(nitroMult/2,0.25,1)*dFade*(v-nitroDecayTarget);
+      }
+    }
+    var vCap=cap*1.14*1.005;
+    if(v>vCap) a=Math.min(a,(vCap-v)*0.8);
+    v=Math.max(0,v+a*dt); x+=v*dt;
+  }
+  return raceT;
+}
+function estimateRivalZeroTime(rival){
+  var t=0,v=0,x=0,dt=0.01,course=currentArea().course||1200;
+  while(x<course&&t<90){
+    t+=dt;
+    if(t>rival.react){ v+=rival.A*(1-v/rival.vmax)*dt; x+=v*dt; }
+  }
+  return t;
+}
+function estimateTougeTime(){
+  var ct=computeTune(state.tune);
+  var tune=state.tune;
+  var x=13*2.25, v=13, needle=0, nVel=0, raceT=0, t=0;
+  var spots=makeSpots(ct.widthHalf);
+  var zoneIdx=-1, zoneScore=0, boostT=0, boostMult=1;
+  var hold=false, decideT=0, dt=0.01;
+  while(x<TOUGE_LEN&&raceT<90){
+    raceT+=dt; t+=dt; decideT-=dt;
+    if(decideT<=0){
+      decideT=0.07;
+      var target=bandCenter(x+v*0.35);
+      for(var i=0;i<spots.length;i++){
+        if(spots[i].state===0&&spots[i].d-x>0&&spots[i].d-x<28){
+          target=spots[i].h; break;
+        }
+      }
+      hold=(needle+nVel*0.18)<target;
+    }
+    nVel+=(hold?ct.needleDrive:-ct.needleDrive)*dt;
+    if(ct.needleShake>0)
+      nVel+=ct.needleShake*(Math.sin(t*7.3)+0.6*Math.sin(t*11.7+1.3))*dt;
+    nVel*=Math.exp(-ct.needleDamp*dt);
+    needle+=nVel*dt;
+    if(needle>1){ needle=1; if(nVel>0.55)v*=0.82; nVel*=-0.25; }
+    if(needle<-1){ needle=-1; if(nVel<-0.55)v*=0.82; nVel*=-0.25; }
+    var c=bandCenter(x), err=Math.abs(needle-c), maxV=ct.tougeMaxKmh/3.6;
+    var targetV;
+    if(err<=ct.widthHalf){
+      var closeness=1-err/ct.widthHalf;
+      targetV=maxV*(0.75+0.25*Math.pow(closeness,0.7)+0.012*(tune.susp||0));
+      var cu=clamp((closeness-0.85)/0.15,0,1);
+      targetV*=1+0.014*cu*cu*(3-2*cu);
+    }else{
+      targetV=Math.max(13.0,maxV*0.75-(err-ct.widthHalf)*(55-7*(tune.susp||0)));
+    }
+    if(boostT>0){ targetV*=boostMult; boostT-=dt; }
+    var rate=targetV>v?(boostT>0?1.15:(err<=ct.widthHalf?0.5*ct.tougeAccelMult:0.5)):1.15;
+    v+=(targetV-v)*Math.min(1,dt*rate);
+    var prevX=x; x+=v*dt;
+    spots.forEach(function(sp){
+      if(sp.state===0&&prevX<sp.d&&x>=sp.d){
+        var dist=Math.abs(needle-sp.h);
+        if(dist<=ct.spotHalf){
+          sp.state=1;
+          zoneScore+=dist<=ct.spotHalf*0.42?1.45
+                    :dist<=ct.spotHalf*0.72?1.20:1.0;
+        }else sp.state=-1;
+      }
+    });
+    var zi=sharpZoneAt(x);
+    if(zi>=0){ if(zoneIdx!==zi) zoneScore=0; }
+    else if(zoneIdx>=0&&zoneScore>0){
+      boostMult=1+ct.spotBoostPer*zoneScore;
+      boostT=1.2+0.3*zoneScore;
+    }
+    zoneIdx=zi;
+  }
+  return raceT;
+}
+function estimateRivalTougeTime(rival){
+  var rx=13*2.25,t=0,dt=0.01;
+  while(rx<TOUGE_LEN&&t<90){
+    t+=dt;
+    rx+=rival.pace*(1+0.05*Math.sin(rx/90+2)
+      -0.07*Math.abs(curveSignal(rx+30)))*dt;
+  }
+  return t;
+}
+/* margin > 0 = player estimated faster. The scale differs a
+   little by discipline (touge times spread wider). */
+function winRate(rival){
+  var margin, scale;
+  /* offsets calibrate the deterministic estimators against
+     simulated ordinary-good-play medians (the GOODxGOOD zero
+     estimator runs ~0.45s pessimistic because real good play
+     mixes in GREAT/PERFECT taps, the touge controller ~0.55s
+     pessimistic); scales set how fast the rate falls off */
+  if(rival.mode==="zero"){
+    margin=estimateRivalZeroTime(rival)-(estimateZeroTime()-0.45);
+    scale=0.38;
+  }else{
+    margin=estimateRivalTougeTime(rival)-(estimateTougeTime()-0.55);
+    scale=0.65;
+  }
+  var pct=100/(1+Math.exp(-margin/scale));
+  pct=clamp(Math.round(pct/5)*5,5,95);
+  return { pct:pct, margin:margin };
+}
+function winRateText(rival){
+  var w=winRate(rival);
+  var cls=w.pct>=65?"easy":w.pct<=35?"hard":"";
+  return '<div class="winrate '+cls+'">ざっくり勝率<br>約<b>'+w.pct+'%</b></div>'
+    +'<div class="radar-legend2">ふつうに走った場合の目安。'
+    +(w.pct<=35?'格上でも、判定を決めれば勝てる。'
+      :w.pct>=65?'油断しなければ勝てる相手。'
+      :'操作次第でどちらにも転ぶ。')+'</div>';
+}
+/* compact radar overlay for the battle card: rival (red)
+   under the player's current car (cyan), short axis labels */
+function rivalRadarSVG(rival){
+  var mine=radarScores(state.tune);
+  var theirs=rival.radar||[40,40,40,40,40];
+  var labels=["加速","最高速","峠","安定","操作"];
+  /* card chart zooms to axis max 100 (the shop chart keeps
+     160 for future cars) so the two shapes can actually be
+     compared at card size; scores above 100 clamp */
+  var CARD_MAX=100;
+  var cx=105, cy=86, R=54, i, k;
+  function pt(axis,val){
+    var a=-Math.PI/2+axis*2*Math.PI/5,
+        r=R*clamp(val,0,CARD_MAX)/CARD_MAX;
+    return (cx+r*Math.cos(a)).toFixed(1)+","+(cy+r*Math.sin(a)).toFixed(1);
+  }
+  var svg='<svg viewBox="0 0 210 176" aria-hidden="true">';
+  [0.25,0.5,0.75,1].forEach(function(frac){
+    var pts=[];
+    for(i=0;i<5;i++) pts.push(pt(i,CARD_MAX*frac));
+    svg+='<polygon points="'+pts.join(" ")+'" fill="none" stroke="#39437a" stroke-width="1"/>';
+  });
+  for(i=0;i<5;i++){
+    var p=pt(i,CARD_MAX).split(",");
+    svg+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#39437a" stroke-width="1"/>';
+  }
+  [[theirs,"rgba(255,82,82,.28)","#ff5252"],
+   [mine,"rgba(53,208,230,.30)","#35d0e6"]].forEach(function(sr){
+    var pts=[];
+    for(k=0;k<5;k++) pts.push(pt(k,sr[0][k]));
+    svg+='<polygon points="'+pts.join(" ")+'" fill="'+sr[1]
+      +'" stroke="'+sr[2]+'" stroke-width="2"/>';
+  });
+  for(i=0;i<5;i++){
+    var a=-Math.PI/2+i*2*Math.PI/5;
+    var lx=cx+(R+11)*Math.cos(a), ly=cy+(R+10)*Math.sin(a)+4;
+    var anchor=Math.abs(Math.cos(a))<0.3?"middle":(Math.cos(a)>0?"start":"end");
+    svg+='<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anchor
+      +'" font-size="12" fill="#a9b2d8">'+labels[i]+'</text>';
+  }
+  return svg+"</svg>";
+}
+function renderAreaBar(){
+  var bar=$("areaBar");
+  if(!bar) return;
+  /* area expansion is the connect-mode progression; the
+     story keeps its own gating and test mode is a sandbox */
+  bar.hidden=gameMode!=="connect";
+  if(bar.hidden) return;
+  var area=currentArea();
+  var rs=areaRivals(state.areaId);
+  var cleared=areaClearedCount(state.areaId);
+  var distinctCar=rs.filter(function(r){
+    return state.wins[r.id]&&state.wins[r.id][state.carId]>0;
+  }).length;
+  $("areaBarTitle").textContent=area.city+"エリア";
+  $("areaProgress").textContent="撃破 "+cleared+"／"+rs.length+"人"
+    +"（この車 "+currentCar().name+" で "+distinctCar+"人）"
+    +(areaComplete(state.areaId)
+      ? "・エリア制覇！"
+      : "・全員倒すと次のエリアが開く");
+  var html="";
+  AREA_ORDER.forEach(function(id,i){
+    var a=AREAS[id], unlocked=areaUnlocked(id);
+    var rivals=areaRivals(id);
+    var isCurrent=id===state.areaId;
+    var sub;
+    if(isCurrent) sub="いまここ・撃破 "+areaClearedCount(id)+"／"+rivals.length+"人";
+    else if(!unlocked)
+      sub=AREAS[AREA_ORDER[i-1]].city+"の全員撃破で解放";
+    else if(!rivals.length) sub="解放済み・ライバル準備中";
+    else sub="撃破 "+areaClearedCount(id)+"／"+rivals.length+"人";
+    var selectable=unlocked&&rivals.length>0&&!isCurrent;
+    html+='<button type="button" class="area-chip'
+      +(isCurrent?" current":unlocked?" unlocked":" locked")+'"'
+      +(selectable?' data-area="'+id+'"':" disabled")
+      +' aria-label="'+a.city+'エリア（'+sub+'）">'
+      +a.city+'<span class="sub">'+sub+'</span></button>';
+  });
+  $("areaList").innerHTML=html;
+  var chips=$("areaList").querySelectorAll("[data-area]");
+  for(var i=0;i<chips.length;i++){
+    chips[i].addEventListener("click",function(){
+      var id=this.getAttribute("data-area");
+      if(!areaUnlocked(id)||!areaRivals(id).length) return;
+      state.areaId=id;
+      saveGame(); renderArea(); renderHome();
+    });
+  }
+}
 function renderHome(){
   updateWallet();
+  renderAreaBar();
   var zero=rivalMode==="zero";
   $("placeTitle").textContent=zero?"街":"峠";
-  $("rivalTitle").textContent=zero?"街のライバル":"峠のライバル";
+  $("rivalTitle").textContent=(gameMode==="connect"
+    ? currentArea().city+"の" : "")+(zero?"街のライバル":"峠のライバル");
   $("rivalNote").textContent=(zero?"ドラッグレース":"峠アタック")
-    +"のライバル。リトライは無制限、報酬は初回クリアのみ。";
+    +"のライバル。リトライは無制限。"
+    +(gameMode==="connect"
+      ? "賞金はなし。勝つと撃破バッジと、この車での撃破回数が増える。全員倒すと次のエリアが開く。"
+      : "報酬は初回クリアのみ。");
   $("howtoZeroCard").style.display=zero?"block":"none";
   $("howtoTougeCard").style.display=zero?"none":"block";
+  var future=$("futureLine");
+  if(future) future.innerHTML=gameMode==="connect"
+    ? "コネクトモードのお金は<b>歩数・睡眠・アクティビティのお給料のみ</b>。車は店で最初から購入できます（車の解放はエリア解放とは別です）。"
+    : gameMode==="test"
+    ? "テストモードでは全ての車を無料でテスト購入・乗り換えできます。"
+    : "中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>インサイト（赤・初代）</b>／<b>S-FR（黄・コンセプト）</b>。いずれも店で近日公開予定です。";
   var html="";
-  RIVALS.filter(function(r){ return r.mode===rivalMode; }).forEach(function(r){
+  var list=RIVALS.filter(function(r){
+    return r.mode===rivalMode&&(r.area||"tomiya")===state.areaId;
+  });
+  if(!list.length)
+    html='<p class="note">このエリアのライバルは準備中です。</p>';
+  list.forEach(function(r){
     var done = !!state.cleared[r.id];
+    var countThisCar=(state.wins[r.id]||{})[state.carId]||0;
     var stars = r.mode==="zero" ? (r.A>=3.75?5:r.A>=3.55?4:3)
                                 : (r.pace>=36.5?5:r.pace>=35.8?4:3);
     var starStr="★★★★★".slice(0,stars)+"☆☆☆☆☆".slice(0,5-stars);
     var spec = r.mode==="zero"
       ? "最高速 "+Math.round(r.vmax*3.6)+"km/h・加速 "+starStr
       : "ペース目安 "+Math.round(r.pace*3.6)+"km/h・グリップ "+starStr;
+    var footReward=gameMode==="connect"
+      ? (done ? "撃破バッジ取得済み" : "勝てば撃破バッジ")
+      : (done ? "初回報酬 獲得済み" : "初回報酬 "+yen(r.reward));
     html += '<article class="rival'+(r.boss?" boss":"")+'">'
-      + (done ? '<span class="stamp">制覇</span>' : '')
+      + '<div class="card-top">'
+      + '<span class="face"><img src="'+r.face+'" alt="'+r.name+'の顔（粗いドット絵）">'
+      + (done ? '<span class="defeat-badge">撃破済み</span>' : '')
+      + '</span>'
+      + '<div class="card-main">'
       + '<div class="head"><span class="name dot">'+r.name+'</span>'
       + '<span class="badge '+(r.mode==="zero"?"zero":"touge")+'">'+(r.mode==="zero"?"ドラッグレース":"峠アタック")+'</span>'
       + (r.boss ? '<span class="badge bossb">ボス</span>' : '')
       + '<button class="plus-btn" type="button" data-info="rival:'+r.id+'" aria-label="'+r.name+'の詳しい説明">＋</button>'
       + '</div>'
       + '<div class="venue">'+r.venue+' ／ '+courseLabel(r)+'</div>'
-      + '<img class="carimg'+(r.mode==="touge"?" rear":"")+'" src="'+r.img+'" alt="'+r.car+'のドット絵（'+(r.mode==="touge"?"真後ろ":"横向き")+'）">'
       + '<div class="carline">'+r.car+'</div>'
       + '<div class="spec dot">'+spec+'</div>'
+      + '<div class="wins">'
+      + (done ? "撃破バッジ取得済み" : '<span class="none">未撃破</span>')
+      + " ／ この車（"+currentCar().name+"）で倒した回数 <b>"+countThisCar+"回</b>"
+      + '</div>'
+      + '</div></div>'
+      + '<img class="carimg'+(r.mode==="touge"?" rear":"")+'" src="'+r.img+'" alt="'+r.car+'のドット絵（'+(r.mode==="touge"?"真後ろ":"横向き")+'）">'
+      + '<div class="compare">'
+      + '<div class="radar-mini" role="img" aria-label="自分の車と'+r.name+'のレーダーチャート比較">'
+      + rivalRadarSVG(r)
+      + '<div class="radar-legend2"><span class="sw" style="background:#35d0e6"></span>自分の車'
+      + '<span class="sw" style="background:#ff5252"></span>相手（MAX100）</div></div>'
+      + '<div class="vs-box">'+winRateText(r)+'</div>'
+      + '</div>'
       + '<div class="hint">'+r.hint+'</div>'
       + '<p class="quote">'+r.quote+'</p>'
       + '<div class="foot"><span class="reward'+(done?" done":"")+'">'
-      + (done ? "初回報酬 獲得済み" : "初回報酬 "+yen(r.reward)) + '</span>'
+      + footReward + '</span>'
       + '<button class="challenge" type="button" data-rival="'+r.id+'">挑戦</button></div>'
       + '</article>';
   });
@@ -4364,7 +4843,10 @@ function renderModeControls(){
   });
   $("garageNote").innerHTML=state.freeMode
     ? '<b>テストモード中</b>：全パーツ付け替え放題。車もテスト購入・乗り換えできます。所持金・所有Lvは変わりません。'
-    : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。';
+    : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。'
+      +(gameMode==="connect"
+        ? '<br>コネクトモードのお金は<b>歩数・睡眠・アクティビティのお給料のみ</b>です。'
+        : '');
 }
 function bindTuning(){
   function preset(map){
@@ -5113,6 +5595,8 @@ function gaugeFx(R,x,y,kind){
   var conf={
     perfect:{ring:"255,214,80", maxR:52, dur:0.55, width:5, n:24,
              cols:["255,230,140","255,200,60","255,248,210"], spd:190, grav:150},
+    great:  {ring:"127,231,255",maxR:45, dur:0.5,  width:4, n:19,
+             cols:["190,245,255","127,231,255","255,240,190"], spd:168, grav:140},
     good:   {ring:"74,222,128", maxR:38, dur:0.45, width:4, n:15,
              cols:["140,255,180","74,222,128","220,255,230"], spd:145, grav:130},
     nice:   {ring:"255,176,102",maxR:26, dur:0.38, width:3, n:9,
@@ -5712,16 +6196,47 @@ $("raceIntro").addEventListener("pointerdown",function(e){
 $("quitBtn").addEventListener("click",endRaceToHome);
 $("soundBtn").addEventListener("click",toggleSound);
 
+/* Settle a battle result exactly once (at the goal, before
+   the coast-out): first defeat earns the badge (cleared),
+   every win counts toward this car's defeat count for that
+   rival, prize money is paid only outside connect mode
+   (connect money is the salary only -- its rewards are the
+   badge, the count and unlocking the next area), and
+   completing an area reports the newly unlocked area. */
+function settleWin(rival,win){
+  var before=unlockedAreaIds();
+  var first=!!(win&&!state.cleared[rival.id]);
+  var reward=0;
+  if(win){
+    state.cleared[rival.id]=true;
+    if(!state.wins[rival.id]) state.wins[rival.id]={};
+    state.wins[rival.id][state.carId]=
+      (state.wins[rival.id][state.carId]||0)+1;
+    if(first&&gameMode!=="connect"){
+      reward=rival.reward; state.wallet+=reward;
+    }
+    saveGame();
+  }
+  var distinct=0;
+  RIVALS.forEach(function(r){
+    if(state.wins[r.id]&&state.wins[r.id][state.carId]>0) distinct++;
+  });
+  return { first:first, reward:reward, wallet:state.wallet,
+    countThisCar:(state.wins[rival.id]||{})[state.carId]||0,
+    distinctThisCar:distinct,
+    newAreas:unlockedAreaIds().filter(function(id){
+      return before.indexOf(id)<0; }) };
+}
 function showResult(rival, win, rankText, linesHtml, pre){
   engineSound(0,false);
   clearHold();
   document.body.classList.remove("touge-touch","zero-touch");
   zeroPtr=null;
-  /* pre: both battles settle the reward at the goal, before
-     the tap-to-fade coast-out */
-  var first = pre ? pre.first : (win && !state.cleared[rival.id]);
-  if(!pre&&first){ state.cleared[rival.id]=true; state.wallet+=rival.reward; saveGame(); }
-  var walletAfter = pre ? pre.wallet : state.wallet;
+  /* pre: both battles settle at the goal, before the
+     tap-to-fade coast-out */
+  var settled = pre || settleWin(rival,win);
+  var first = settled.first;
+  var walletAfter = settled.wallet;
   /* destination unlocks: beating a town rival other than
      Koji opens 峠. The shop does NOT open here any more --
      it opens in the conversation after the Koji tutorial
@@ -5750,9 +6265,22 @@ function showResult(rival, win, rankText, linesHtml, pre){
     /* the after-race conversation opens with Koji's line,
        so the result card does not repeat it first */
     + (storyAfter?'':'<p class="quote">'+rival.name+' '+ (win?rival.winQuote:rival.loseQuote) +'</p>')
-    + (first ? '<div class="rewardline">初回報酬 <span class="countup" data-val="'+rival.reward+'" data-yen="1">0円</span> ゲット！（所持金 <span class="countup" data-val="'+walletAfter+'" data-yen="1">0円</span>）</div>'
-             : (win ? '<div class="rewardline" style="color:var(--sub)">報酬は初回のみ</div>' : ''))
-    + (win && rival.boss ? '<p class="quote" style="color:var(--yellow)">富谷エリア制覇！ 次は泉・仙台方面へ――（試作はここまで）</p>' : '')
+    + (gameMode==="connect"
+        ? (win ? '<div class="rewardline">'
+            +(first?'撃破バッジ獲得！':'')
+            +'この車（'+currentCar().name+'）で'+settled.countThisCar+'回目の撃破'
+            +'（この車で倒した敵 '+settled.distinctThisCar+'人）</div>'
+            +'<div class="rewardline" style="color:var(--sub)">賞金はなし。お金は歩数・睡眠・アクティビティのお給料のみ</div>'
+          : '')
+        : (first ? '<div class="rewardline">初回報酬 <span class="countup" data-val="'+settled.reward+'" data-yen="1">0円</span> ゲット！（所持金 <span class="countup" data-val="'+walletAfter+'" data-yen="1">0円</span>）</div>'
+                 : (win ? '<div class="rewardline" style="color:var(--sub)">報酬は初回のみ（この車で'+settled.countThisCar+'回目の撃破）</div>' : '')))
+    + (settled.newAreas&&settled.newAreas.length
+        ? '<div class="unlockline">エリア解放！'
+          + settled.newAreas.map(function(id){
+              return "「"+AREAS[id].city+"」エリア"; }).join("")
+          + 'が開いた！（ライバルは準備中）</div>'
+        : '')
+    + (win && rival.boss && gameMode!=="connect" ? '<p class="quote" style="color:var(--yellow)">富谷エリア制覇！ 次は泉・仙台方面へ――（試作はここまで）</p>' : '')
     + (unlockedNow.length
         ? '<div class="unlockline">行き先が増えた！'
           + unlockedNow.map(function(p){
@@ -5916,28 +6444,42 @@ function newZeroRace(rival){
   gearDur=gearDur.map(function(d){return d*gauge.durScale*0.82*carFactor;}); /* x0.82: the needle covers the wider zone-to-zone span faster, so PERFECT is harder while the shift cycle stays ~the same */
   var nitro=NITRO_TYPES[tune.nitro];
   /* Nested judgement zones, half-widths around the zone center:
-     PERFECT is a very narrow slice at the center, GOOD around it,
-     NICE outermost. Peaky equipment (accel ratio) narrows them --
-     PERFECT most -- and speeds the needle; ECU widens and calms.
-     The falling needle moves faster than the climbing one, so the
-     bottom zone is wider in gauge terms for a similar timing
-     window; suspension calms the fall and widens it further. */
+     PERFECT is a very narrow slice at the center, then GREAT,
+     GOOD and NICE outermost. The fine grades above GOOD are
+     where the difficulty lives (2026-12-30): PERFECT is ~30%
+     narrower than it was and GREAT sits inside the old GOOD,
+     while the GOOD/NICE outer edges are unchanged, so ordinary
+     play feels the same and only chasing the top grades got
+     harder -- and more rewarding (see the boost table in
+     engage: simulated stock perfect play 39.82s now beats
+     Koji's ~39.86s in connect, turbo Lv1 perfect ~38.72s is
+     level with Gensan, and good play times are unchanged).
+     Peaky equipment narrows every zone -- PERFECT most -- and
+     speeds the needle; ECU widens and calms. The falling
+     needle moves faster than the climbing one, so the bottom
+     zone is wider in gauge terms for a similar timing window;
+     suspension calms the fall and widens it further. */
   function zoneW(g,down){
     /* performance parts shrink the zones (floors are low enough
        that perf-only Lv3 is ~16% of stock width); ECU/clutch/
        suspension widen them back to ~100% */
-    var perf=Math.max(0.0012,0.0085+ct.perfAdj-g*0.0004);
+    var perfBase=Math.max(0.0012,0.0085+ct.perfAdj-g*0.0004);
+    var good,nice;
     if(down){
-      perf=Math.max(0.002,0.0136+ct.perfAdj*1.3+ct.downPerfAdj-g*0.0005);
-      var goodD=perf+Math.max(0.006,0.030+ct.goodAdj+ct.downGoodAdj);
-      return {perf:perf,good:goodD,
-              nice:goodD+Math.max(0.008,0.045+ct.niceAdj+ct.downNiceAdj)};
+      perfBase=Math.max(0.002,0.0136+ct.perfAdj*1.3+ct.downPerfAdj-g*0.0005);
+      good=perfBase+Math.max(0.006,0.030+ct.goodAdj+ct.downGoodAdj);
+      nice=good+Math.max(0.008,0.045+ct.niceAdj+ct.downNiceAdj);
+    }else{
+      good=perfBase+Math.max(0.004,0.024+ct.goodAdj);
+      nice=good+Math.max(0.006,0.038+ct.niceAdj);
     }
-    var good=perf+Math.max(0.004,0.024+ct.goodAdj);
-    return {perf:perf,good:good,nice:good+Math.max(0.006,0.038+ct.niceAdj)};
+    var perf=Math.max(0.0009,perfBase*0.70);
+    var great=perf+(good-perf)*0.42;
+    return {perf:perf,great:great,good:good,nice:nice};
   }
   function gradeOf(dist,w){
-    return dist<=w.perf?"perfect":dist<=w.good?"good":dist<=w.nice?"nice":"miss";
+    return dist<=w.perf?"perfect":dist<=w.great?"great"
+          :dist<=w.good?"good":dist<=w.nice?"nice":"miss";
   }
   /* random lights with time to learn the ball: three reds at
      uneven intervals over a few seconds, then an uneven hold
@@ -5970,9 +6512,16 @@ function newZeroRace(rival){
     boostT:0, boostMult:1,
     shiftPhase:"up", downT:0, downDur:1, upRpm:0, upGrade:null, lastGrade:"",
     combo:0, maxCombo:0,
-    shifts:{perfect:0,good:0,nice:0,miss:0}, msg:"", msgT:0, msgColor:"#ffd23f",
+    shifts:{perfect:0,great:0,good:0,nice:0,miss:0}, msg:"", msgT:0, msgColor:"#ffd23f",
     rv:0, rx:0, rFinishT:null, rDelay:rival.react*(0.85+Math.random()*0.3),
-    rA:rival.A*(0.995+Math.random()*0.01), finished:false, wheelRot:0, smoke:[],
+    /* story tutorial: Koji drives flat-out for the lesson, so
+       even perfect stock play (now ~39.82s with the finer top
+       grades) still loses his ~39.6s and the story flows on;
+       in connect/test he is his normal, beatable self */
+    rA:rival.A*(0.995+Math.random()*0.01)
+      *((gameMode==="story"&&rival.id==="koji"
+         &&state.story.kojiMet&&!state.story.kojiAfter)?1.03:1),
+    finished:false, wheelRot:0, smoke:[],
     parts:[], puffAcc:0, rPuffAcc:0, squat:0, dive:0, surge:0, flash:0,
     flashColor:"255,255,255", lightPulse:0, won:null, finalTime:0,
     doneT:0, fadeT:null, confettiAcc:0, pendingResult:null, resultShown:false,
@@ -5993,10 +6542,12 @@ function newZeroRace(rival){
   function gaugeX(v){ return 12+456*clamp(v,0,1.10)/1.10; }
   R.gaugeX=gaugeX;
   function gradePop(grade,combo,rpm){
-    var base={perfect:1.18,good:1.02,nice:0.9,miss:0.85}[grade];
+    var base={perfect:1.18,great:1.10,good:1.02,nice:0.9,miss:0.85}[grade];
     R.gradePopText=GRADE_LABEL[grade]+"！"+(grade==="perfect"&&combo>=2?" ×"+combo:"");
-    /* rhythm-game colours at the gauge: PERFECT gold, GOOD green */
+    /* rhythm-game colours at the gauge: PERFECT gold,
+       GREAT ice-cyan, GOOD green */
     R.gradePopColor=grade==="perfect"?"#ffe678"
+      :grade==="great"?"#7fe7ff"
       :grade==="good"?"#4ade80":GRADE_COLOR[grade];
     R.gradePopScale=base+(grade==="perfect"?Math.min(0.38,combo*0.07):0);
     R.gradePopT=1;
@@ -6127,9 +6678,9 @@ function newZeroRace(rival){
      the zone center (PERFECT very narrow); outside the zone is
      a miss with a small penalty. Letting the needle pass a
      zone auto-advances with a miss, so it never gets stuck. */
-  var GRADE_LABEL={perfect:"PERFECT",good:"GOOD",nice:"NICE",miss:"ミス"};
-  var GRADE_COLOR={perfect:"#4ade80",good:"#35d0e6",nice:"#ffb066",miss:"#ff9f43"};
-  var GRADE_PTS={perfect:3,good:2,nice:1,miss:0};
+  var GRADE_LABEL={perfect:"PERFECT",great:"GREAT",good:"GOOD",nice:"NICE",miss:"ミス"};
+  var GRADE_COLOR={perfect:"#ffe678",great:"#7fe7ff",good:"#4ade80",nice:"#ffb066",miss:"#ff9f43"};
+  var GRADE_PTS={perfect:4,great:3,good:2,nice:1,miss:0};
   function recordGrade(grade){
     R.shifts[grade]++; R.lastGrade=grade;
     if(grade==="perfect"){
@@ -6152,7 +6703,7 @@ function newZeroRace(rival){
     R.downDur=clamp(0.60+(R.upRpm-LOW_C)*0.92,0.50,1.38)/fallRate*carFactor; /* longer fall, faster needle */
     if(grade==="miss") R.bogT=Math.max(R.bogT,ct.missBogDur*0.45);
     say(auto?"過ぎた！":GRADE_LABEL[grade]+"！",GRADE_COLOR[grade]);
-    beep(grade==="perfect"?1320:grade==="good"?990:grade==="nice"?760:300,
+    beep(grade==="perfect"?1320:grade==="great"?1150:grade==="good"?990:grade==="nice"?760:300,
          0.1,"square",0.06);
     gradePop(grade,R.combo,rpm);
     /* hit feedback right on the gauge (rings + particles only;
@@ -6175,15 +6726,20 @@ function newZeroRace(rival){
   }
   function engage(grade,auto,rpm){
     recordGrade(grade);
-    var score=GRADE_PTS[R.upGrade]+GRADE_PTS[grade]; /* 0..6 */
+    var score=GRADE_PTS[R.upGrade]+GRADE_PTS[grade]; /* 0..8 */
     if(R.tutScores) R.tutScores.push(score); /* Koji tutorial lines */
     R.gear++; R.gearT=0; R.shiftPhase="up";
     R.gearFlash=(R.gear+1)+"速！";
-    var mults=[0,1.08,1.16,1.26,1.38,1.52,1.72];
-    var durs=[0,1.0,1.3,1.7,2.1,2.3,2.6];
+    /* finer steps above GOOD: scores up to 4 (GOODxGOOD) keep
+       the old boost exactly, GREAT pairs step between the old
+       GOOD and PERFECT pairs, and double PERFECT (8) is
+       stronger than the old top -- perfect play can now reach
+       a rival one step above, ordinary play is untouched */
+    var mults=[0,1.08,1.16,1.26,1.38,1.47,1.57,1.69,1.84];
+    var durs=[0,1.0,1.3,1.7,2.1,2.25,2.4,2.55,2.75];
     gradePop(grade,R.combo,rpm!=null?rpm:LOW_C);
     gaugeFx(R,gaugeX(rpm!=null?rpm:LOW_C),255,grade);
-    if(score===6) /* double PERFECT: second, bigger burst */
+    if(score===8) /* double PERFECT: second, bigger burst */
       gaugeFx(R,gaugeX(rpm!=null?rpm:LOW_C),255,"perfect");
     if(score===0){
       /* out of the power band: peaky builds bog long and hard,
@@ -6194,12 +6750,12 @@ function newZeroRace(rival){
       for(var ei=0;ei<7;ei++) smokePuff(R,64,242,8,4.5,"150,155,170");
     } else {
       R.boostMult=mults[score]
-        +(score===6?Math.min(0.06,R.combo*0.01):0);
+        +(score===8?Math.min(0.06,R.combo*0.01):0);
       R.boostT=durs[score];
       R.surge=3+score*2.0;
       R.squat=Math.max(R.squat,0.35+score*0.13);
-      if(score>=5) R.zoomPulse=Math.max(R.zoomPulse,0.3+score*0.06);
-      R.bgBoost=score/6*1.1;
+      if(score>=6) R.zoomPulse=Math.max(R.zoomPulse,0.3+score*0.05);
+      R.bgBoost=score/8*1.1;
       if(score>=4){
         R.flash=0.35; R.flashColor="190,255,210";
         for(var pi=0;pi<score+4;pi++) spawnP(R,64,242,-60-Math.random()*80,
@@ -6216,8 +6772,8 @@ function newZeroRace(rival){
     say(score===0&&ct.peakyLoad>=6?"パワーバンド外れた！ 大失速… "+R.gearFlash
       :auto?"過ぎた… "+R.gearFlash
       :GRADE_LABEL[R.upGrade]+"×"+GRADE_LABEL[grade]+"！ "+R.gearFlash,
-      score>=5?"#4ade80":score>=3?"#35d0e6":score>=1?"#ffd23f":"#ff9f43");
-    beep(score>=5?1568:score>=3?1175:score>=1?880:300,0.12,"square",0.07);
+      score>=7?"#ffe678":score>=5?"#4ade80":score>=3?"#35d0e6":score>=1?"#ffd23f":"#ff9f43");
+    beep(score>=7?1568:score>=5?1318:score>=3?1175:score>=1?880:300,0.12,"square",0.07);
     noiseBurst(0.18,0.07,1500);
     R.upGrade=null;
   }
@@ -6320,16 +6876,18 @@ function newZeroRace(rival){
   function judgePiston(){
     var sl=R.slow;
     var d=Math.abs(sl.needle-sl.center);
-    /* the just (PERFECT) zone is narrow; GOOD and NICE catch
-       the near misses, anything wider is a miss */
+    /* the just (PERFECT) zone is narrower than it was, with a
+       GREAT step inside GOOD (finer grades above GOOD, same
+       outer edges); NICE catches the near misses */
     var grade = d<=nitro.perfHalf ? "perfect"
+              : d<=nitro.greatHalf ? "great"
               : d<=nitro.goodHalf ? "good"
               : d<=nitro.niceHalf ? "nice" : "miss";
     sl.results.push(grade);
     sl.clickGrade=grade; sl.clickT=0.45;
     sl.flashGrade=grade;
-    sl.flashT=grade==="perfect"?0.60:grade==="good"?0.30
-             :grade==="nice"?0.20:0.16;
+    sl.flashT=grade==="perfect"?0.60:grade==="great"?0.42
+             :grade==="good"?0.30:grade==="nice"?0.20:0.16;
     sl.lastCx=pistonCx(sl.plan.length,sl.idx);
     var cx=sl.lastCx, hy=166; /* slammed home at the bore bottom */
     function burst(n,cols,spd,size){
@@ -6364,6 +6922,14 @@ function newZeroRace(rival){
         sl.rings.push({cx:cx,t:-0.16,grade:grade,combo:sl.comboP});
       sl.bursts.push({cx:cx,t:0,grade:grade,combo:sl.comboP,
                       seed:Math.random()*6.28});
+    } else if(grade==="great"){
+      sl.comboP=0; sl.shake=0.8;
+      beep(700+sl.idx*140,0.09,"square",0.08);
+      noiseBurst(0.07,0.14,2800);
+      burst(25,["190,245,255","127,231,255","255,240,190"],235,3);
+      sl.rings.push({cx:cx,t:0,grade:grade,combo:0});
+      sl.bursts.push({cx:cx,t:0,grade:grade,combo:0,
+                      seed:Math.random()*6.28});
     } else if(grade==="good"){
       sl.comboP=0; sl.shake=0.65;
       beep(620+sl.idx*120,0.09,"square",0.07);
@@ -6391,9 +6957,10 @@ function newZeroRace(rival){
   function finishNitro(){
     var sl=R.slow; R.slow=null;
     var n=sl.plan.length;
-    var score=0, np=0, ng=0, nn=0, nm=0, i;
+    var score=0, np=0, ngr=0, ng=0, nn=0, nm=0, i;
     for(i=0;i<sl.results.length;i++){
       if(sl.results[i]==="perfect"){ score+=1; np++; }
+      else if(sl.results[i]==="great"){ score+=0.82; ngr++; }
       else if(sl.results[i]==="good"){ score+=0.62; ng++; }
       else if(sl.results[i]==="nice"){ score+=0.32; nn++; }
       else nm++;
@@ -6407,7 +6974,8 @@ function newZeroRace(rival){
     var judge = np===n ? "PERFECT NITRO！"
               : score>=0.72 ? "GREAT NITRO"
               : score>=0.38 ? "GOOD NITRO" : "ニトロ不発気味…";
-    R.nitroJudge=judge+"（ピストン PERFECT×"+np+" GOOD×"+ng
+    R.nitroJudge=judge+"（ピストン PERFECT×"+np
+      +(ngr?" GREAT×"+ngr:"")+" GOOD×"+ng
       +(nn?" NICE×"+nn:"")+" ミス×"+nm+"）";
     /* time snaps back: the little clock spins up and fades */
     R.clockSpinT=0.9;
@@ -6822,13 +7390,13 @@ function finishZero(R){
   if(win){ setTimeout(function(){ beep(2093,0.4,"square",0.08); },160); }
   var margin=Math.abs(pTime-rt);
   var rank=!win?("あと "+margin.toFixed(2)+" 秒…")
-    :(margin>1.2&&R.shifts.perfect>=6)?"ランク S ― 完璧な走り！"
+    :(margin>1.2&&R.shifts.perfect+R.shifts.great>=10&&R.shifts.perfect>=4)?"ランク S ― 完璧な走り！"
     :margin>0.5?"ランク A":"ランク B ― 辛勝！";
   var lines=
     "発進からのタイム <b><span class=\"countup\" data-val=\""+pDisp.toFixed(2)+"\" data-dec=\"2\">0.00</span>秒</b>（相手 "+rDisp.toFixed(2)+"秒）<br>"
     +"最高速 <b>"+Math.round(R.topSpeed)+"km/h</b> ／ 発進："+R.launchEval
     +"（反応 "+(R.reaction!=null?R.reaction.toFixed(2):"-")+"秒）<br>"
-    +"シフト判定 PERFECT×"+R.shifts.perfect+" GOOD×"+R.shifts.good
+    +"シフト判定 PERFECT×"+R.shifts.perfect+" GREAT×"+R.shifts.great+" GOOD×"+R.shifts.good
     +" NICE×"+R.shifts.nice+" ミス×"+R.shifts.miss
     +"（PERFECT最大"+R.maxCombo+"連続）<br>"
     +(R.nitroLv>0
@@ -6841,10 +7409,13 @@ function finishZero(R){
      result screen appears -- the cars keep running until the
      player taps, and the tap starts the fade-out */
   R.slow=null; /* goal during nitro slow-mo: coast out in real time */
-  var first=win&&!state.cleared[rival.id];
-  if(first){ state.cleared[rival.id]=true; state.wallet+=rival.reward; saveGame(); }
+  var settled=settleWin(rival,win);
   R.pendingResult={rival:rival,win:win,rank:rank,lines:lines,
-                   first:first,wallet:state.wallet};
+                   first:settled.first,reward:settled.reward,
+                   wallet:settled.wallet,
+                   countThisCar:settled.countThisCar,
+                   distinctThisCar:settled.distinctThisCar,
+                   newAreas:settled.newAreas};
   R.showResultNow=function(){
     if(R.resultShown||race!==R||!R.pendingResult) return;
     R.resultShown=true;
@@ -7681,9 +8252,9 @@ function drawPistonSprite(R,sl,nt,cx,grade,isActive,isNext,
   /* the approach circle is drawn by drawPistons after every
      piston, on top of the head and neighbouring frames */
   if(grade){
-    var sym=grade==="perfect"?"◎":grade==="good"?"○"
+    var sym=grade==="perfect"?"◎":grade==="great"?"◉":grade==="good"?"○"
            :grade==="nice"?"△":"×";
-    var scol=grade==="perfect"?"#ffe678":grade==="good"?"#a9e6ff"
+    var scol=grade==="perfect"?"#ffe678":grade==="great"?"#7fe7ff":grade==="good"?"#a9e6ff"
             :grade==="nice"?"#ffb066":"#ff9f43";
     ctx.font="15px DotGothic16, sans-serif"; ctx.textAlign="center";
     ctx.fillStyle="rgba(5,8,20,.85)"; ctx.fillText(sym,cx+1,hy+6);
@@ -7691,7 +8262,7 @@ function drawPistonSprite(R,sl,nt,cx,grade,isActive,isNext,
     ctx.textAlign="left";
     if(cx===pistonCx(sl.plan.length,sl.results.length-1)&&sl.clickT>0){
       var cu=1-sl.clickT/0.45;
-      var word=grade==="perfect"?"PERFECT！":grade==="good"?"GOOD"
+      var word=grade==="perfect"?"PERFECT！":grade==="great"?"GREAT":grade==="good"?"GOOD"
               :grade==="nice"?"NICE":"ミス…";
       var wscale=(grade==="perfect"?1.25+Math.min(0.5,sl.comboP*0.16):1)
                 *(cu<0.25?0.6+cu/0.25*0.55:1.15-(cu-0.25)*0.2);
@@ -7726,9 +8297,11 @@ function drawPistons(R){
      only tint it, so the grades feel clearly apart */
   if(sl.flashT>0){
     var fc=sl.flashGrade==="perfect"?"255,240,200"
+          :sl.flashGrade==="great"?"150,230,255"
           :sl.flashGrade==="good"?"110,200,240"
           :sl.flashGrade==="nice"?"255,170,90":"150,158,185";
     var fa=sl.flashGrade==="perfect"?Math.min(0.80,sl.flashT*1.6)
+          :sl.flashGrade==="great"?Math.min(0.48,sl.flashT*1.2)
           :sl.flashGrade==="good"?Math.min(0.34,sl.flashT*1.1)
           :sl.flashGrade==="nice"?Math.min(0.26,sl.flashT*1.2)
           :Math.min(0.20,sl.flashT*0.9);
@@ -7806,14 +8379,14 @@ function drawPistons(R){
     if(grade){
       ctx.font="15px DotGothic16, sans-serif"; ctx.textAlign="center";
       ctx.fillStyle=grade==="miss"?"#ff9f43":"#10162e";
-      ctx.fillText(grade==="perfect"?"◎":grade==="good"?"○"
+      ctx.fillText(grade==="perfect"?"◎":grade==="great"?"◉":grade==="good"?"○"
                   :grade==="nice"?"△":"×",cx,hy+5);
       ctx.textAlign="left";
       if(i===sl.results.length-1&&sl.clickT>0){
         var cu=1-sl.clickT/0.45;
-        var word=grade==="perfect"?"PERFECT！":grade==="good"?"GOOD"
+        var word=grade==="perfect"?"PERFECT！":grade==="great"?"GREAT":grade==="good"?"GOOD"
                 :grade==="nice"?"NICE":"ミス…";
-        var wcol=grade==="perfect"?"#ffe678":grade==="good"?"#a9e6ff"
+        var wcol=grade==="perfect"?"#ffe678":grade==="great"?"#7fe7ff":grade==="good"?"#a9e6ff"
                 :grade==="nice"?"#ffb066":"#ff9f43";
         var wscale=(grade==="perfect"?1.25+Math.min(0.5,sl.comboP*0.16):1)
                   *(cu<0.25?0.6+cu/0.25*0.55:1.15-(cu-0.25)*0.2);
@@ -8009,7 +8582,8 @@ function drawLongGauge(R){
     ctx.fillText("×"+R.combo+" COMBO",0,0);
     ctx.restore();
   } else if(!launching&&R.lastGrade){
-    var lg={perfect:["PERFECT","#ffe678"],good:["GOOD","#4ade80"],
+    var lg={perfect:["PERFECT","#ffe678"],great:["GREAT","#7fe7ff"],
+            good:["GOOD","#4ade80"],
             nice:["NICE","#ffb066"],miss:["ミス","#ff9f43"]}[R.lastGrade];
     ctx.font="13px DotGothic16, sans-serif"; ctx.fillStyle=cool>0.3?"#a9b2d8":lg[1];
     ctx.fillText(lg[0],468,244);
@@ -8051,7 +8625,8 @@ function drawLongGauge(R){
   var curGrade=null;
   if(R.gear<R.maxGear)
     curGrade=R.gradeOf(Math.abs(rpm-activeC),R.zoneW(R.gear,down));
-  var fillRgb=curGrade==="perfect"?"255,214,80":curGrade==="good"?"74,222,128"
+  var fillRgb=curGrade==="perfect"?"255,214,80":curGrade==="great"?"127,231,255"
+           :curGrade==="good"?"74,222,128"
            :curGrade==="nice"?"255,176,102":"255,210,63";
   if(cool>0.3) fillRgb="150,158,185";
   var fx2=X(rpm);
@@ -8089,7 +8664,9 @@ function drawLongGauge(R){
       var aP=active?1:0.45;
       px(zx0,y,zx1-zx0,h,"rgba(255,159,67,"+aN.toFixed(2)+")");   /* NICE */
       px(X(center-zw.good),y,X(center+zw.good)-X(center-zw.good),h,
-         "rgba(53,208,230,"+aG.toFixed(2)+")");                    /* GOOD */
+         "rgba(74,222,128,"+aG.toFixed(2)+")");                    /* GOOD */
+      px(X(center-zw.great),y,X(center+zw.great)-X(center-zw.great),h,
+         "rgba(127,231,255,"+aG.toFixed(2)+")");                   /* GREAT */
       var pw=Math.max(3,X(center+zw.perf)-X(center-zw.perf));
       var pGrow=active?heat*3:0; /* PERFECT slice blooms as you near it */
       px(X(center)-pw/2,y-pGrow,pw,h+pGrow*2,
@@ -8131,7 +8708,7 @@ function drawLongGauge(R){
   /* the needle: glows inside a zone, flares gold in PERFECT */
   var inZone=curGrade&&curGrade!=="miss";
   if(inZone){
-    var nGlow=curGrade==="perfect"?"255,214,80":curGrade==="good"?"74,222,128":"255,176,102";
+    var nGlow=curGrade==="perfect"?"255,214,80":curGrade==="great"?"127,231,255":curGrade==="good"?"74,222,128":"255,176,102";
     var ng=ctx.createRadialGradient(fx2,y+h/2,1,fx2,y+h/2,26);
     ng.addColorStop(0,"rgba("+nGlow+",.85)");
     ng.addColorStop(1,"rgba("+nGlow+",0)");
@@ -8257,7 +8834,8 @@ function newTougeRace(rival){
     widthHalf:ct.widthHalf,   /* tire (and a little aero) widen the band */
     spotHalf:ct.spotHalf,   /* sweet-spot pass tolerance: tire + brake */
     spots:makeSpots(ct.widthHalf), spotsHit:0,
-    zoneIdx:-1, zoneHits:0, boostT:0, boostMult:1, boosts:0,
+    spotGrades:{perfect:0,great:0,good:0},
+    zoneIdx:-1, zoneHits:0, zoneScore:0, boostT:0, boostMult:1, boosts:0,
     sharpMsg:"", sharpMsgT:0, sharpMsgColor:"#ffd23f",
     msg:"", msgT:0, shake:0,
     parts:[], carX:300, roll:0, rivalX:196, rivalY:258, rivalW:84,
@@ -8355,6 +8933,16 @@ function newTougeRace(rival){
          spends more time off-center, so in-band speed falls off
          gently (closeness^0.7) while the center is still fastest */
       target=maxV*(0.75+0.25*Math.pow(closeness,0.7)+0.012*tune.susp);
+      /* centre-threading bonus (finer grade above plain
+         in-band driving): only the inner slice of the band
+         (closeness >= 0.85) earns up to +1.4% target speed, so
+         ordinary line-keeping is unchanged and threading the
+         exact centre is what beats a stronger rival.
+         Simulated: all-Lv1 good play 39.13s -> 38.57s, enough
+         to take Iwao (~38.64s) one tier up; average play gains
+         only ~0.3s and peaky builds stay far slower. */
+      var cu=clamp((closeness-0.85)/0.15,0,1);
+      target*=1+0.014*cu*cu*(3-2*cu);
       R.inBandT+=dt; R.combo+=dt; R.maxCombo=Math.max(R.maxCombo,R.combo);
       R.lineGlow=Math.min(1,R.lineGlow+dt*(0.35+closeness*0.8));
       R.trailAcc+=dt*(10+R.lineGlow*36+(R.boostT>0?30:0));
@@ -8379,8 +8967,17 @@ function newTougeRace(rival){
       var sp=R.spots[spi];
       if(sp.flashT>0)sp.flashT-=dt;
       if(sp.state===0&&prevX<sp.d&&R.x>=sp.d){
-        if(Math.abs(R.needle-sp.h)<=R.spotHalf){
+        var spotDist=Math.abs(R.needle-sp.h);
+        if(spotDist<=R.spotHalf){
+          /* graded pass: PERFECT (inner 42%) and GREAT (72%)
+             feed a stronger exit boost than a plain GOOD pass;
+             the outer tolerance is unchanged */
+          var spotGrade=spotDist<=R.spotHalf*0.42?"perfect"
+                       :spotDist<=R.spotHalf*0.72?"great":"good";
           sp.state=1; sp.flashT=0.9; R.spotsHit++; R.zoneHits++;
+          R.spotGrades[spotGrade]++;
+          R.zoneScore+=spotGrade==="perfect"?1.45
+                      :spotGrade==="great"?1.20:1.0;
           /* gold burst on the preview panel at the now line */
           gaugeFx(R,62,tougePanelY(R,sp.h),"spot");
           var five=R.zoneHits>=SPOT_OFFSETS.length;
@@ -8388,14 +8985,22 @@ function newTougeRace(rival){
           R.flashColor="255,225,130";
           R.zoomPulse=Math.max(R.zoomPulse,five?1.1:0.45);
           R.spotPopT=1;
-          R.spotPopText=five?"5連続通過！！":"スポット通過 "+R.zoneHits+"／"+SPOT_OFFSETS.length;
+          R.spotPopText=five?"5連続通過！！"
+            :(spotGrade==="perfect"?"スポット PERFECT！"
+             :spotGrade==="great"?"スポット GREAT！"
+             :"スポット通過 ")+ (five?"":R.zoneHits+"／"+SPOT_OFFSETS.length);
           for(var sgp=0;sgp<(five?34:16);sgp++)
             spawnP(R,R.carX+(Math.random()-0.5)*64,238,(Math.random()-0.5)*170,
               -40-Math.random()*90,0.45+Math.random()*0.35,3,
               sgp%3?"255,215,80":"255,245,190",-2,150);
-          R.sharpMsg="スイートスポット通過！ "+R.zoneHits+"／"+SPOT_OFFSETS.length;
-          R.sharpMsgColor="#ffd23f"; R.sharpMsgT=0.85;
-          beep(880+R.zoneHits*160,0.12,"square",0.08);
+          R.sharpMsg="スイートスポット"
+            +(spotGrade==="perfect"?" PERFECT！":spotGrade==="great"?" GREAT！":"通過！")
+            +" "+R.zoneHits+"／"+SPOT_OFFSETS.length;
+          R.sharpMsgColor=spotGrade==="perfect"?"#ffe678"
+            :spotGrade==="great"?"#7fe7ff":"#ffd23f";
+          R.sharpMsgT=0.85;
+          beep((spotGrade==="perfect"?1180:spotGrade==="great"?1020:880)
+               +R.zoneHits*160,0.12,"square",0.08);
           noiseBurst(0.22,0.08,1600);
         } else {
           sp.state=-1; sp.flashT=0.9;   /* missed: grey ×, no penalty */
@@ -8409,13 +9014,15 @@ function newTougeRace(rival){
     var zi=sharpZoneAt(R.x);
     if(zi>=0){
       if(R.zoneIdx!==zi){
-        R.zoneHits=0;
+        R.zoneHits=0; R.zoneScore=0;
         R.sharpMsg="急カーブ！"; R.sharpMsgColor="#ff9f43"; R.sharpMsgT=1.5;
         beep(740,0.14,"square",0.07);
       }
     } else if(R.zoneIdx>=0){
       if(R.zoneHits>0){
-        R.boostMult=1+ct.spotBoostPer*R.zoneHits;
+        /* boost strength follows the graded score; duration
+           still follows the plain pass count */
+        R.boostMult=1+ct.spotBoostPer*R.zoneScore;
         R.boostT=1.2+0.3*R.zoneHits; R.boosts++; R.flash=0.55;
         /* boost lands at the zone exit: ghosts on the speed
            number, stronger the more spots were threaded */
@@ -8516,16 +9123,21 @@ function finishTouge(R){
   var lines="タイム <b><span class=\"countup\" data-val=\""+R.raceT.toFixed(1)+"\" data-dec=\"1\">0.0</span>秒</b> ／ ゴール時の差 <b>"
     +(gap>=0?"+":"")+Math.round(gap)+"m</b><br>"
     +"ライン維持率 <b>"+keep+"%</b> ／ 最長キープ <b>"+R.maxCombo.toFixed(1)+"秒</b><br>"
-    +"スイートスポット <b>"+R.spotsHit+"／"+(SHARP_ZONES.length*SPOT_OFFSETS.length)+"通過</b>（ブースト"+R.boosts+"回）"
+    +"スイートスポット <b>"+R.spotsHit+"／"+(SHARP_ZONES.length*SPOT_OFFSETS.length)+"通過</b>"
+    +"（PERFECT×"+R.spotGrades.perfect+" GREAT×"+R.spotGrades.great
+    +" GOOD×"+R.spotGrades.good+"・ブースト"+R.boosts+"回）"
     +" ／ 接触×"+R.scrapes;
   /* win/time/reward are settled here, at the goal: the reward
      is granted now, and the coast-out only decides when the
      result screen appears -- the cars keep running until the
      player taps, and the tap starts the fade-out */
-  var first=win&&!state.cleared[rival.id];
-  if(first){ state.cleared[rival.id]=true; state.wallet+=rival.reward; saveGame(); }
+  var settled=settleWin(rival,win);
   R.pendingResult={rival:rival,win:win,rank:rank,lines:lines,
-                   first:first,wallet:state.wallet};
+                   first:settled.first,reward:settled.reward,
+                   wallet:settled.wallet,
+                   countThisCar:settled.countThisCar,
+                   distinctThisCar:settled.distinctThisCar,
+                   newAreas:settled.newAreas};
   R.showResultNow=function(){
     if(R.resultShown||race!==R||!R.pendingResult) return;
     R.resultShown=true;
@@ -11109,10 +11721,10 @@ function kojiLaunchLine(r){
 }
 function kojiShiftLine(stage,score){
   if(stage===2)
-    return score>=5?"おまえなかなかの腕前だな"
+    return score>=6?"おまえなかなかの腕前だな"
       :score>=3?"ビギナーズラックとはよく言ったもんだぁ！"
       :"グヘヘヘヘ！よそ見でもしちまってたかぁ？";
-  return score>=5?"おまえ、一体何者だぁ？？"
+  return score>=6?"おまえ、一体何者だぁ？？"
     :score>=3?"面白くなりそうだぜぇ"
     :"グヘヘヘヘ！だっせえええええ！おっつー！おっつおっつー！！！";
 }
@@ -12120,7 +12732,7 @@ function initTitle(){
     $("titleSubTitle").textContent=MODE_LABELS[mode];
     $("titleSubDesc").textContent=mode==="story"
       ? "バイトとライバル戦で稼ぐ物語モード（Venu 3連携なし）"
-      : "Venu 3のお給料＋バイト＋ライバル報酬。店・街・峠・バイト全解放";
+      : "お金は歩数・睡眠・アクティビティのお給料のみ。富谷市からエリアを広げていく";
     var has=modeSaveExists(mode);
     cont.disabled=!has;
     $("titleContinueSub").textContent=
