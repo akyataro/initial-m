@@ -105,14 +105,19 @@
   .garage-car .car-wrap{ width:90%; margin:0 auto; }
   /* brake caliper peeking inside each wheel (side view only):
      Lv1 silver, Lv2 red, Lv3 yellow, a touch bigger per level.
+     Small and tucked at the disc edge so it reads as sitting
+     behind the spokes, not pasted over the wheel. In the race
+     canvas it is drawn properly behind the rotating spokes.
      Positions are in car-wrap space (body = 0-100% wide). */
-  .car-wrap .caliper{ position:absolute; top:78.5%; height:11%; width:2%;
+  .car-wrap .caliper{ position:absolute; top:81%; height:8%; width:1.4%; opacity:.94;
     pointer-events:none; display:none;
     clip-path:polygon(20% 0,80% 0,100% 14%,100% 86%,80% 100%,20% 100%,0 86%,0 14%);
     filter:drop-shadow(1px 0 0 #05070f) drop-shadow(-1px 0 0 #05070f)
            drop-shadow(0 1px 0 #05070f) drop-shadow(0 -1px 0 #05070f); }
-  .car-wrap .caliper.rear{ left:12.3%; }
-  .car-wrap .caliper.front{ left:83.6%; }
+  /* tucked at the left edge of the brake disc, inside the rim,
+     so only a sliver peeks out between the spokes */
+  .car-wrap .caliper.rear{ left:9.3%; }
+  .car-wrap .caliper.front{ left:80.9%; }
   .car-wrap[data-brake="1"] .caliper{ display:block; transform:scale(.82,.88);
     background:linear-gradient(90deg,#eef1f6 0 34%,#b9c0cc 34% 100%); }
   .car-wrap[data-brake="2"] .caliper{ display:block;
@@ -695,10 +700,18 @@
    the internal course is 1120m (never shown; progress bar and
    GOAL only) and the clock that matters runs from launch, about
    40 seconds to the goal. Eight gears now, and the rev needle
-   rises slowly in every gear (stock: 3.2-3.9s up to the perfect
-   zone plus ~0.95s falling back to the bottom zone, one full
-   shift cycle every ~4.2-4.9s; needle speed set per gear
-   rather than tied to road speed), so the seven shifts are
+   rises slowly in every gear (stock: 3.1-3.8s up to the perfect
+   zone plus ~1.0s falling back to the bottom zone, one full
+   shift cycle every ~4.1-4.8s; needle speed set per gear
+   rather than tied to road speed). The tap zones sit further
+   out than before -- bottom centre 0.30 -> 0.18, top centres
+   +0.02 -- and the needle crosses them faster (top-zone speed
+   ~+27% stock, PERFECT window ~59ms vs ~75ms in 1st gear;
+   falling speed ~+14%), so PERFECT is a touch harder while
+   the cycle length and rival staging stay put (re-simulated:
+   perfect stock still loses to Haruto, nitro Lv1 perfect
+   still beats him and still cannot reach Gensan). The seven
+   shifts are
    spread across the whole race: perfect stock play engages at
    roughly 4.2 / 8.8 / 13.5 / 18.4 / 27.8 / 32.5 / 37.0s (the
    5th-gear interval includes the mid-nitro piston slow
@@ -2381,7 +2394,7 @@ function drawSprite(src,cx,groundY,w){
 }
 /* player side variant: w is the BODY width (560px in the image);
    the full 630x281 canvas is drawn around it */
-function drawPlayerSide(cx,groundY,w){
+function drawPlayerSide(cx,groundY,w,rot){
   var im=loadSprite(playerSideSrc());
   if(!im.complete||!im.naturalWidth) return null;
   var s=w/560;
@@ -2390,21 +2403,59 @@ function drawPlayerSide(cx,groundY,w){
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(im,Math.round(cx-w/2-70*s),Math.round(groundY-281*s),
                 Math.round(630*s),Math.round(281*s));
-  /* brake caliper peeking inside each wheel: Lv1 silver,
-     Lv2 red, Lv3 yellow (same spots as the DOM car-wrap) */
+  /* Rotating wheel overlay (the sprite itself is untouched):
+     the rim interior is redrawn as brake disc -> caliper ->
+     spokes, in that order. The caliper therefore sits BEHIND
+     the spokes and only peeks through the gaps as they sweep
+     past; it never rotates. Spoke/rim colour follows the tire
+     level (stock silver / Lv1 white / Lv2 bronze / Lv3 gold),
+     matching the recoloured sprite wheels. rot is the wheel
+     angle, advanced with road speed in the race update. */
+  var tireLv=state.tune.tire||0;
+  var rimCol=["#cfd6e2","#ffffff","#c98a4b","#ffcf3f"][tireLv];
   var blv=state.tune.brake;
-  if(blv>0){
-    var bc=[null,["#b9c0cc","#eef1f6"],["#d81e26","#ff7a5c"],
-            ["#f2e600","#fffbe0"]][blv];
-    var bw=[0,7,9,10.5][blv]*s, bh=[0,22,26,29][blv]*s;
-    [143.5,542.5].forEach(function(ix){
-      var x=cx-w/2-70*s+ix*s-bw/2, y=groundY-281*s+236*s-bh/2;
-      px(x-1,y+1,bw+2,bh-2,"#0a0a0e");
-      px(x,y,bw,bh,bc[0]);
-      px(x,y,Math.max(1,bw*0.34),bh,bc[1]);
-      px(x+bw*0.45,y+bh*0.42,Math.max(1,bw*0.3),Math.max(1,bh*0.14),"#191920");
-    });
-  }
+  var bc=blv>0?[null,["#b9c0cc","#eef1f6"],["#d81e26","#ff7a5c"],
+            ["#f2e600","#fffbe0"]][blv]:null;
+  var ang=rot||0;
+  [[144,239],[545,237]].forEach(function(wc){
+    var wx=cx-w/2-70*s+wc[0]*s, wy=groundY-281*s+wc[1]*s;
+    var discR=27*s, rimR=32*s;
+    /* brake disc */
+    ctx.fillStyle="#20242e";
+    ctx.beginPath(); ctx.arc(wx,wy,discR,0,7); ctx.fill();
+    ctx.strokeStyle="#3a4152"; ctx.lineWidth=Math.max(1,3*s);
+    ctx.beginPath(); ctx.arc(wx,wy,discR*0.78,0,7); ctx.stroke();
+    /* caliper: fixed at the disc's left edge, behind the spokes,
+       only a sliver showing through the gaps */
+    if(bc){
+      var cw=[0,9,11,12.5][blv]*s, ch=[0,19,23,26][blv]*s;
+      var cxx=wx-discR*0.62-cw/2, cyy=wy-ch/2;
+      px(cxx-0.7,cyy+0.7,cw+1.4,ch-1.4,"#0a0a0e");
+      px(cxx,cyy,cw,ch,bc[0]);
+      px(cxx,cyy,Math.max(0.8,cw*0.34),ch,bc[1]);
+    }
+    /* five chunky spokes sweeping over the caliper */
+    ctx.lineCap="round";
+    for(var pass=0;pass<2;pass++){
+      ctx.strokeStyle=pass?"#10131a":rimCol;
+      ctx.lineWidth=(pass?11:7.5)*s;
+      for(var i=0;i<5;i++){
+        var a=ang+i*Math.PI*2/5;
+        ctx.beginPath();
+        ctx.moveTo(wx+Math.cos(a)*discR*0.18,wy+Math.sin(a)*discR*0.18);
+        ctx.lineTo(wx+Math.cos(a)*rimR*0.94,wy+Math.sin(a)*rimR*0.94);
+        ctx.stroke();
+      }
+    }
+    ctx.lineCap="butt";
+    /* rim lip + hub */
+    ctx.strokeStyle=rimCol; ctx.lineWidth=Math.max(1,5*s);
+    ctx.beginPath(); ctx.arc(wx,wy,rimR*0.97,0,7); ctx.stroke();
+    ctx.fillStyle="#14161c";
+    ctx.beginPath(); ctx.arc(wx,wy,8*s,0,7); ctx.fill();
+    ctx.fillStyle=rimCol;
+    ctx.beginPath(); ctx.arc(wx,wy,3.2*s,0,7); ctx.fill();
+  });
   return {left:cx-w/2, top:groundY-251*s, w:w, h:251*s};
 }
 /* player rear variant: w is the body width (460px in the image,
@@ -2588,26 +2639,45 @@ function drawGaugeFx(R){
     ctx.fillRect(Math.round(p.x-s/2),Math.round(p.y-s/2),s,s);
   }
 }
-/* Radial concentration lines from a focal point toward the
-   screen edges. Segments sit near the edges and point at the
-   focus, so they never read as horizontal noise streaks. */
-function radialLines(cx,cy,intensity,t,color,yMax){
+/* Horizontal speed lines flowing right -> left, the way the
+   scenery streams past a car running left -> right. Sparse,
+   varied lengths, bright head on the left fading to the tail,
+   faster and longer as intensity (speed) rises -- never a
+   radial burst and never dense enough to read as noise. */
+function flowLines(intensity,t,color,yMax){
   if(intensity<=0.03) return;
-  var n=Math.round(10+intensity*22);
+  var inten=Math.min(intensity,1.15);
+  var n=Math.round(8+inten*10);
+  var span=580, top=38, bot=(yMax||270)-14;
   ctx.lineCap="round";
   for(var i=0;i<n;i++){
-    var ang=(i/n)*Math.PI*2+0.35*Math.sin(i*12.9898);
-    var dx=Math.cos(ang), dy=Math.sin(ang);
-    if(Math.abs(dy)<0.28) continue; /* skip near-horizontal */
-    var ph=((i*0.618+t*(1.6+intensity*2.6))%1);
-    var r0=150+ph*190, len=26+intensity*64*(0.5+ph);
-    var x0=cx+dx*r0, y0=cy+dy*r0*0.62;
-    var x1=cx+dx*(r0+len), y1=cy+dy*(r0+len)*0.62;
-    if(y0<0||y0>(yMax||270)) continue;
-    ctx.strokeStyle="rgba("+(color||"255,255,255")+","+(intensity*(0.16+0.5*ph)).toFixed(3)+")";
-    ctx.lineWidth=1.5+intensity*2.2*ph;
-    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+    var h1=(Math.sin(i*12.9898)*43758.5453)%1; if(h1<0)h1+=1;
+    var h2=(Math.sin(i*78.233+4.7)*12543.123)%1; if(h2<0)h2+=1;
+    var h3=(Math.sin(i*39.425+9.1)*9876.543)%1; if(h3<0)h3+=1;
+    var y=top+h1*(bot-top);
+    var speed=(240+inten*560)*(0.72+h2*0.55);
+    var x=480-((h3*span+t*speed)%span);
+    var len=40+inten*130*(0.55+h2*0.75);
+    if(x>482||x+len<-2) continue;
+    var a=inten*(0.38+0.45*h2);
+    /* dark underlay first, so the line reads on a bright sky
+       as well as on the dark road */
+    var gd=ctx.createLinearGradient(x,0,x+len,0);
+    gd.addColorStop(0,"rgba(10,16,40,"+(a*0.70).toFixed(3)+")");
+    gd.addColorStop(0.55,"rgba(10,16,40,"+(a*0.35).toFixed(3)+")");
+    gd.addColorStop(1,"rgba(10,16,40,0)");
+    ctx.strokeStyle=gd;
+    ctx.lineWidth=3.2+inten*2.4*h2;
+    ctx.beginPath(); ctx.moveTo(x,y+1); ctx.lineTo(x+len,y+1); ctx.stroke();
+    var g=ctx.createLinearGradient(x,0,x+len,0);
+    g.addColorStop(0,"rgba("+(color||"255,255,255")+","+a.toFixed(3)+")");
+    g.addColorStop(0.55,"rgba("+(color||"255,255,255")+","+(a*0.55).toFixed(3)+")");
+    g.addColorStop(1,"rgba("+(color||"255,255,255")+",0)");
+    ctx.strokeStyle=g;
+    ctx.lineWidth=2.0+inten*2.2*h2;
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+len,y); ctx.stroke();
   }
+  ctx.lineCap="butt";
 }
 function vignette(intensity,color,H){
   if(intensity<=0.02) return;
@@ -2957,12 +3027,13 @@ function centerMsg(text,color,size,y){
    needle, narrower zones); tire widens the green circle;
    suspension calms the needle and widens the zones. */
 var COURSE=1120; /* internal length only: never displayed */
-var PERF_C=[0.92,0.94,0.91,0.95,0.93,0.96,0.94]; /* top-zone center per gear (1->2 .. 7->8) */
-var LOW_C=0.30; /* bottom-zone center: where the falling needle is tapped */
+var PERF_C=[0.94,0.96,0.93,0.97,0.95,0.98,0.96]; /* top-zone center per gear (1->2 .. 7->8), pushed outward */
+var LOW_C=0.18; /* bottom-zone center: pushed well left, where the falling needle is tapped */
 function newZeroRace(rival){
   var tune=state.tune;
   /* eight gears; gearDur is how long the rev needle takes to
-     climb from its post-shift rest (0.30) to the perfect zone
+     climb from its post-shift rest (0.18, the bottom zone
+     pushed well left) to the perfect zone near the right end
      in each gear -- deliberately slow, so shift timing is
      spread across the whole ~40s and the last shift lands a
      few seconds before the goal instead of top gear idling */
@@ -2981,7 +3052,7 @@ function newZeroRace(rival){
   var gauge={ ease:ct.ease, durScale:ct.durScale };
   tops=tops.map(function(t){return t*ct.topMult;});
   acc=acc.map(function(a){return a*ct.accelMult;});
-  gearDur=gearDur.map(function(d){return d*gauge.durScale*0.85;}); /* x0.85: room for the falling half of each two-tap shift */
+  gearDur=gearDur.map(function(d){return d*gauge.durScale*0.82;}); /* x0.82: the needle covers the wider zone-to-zone span faster, so PERFECT is harder while the shift cycle stays ~the same */
   acc=acc.map(function(a){return a*1.02;}); /* offset the clutch-out time between taps */
   tops=tops.map(function(t){return t/3.6;});
   var power=ct.power;
@@ -3088,18 +3159,18 @@ function newZeroRace(rival){
          first and easing as it approaches, so the tap window
          at the bottom is readable */
       var du=clamp(R.downT/R.downDur,0,1);
-      return R.upRpm-(R.upRpm-0.10)*Math.pow(du,0.85);
+      return R.upRpm*(1-Math.pow(du,0.85)); /* falls toward 0, through the left-pushed bottom zone */
     }
     if(R.gear>=R.maxGear) /* top gear: needle keeps climbing slowly */
-      return Math.min(1.08,0.34+0.10*R.gearT);
+      return Math.min(1.08,LOW_C+0.10*R.gearT);
     /* ease-in needle: slow early in the gear, surging through
        the top zone at gauge.ease times the old linear
        rate. Time to reach the perfect zone is unchanged, so
        shift spacing and balance stay put -- only the decision
        moment gets faster, more so with peaky equipment. */
     var pc=PERF_C[R.gear], dur=gearDur[R.gear], u=R.gearT/dur;
-    if(u<=1) return 0.30+(pc-0.30)*Math.pow(u,gauge.ease);
-    var slope=gauge.ease*(pc-0.30)/dur; /* keep the surge past pc */
+    if(u<=1) return LOW_C+(pc-LOW_C)*Math.pow(u,gauge.ease);
+    var slope=gauge.ease*(pc-LOW_C)/dur; /* keep the surge past pc */
     return Math.min(1.16,pc+slope*(R.gearT-dur));
   };
   /* release the thumb = launch. Before green it is a false start:
@@ -3215,7 +3286,7 @@ function newZeroRace(rival){
     R.shiftPhase="down"; R.downT=0;
     R.upRpm=Math.max(rpm,0.42); R.upGrade=grade;
     var fallRate=(gauge.ease/1.18)*(1-0.07*tune.susp)*(1-0.06*(tune.clutch||0));
-    R.downDur=clamp(0.68+(R.upRpm-LOW_C)*1.0,0.55,1.45)/fallRate;
+    R.downDur=clamp(0.60+(R.upRpm-LOW_C)*0.92,0.50,1.38)/fallRate; /* longer fall, faster needle */
     if(grade==="miss") R.bogT=Math.max(R.bogT,ct.missBogDur*0.45);
     say(auto?"過ぎた！ 下端でタップ"
       :GRADE_LABEL[grade]+"！ 下端でもう一度タップ",GRADE_COLOR[grade]);
@@ -3309,7 +3380,7 @@ function newZeroRace(rival){
     if(R.shiftPhase==="up"
        &&rpm>PERF_C[R.gear]+zoneW(R.gear,false).nice+0.04)
       startDown(rpm,"miss",true);
-    else if(R.shiftPhase==="down"&&rpm<=0.14)
+    else if(R.shiftPhase==="down"&&rpm<=0.05)
       engage("miss",true,rpm);
   };
   /* swipe (any direction) = nitro. The window is gear-based and opens
@@ -3647,10 +3718,15 @@ function newZeroRace(rival){
       var revTarget=R.revHolding?clamp(0.82-0.38*dNow,0.18,0.85):0.14;
       R.rev+=(revTarget-R.rev)*Math.min(1,dt*7);
       engineSound(R.rev,true);
-      R.puffAcc+=dt*(2+R.rev*16);
-      while(R.puffAcc>1){ R.puffAcc--; smokePuff(R,62,243,4,2.5+R.rev*3.5); }
-      R.rPuffAcc+=dt*9;
-      while(R.rPuffAcc>1){ R.rPuffAcc--; smokePuff(R,66,212,4,3); }
+      /* no smoke at all before the first touch: once the player
+         puts a finger down and starts revving (started), exhaust
+         smoke pours out with the revs -- the rival joins in too */
+      if(R.started){
+        R.puffAcc+=dt*(2+R.rev*16);
+        while(R.puffAcc>1){ R.puffAcc--; smokePuff(R,62,243,4,2.5+R.rev*3.5); }
+        R.rPuffAcc+=dt*9;
+        while(R.rPuffAcc>1){ R.rPuffAcc--; smokePuff(R,66,212,4,3); }
+      }
       if(R.phase==="lights"){
         R.lightT+=dt;
         var nl=0;
@@ -3743,7 +3819,7 @@ function newZeroRace(rival){
       R.v=Math.max(0,R.v+a*pdt);
       R.x+=R.v*pdt;
       R.topSpeed=Math.max(R.topSpeed,R.v*3.6);
-      R.wheelRot+=R.v*pdt*1.6;
+      R.wheelRot+=(R.v*0.55+(R.spinT>0?14:0))*pdt; /* spokes sweep faster with speed */
       engineSound(R.slow?R.rpmFrac()*(0.22+0.78*R.slow.scale):R.rpmFrac(),true);
 rivalStep(pdt);
       if(R.x>=COURSE&&!R.finished){
@@ -3756,7 +3832,7 @@ rivalStep(pdt);
       R.doneT+=dt;
       R.v*=Math.exp(-0.85*dt); R.rv*=Math.exp(-0.85*dt);
       R.x+=R.v*dt; R.rx+=R.rv*dt;
-      R.wheelRot+=R.v*dt*1.6;
+      R.wheelRot+=R.v*dt*0.55;
       R.scroll+=R.v*13.5*dt;
       engineSound(clamp(0.15+R.v/90,0,0.6),true);
       if(Math.random()<dt*10) smokePuff(R,62,243,5,3);
@@ -3965,6 +4041,11 @@ function drawZero(R){
      (far lane), overlapping the player's upper half when the
      two run side by side; the background bases show behind
      and below it in the gaps */
+  /* speed lines stream right -> left behind the cars,
+     building with speed, strongest on nitro/shift */
+  var spdI=clamp((R.v-14)/30,0,0.85)+(R.nitroT>0?0.55:0)+R.shiftPop*0.3;
+  if((R.phase==="run"||R.phase==="done")&&!R.slow)
+    flowLines(spdI,R.t,R.nitroT>0?"150,220,255":"255,255,255",246);
   var gapM=R.rx-R.x;
   var rivalX=118+(gapM>=0?1:-1)*Math.min(360,Math.sqrt(Math.abs(gapM))*38);
   var revShake=(R.phase==="lights"||R.phase==="wait")?Math.sin(R.t*85)*0.9:0; /* ready: idling still */
@@ -4006,17 +4087,14 @@ function drawZero(R){
   if(slowAmt>0){
     ctx.save();
     ctx.globalAlpha=0.10*slowAmt;
-    drawPlayerSide(pcx2-38,248+bob+R.squat*2.0,118);
+    drawPlayerSide(pcx2-38,248+bob+R.squat*2.0,118,R.wheelRot-0.5);
     ctx.globalAlpha=0.19*slowAmt;
-    drawPlayerSide(pcx2-19,248+bob+R.squat*2.0,118);
+    drawPlayerSide(pcx2-19,248+bob+R.squat*2.0,118,R.wheelRot-0.25);
     ctx.restore();
   }
-  drawPlayerSide(pcx2,248+bob+R.squat*2.0,118);
+  drawPlayerSide(pcx2,248+bob+R.squat*2.0,118,R.wheelRot);
   ctx.restore();
-  /* speed streaks: build with speed, strongest on nitro/shift */
-  var spdI=clamp((R.v-14)/30,0,0.85)+(R.nitroT>0?0.55:0)+R.shiftPop*0.3;
   if((R.phase==="run"||R.phase==="done")&&!R.slow){
-    radialLines(150,212,spdI,R.t,R.nitroT>0?"150,220,255":"255,255,255",270);
     var kmh=R.v*3.6;
     if(kmh>165) vignette(clamp((kmh-165)/70,0,0.85)+(R.nitroT>0?0.25:0),
       R.nitroT>0?"6,20,50":"4,6,18",270);
@@ -4465,76 +4543,6 @@ function drawSlowClock(R,alpha,scale){
   ctx.textAlign="left";
   ctx.restore();
 }
-/* the just (PERFECT) zone, drawn over everything after all
-   pistons so the head can never hide it. The true zone is
-   only ~4px tall on screen, so the marker is deliberately
-   exaggerated around its exact centre: a thick bright gold
-   band over the bore, a white centre line reaching past the
-   frame, heavy brackets and inward pointers either side,
-   all glowing harder as the head closes in. The head's own
-   centre is marked with a cyan line -- line the cyan up
-   with the white/gold centre and that is the tap moment.
-   Judgement itself is unchanged. */
-function drawJustZone(R,cx,zc,perfH,halfW,boreW,prox,inPerf,hy){
-  var bandH=Math.max(perfH*2,13);
-  var pulse=0.55+0.45*Math.sin(R.t*(7+16*prox));
-  var glow=inPerf?1:prox;
-  var ext=halfW+13;                       /* centre-line reach */
-  /* halo that swells as the head nears the zone */
-  px(cx-ext-4,zc-bandH/2-7,(ext+4)*2,bandH+14,
-     "rgba(255,196,32,"+(0.08+0.20*glow*pulse).toFixed(2)+")");
-  px(cx-ext,zc-bandH/2-3,ext*2,bandH+6,
-     "rgba(255,214,80,"+(0.14+0.26*glow*pulse).toFixed(2)+")");
-  /* thick gold band over the bore / head */
-  px(cx-boreW/2,zc-bandH/2,boreW,bandH,
-     "rgba(255,190,24,"+(0.52+0.40*glow).toFixed(2)+")");
-  /* bright core: the true narrow zone inside the band */
-  px(cx-boreW/2,zc-Math.max(perfH,2.5),boreW,Math.max(perfH*2,5),
-     "rgba(255,244,190,"+(0.75+0.25*glow).toFixed(2)+")");
-  /* band edge lines reaching out to the brackets */
-  px(cx-ext,zc-bandH/2-2,ext*2,3,inPerf?"#ffffff":"#ffe678");
-  px(cx-ext,zc+bandH/2-1,ext*2,3,inPerf?"#ffffff":"#ffe678");
-  /* white centre line, dark-outlined, past both frame edges */
-  px(cx-ext,zc-3,ext*2,6,"rgba(5,8,20,.85)");
-  px(cx-ext,zc-1.5,ext*2,3,inPerf?"#ffffff":"#fff6d8");
-  /* heavy brackets either side; they squeeze in as the head
-     approaches and flash white inside the zone */
-  var bx=halfW+9-(inPerf?2:Math.round((1-prox)*4));
-  var bcol=inPerf?"#ffffff":"#ffd23f";
-  [-1,1].forEach(function(s){
-    var x=cx+s*bx;
-    px(x-3,zc-bandH/2-6,6,bandH+12,"rgba(5,8,20,.85)");
-    px(x-2,zc-bandH/2-5,4,bandH+10,bcol);
-    px(Math.min(x,cx+s*(bx-11)),zc-bandH/2-6,11,5,"rgba(5,8,20,.85)");
-    px(Math.min(x,cx+s*(bx-10)),zc-bandH/2-5,10,3,bcol);
-    px(Math.min(x,cx+s*(bx-11)),zc+bandH/2+1,11,5,"rgba(5,8,20,.85)");
-    px(Math.min(x,cx+s*(bx-10)),zc+bandH/2+2,10,3,bcol);
-    /* inward pointer triangle, nudging toward the centre */
-    var tipX=cx+s*(bx+5), baseX=cx+s*(bx+15);
-    ctx.fillStyle="rgba(5,8,20,.85)";
-    ctx.beginPath();
-    ctx.moveTo(tipX-s*2,zc); ctx.lineTo(baseX,zc-9); ctx.lineTo(baseX,zc+9);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle=bcol;
-    ctx.beginPath();
-    ctx.moveTo(tipX,zc); ctx.lineTo(baseX,zc-7); ctx.lineTo(baseX,zc+7);
-    ctx.closePath(); ctx.fill();
-  });
-  /* head-centre line: align this with the centre line */
-  if(hy!=null){
-    var hcol=inPerf?"#ffffff":"#7fe7ff";
-    px(cx-boreW/2-7,hy-2,boreW+14,4,"rgba(5,8,20,.75)");
-    px(cx-boreW/2-7,hy-1,boreW+14,2,hcol);
-    px(cx-2,hy-5,4,10,hcol);
-  }
-  if(inPerf){
-    /* the whole marker flashes: tap NOW */
-    px(cx-ext,zc-bandH/2-3,ext*2,bandH+6,
-       "rgba(255,255,255,"+(0.22+0.30*pulse).toFixed(2)+")");
-    /* no text label: the white flash + squeezed brackets
-       are the tap signal */
-  }
-}
 /* Approach circle (rhythm-game style), the main timing read:
    a ring centred on the just area that shrinks as the piston
    head closes in and is smallest -- exactly overlapping the
@@ -4555,7 +4563,10 @@ function drawApproachCircle(R,cx,zc,dist,prox,inPerf){
   var alpha=0.78+0.22*prox;
   ctx.save();
   ctx.lineCap="round";
-  /* fixed target circle at the just centre */
+  /* fixed target circle at the just centre, softly filled as
+     the head closes in */
+  ctx.fillStyle="rgba(255,214,80,"+(0.08+0.30*prox*pulse).toFixed(2)+")";
+  ctx.beginPath(); ctx.arc(cx,zc,targetR,0,7); ctx.fill();
   ctx.strokeStyle="rgba(5,8,20,.85)"; ctx.lineWidth=6;
   ctx.beginPath(); ctx.arc(cx,zc,targetR,0,7); ctx.stroke();
   ctx.strokeStyle=inPerf?"#ffffff":"#ffd23f"; ctx.lineWidth=3;
@@ -4599,10 +4610,10 @@ function drawApproachCircle(R,cx,zc,dist,prox,inPerf){
   ctx.beginPath(); ctx.arc(cx,zc,2.6,0,7); ctx.fill();
   ctx.restore();
 }
-/* one piston from the approved sprite parts: bore backdrop and
-   judgement bands, the unit clipped to the bore sliding with
-   its head centre on the needle, the hollow frame over it, then
-   the just-zone markers redrawn over the top so the judgement
+/* one piston from the approved sprite parts: bore backdrop,
+   the unit clipped to the bore sliding with its head centre on
+   the needle, the hollow frame over it, then the approach
+   circle redrawn over the top (drawPistons) so the judgement
    position is never hidden behind the head. Grade / in-zone
    colours are tints over the sprite (PISTON_ART.tints). */
 function drawPistonSprite(R,sl,nt,cx,grade,isActive,isNext,
@@ -4610,18 +4621,8 @@ function drawPistonSprite(R,sl,nt,cx,grade,isActive,isNext,
     boreW,boreH,boreTop,boreBot,unitW,unitH){
   var boreX=cx-boreW/2;
   px(boreX,boreTop,boreW,boreH,"#0d1226");               /* bore */
-  var zc=0, perfH=0, prox=0;
-  if(isActive){
-    zc=headTop+sl.center*travel;
-    var niceH=nt.niceHalf*travel, goodH=nt.goodHalf*travel;
-    perfH=nt.perfHalf*travel;
-    prox=clamp(1-Math.abs(sl.needle-sl.center)/nt.niceHalf,0,1);
-    px(boreX,zc-niceH,boreW,niceH*2,"rgba(255,159,67,.30)");  /* NICE */
-    px(boreX,zc-goodH,boreW,goodH*2,"rgba(80,190,240,.48)");  /* GOOD */
-    var pulse=0.55+0.45*Math.sin(R.t*(6+14*prox));
-    px(boreX,zc-Math.max(perfH,6.5),boreW,Math.max(perfH*2,13),
-       "rgba(255,196,32,"+(0.70+0.30*prox*pulse).toFixed(2)+")");
-  }
+  /* no zone bands/lines in the bore any more: the approach
+     circle alone carries the timing (see drawApproachCircle) */
   /* head-centre position, same mapping as the shape drawing */
   var hy;
   if(grade) hy=headBot;                                /* slammed home */
@@ -4681,9 +4682,8 @@ function drawPistonSprite(R,sl,nt,cx,grade,isActive,isNext,
     ctx.lineWidth=isActive?2:1;
     ctx.strokeRect(cx-frameW/2,frameY,frameW,frameH);
   }
-  /* the just-zone marker itself is drawn by drawPistons after
-     every piston (drawJustZone), on top of the head and the
-     neighbouring frames, so it can never be hidden */
+  /* the approach circle is drawn by drawPistons after every
+     piston, on top of the head and neighbouring frames */
   if(grade){
     var sym=grade==="perfect"?"◎":grade==="good"?"○"
            :grade==="nice"?"△":"×";
@@ -4707,9 +4707,9 @@ function drawPistonSprite(R,sl,nt,cx,grade,isActive,isNext,
 }
 /* nitro piston mechanism, drawn in colour over the B/W slow
    motion: pistons descend one by one at their own speeds; tap
-   when the active piston head is inside the narrow gold just
-   zone to slam it home with a click. Consecutive justs make
-   the bursts, rings and panel glow grow. */
+   when the shrinking approach circle is smallest, overlapping
+   the fixed target circle, to slam it home. Consecutive justs
+   make the bursts, rings and panel glow grow. */
 function drawPistons(R){
   var sl=R.slow, nt=R.nitroType, n=sl.plan.length;
   var shx=sl.shake>0.02?(Math.random()-0.5)*6*sl.shake:0;
@@ -4742,10 +4742,9 @@ function drawPistons(R){
   ctx.textAlign="left";
   /* sprite parts when both images loaded; the head centre then
      travels the bore (waiting: head at the bore top, slammed:
-     head at the bore bottom) and the judgement bands are mapped
-     onto that same travel, so the needle, the bands and the
-     head centre always line up. Missing images: the original
-     shape drawing below, unchanged. */
+     head at the bore bottom), so the needle, the approach
+     circle centre and the head centre always line up. Missing
+     images: the original shape drawing below, unchanged. */
   var unitIm=loadSprite(PISTON_ART.unit), frameIm=loadSprite(PISTON_ART.frame);
   var spriteMode=!!(unitIm.complete&&unitIm.naturalWidth
                  &&frameIm.complete&&frameIm.naturalWidth);
@@ -4773,19 +4772,8 @@ function drawPistons(R){
     ctx.lineWidth=isActive?2:1;
     ctx.strokeRect(cx-27,96,54,98);
     px(cx-21,102,42,86,"#0d1226");                    /* bore */
-    if(isActive){
-      var zc=headTop+sl.center*travel;
-      var niceH=nt.niceHalf*travel, goodH=nt.goodHalf*travel,
-          perfH=nt.perfHalf*travel;
-      var prox=clamp(1-Math.abs(sl.needle-sl.center)/nt.niceHalf,0,1);
-      px(cx-21,zc-niceH,42,niceH*2,"rgba(255,159,67,.30)");   /* NICE */
-      px(cx-21,zc-goodH,42,goodH*2,"rgba(80,190,240,.48)");   /* GOOD */
-      /* the just zone behind the head (the readable marker
-         itself is drawJustZone, over everything, below) */
-      var pulse=0.55+0.45*Math.sin(R.t*(6+14*prox));
-      px(cx-21,zc-Math.max(perfH,6.5),42,Math.max(perfH*2,13),
-         "rgba(255,196,32,"+(0.70+0.30*prox*pulse).toFixed(2)+")");
-    }
+    /* no zone bands/lines: the approach circle alone (drawn
+       over everything below) carries the timing */
     /* piston head position */
     var hy;
     if(grade) hy=headBot;                              /* slammed home */
@@ -4834,19 +4822,14 @@ function drawPistons(R){
       }
     }
   }
-  /* just-zone marker over every piston + head (see
-     drawJustZone): thick gold band, centre line, brackets,
-     pointers and the head-centre line to align with it */
+  /* approach circle over every piston + head: the ONLY timing
+     marker now (the old gold band / centre line / brackets are
+     gone) -- it shrinks onto the fixed target circle and is
+     smallest exactly at the just position */
   if(sl.phase==="piston"){
     var acx=pistonCx(n,sl.idx);
     var azc=headTop+sl.center*travel;
     var aprox=clamp(1-Math.abs(sl.needle-sl.center)/nt.niceHalf,0,1);
-    var ahy=headTop+clamp(sl.needle,0,1.06)*travel;
-    drawJustZone(R,acx,azc,nt.perfHalf*travel,
-      spriteMode?frameW/2:27,spriteMode?boreW:42,aprox,
-      Math.abs(sl.needle-sl.center)<=nt.perfHalf,ahy);
-    /* approach circle on top of everything: it is the main
-       timing read, shrinking onto the just centre */
     drawApproachCircle(R,acx,azc,Math.abs(sl.needle-sl.center),aprox,
       Math.abs(sl.needle-sl.center)<=nt.perfHalf);
   }
@@ -5786,13 +5769,12 @@ function drawTouge(R){
     drawSprite(R.rival.img,R.rivalX,R.rivalY+rBob,R.rivalW);
   }
   drawParts(R);
-  /* Boost concentration lines are RADIAL from the car toward the
-     corners/edges only -- never horizontal wind streaks, which
-     read as noise on the road. */
+  /* Boost speed lines stream right -> left past the car,
+     sparse and long so the flow reads clearly. */
   if(R.boostT>0&&R.phase==="run")
-    radialLines(R.carX,215,0.85,R.t,"255,225,140",270);
+    flowLines(0.85,R.t,"255,225,140",252);
   else if(R.phase==="run"&&R.lineGlow>0.75)
-    radialLines(R.carX,215,0.28,R.t,"170,255,215",270);
+    flowLines(0.28,R.t,"170,255,215",252);
   /* tire marks streaming behind the rear tires in hard cornering */
   var csVis=Math.abs(curveSignal(R.x+16));
   if(R.phase==="run"&&(csVis>0.5||err>R.widthHalf)){
