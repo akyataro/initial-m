@@ -1671,7 +1671,7 @@ var RIVALS = [
   { id:"koji", name:"「モヒカンの」浩二", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
     car:"モヒカンの浩二の愛車", img:"assets/rival-alto.png", hint:"推奨：少しチューンしてから（ターボLv1など）。ノーマルではまず勝てない", reward:20000,
     quote:"「グヘヘ。待ってたぜ」",
-    winQuote:"「グヘヘ……やるじゃねえか」", loseQuote:"「グヘヘヘヘ！よっうぇええええ！こんなに弱いやつと戦ったのは久しぶりだぜぇ」",
+    winQuote:"「グヘヘ……やるじゃねえか」", loseQuote:"「グヘヘヘヘ！よっっっわっっ！！！！！！！！！こんなに弱いやつと戦ったのは久しぶりだぜぇ」",
     A:3.45, vmax:44, react:0.35 },
   { id:"haruto", name:"「青シャツの」ハルト", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
     car:"スズキ アルトワークス（チューニング済み）", img:"assets/rival-alto.png", hint:"推奨：ニトロ Lv1（初期は付いてない！）＋ピストンを決める。か、ターボ／ギア＋もう一品", reward:30000,
@@ -1771,7 +1771,7 @@ var state = {
                        kojiAfter:false, shopFirst:false },
   /* destination unlocks (story gating): town is always open;
      the shop opens in the conversation after the Koji
-     tutorial battle (「パーツの達人」が行き先として開放),
+     tutorial battle (「パーツの達人」が行き先として解放),
      touge after beating a town rival other than Koji.
      Baito stays closed in the story until its unlock
      timing is decided. unlockNew keeps the NEW
@@ -2843,7 +2843,7 @@ function showBaito(id){
 /* ---- destination unlocks (story gating) ----
    After the opening only 街に行く shows. The conversation
    after the Koji tutorial battle opens 店に行く
-   (「パーツの達人」が行き先として開放されました), and
+   (「パーツの達人」が行き先として解放されました), and
    beating a town rival other than Koji opens 峠に行く
    (see showResult). バイトに行く stays closed in the
    story for now -- its unlock timing is not decided yet.
@@ -4958,7 +4958,7 @@ function showResult(rival, win, rankText, linesHtml, pre){
   /* destination unlocks: beating a town rival other than
      Koji opens 峠. The shop does NOT open here any more --
      it opens in the conversation after the Koji tutorial
-     battle (「パーツの達人」が行き先として開放されました).
+     battle (「パーツの達人」が行き先として解放されました).
      Baito does not open in the story yet. Test sessions
      never write story progress. */
   var unlockedNow=[];
@@ -10145,7 +10145,7 @@ var STORY_OPENING=[
   DL("nar","ガチャッ"),
   DL("hero","ふう。とりあえず仕事は辞める事が出来た。決して辞めたかったから辞めたわけじゃない。緊急事態だから仕方ないんだ。俺だって本当は辞めたくなかった。無念だ。\nそれにしても磯野課長怒ってたなぁ",["","sad"]),
   DL("hero","さて。これからどうしたらいいんだろう？\n何をしたらいいのかさっぱり分かんないな。\nそうだ。こういう時はAIに聞こう。\nおいAIジェーン。「公道バトルでモヒカンの浩二を倒せって言われたんだけど、どういうこと？」",["pokan","pokan","",""]),
-  DL("jane","公道バトルとは車で特定の相手と戦うことです。直線状で速度を競うドラッグレースとコーナーリングの技を競う峠アタックとがあります。\nモヒカンの浩二は富谷エリアにいる強敵で、一人目に倒すべき相手です。モヒカンの浩二に会う為には、まずは街に行ってみましょう。"),
+  DL("jane","公道バトルとは車で特定の相手と戦うことです。直線上で速度を競うドラッグレースとコーナーリングの技を競う峠アタックとがあります。\nモヒカンの浩二は富谷エリアにいる強敵で、一人目に倒すべき相手です。モヒカンの浩二に会う為には、まずは街に行ってみましょう。"),
   DL("hero","さっすが。最近のAIはなんでも知ってるなあ\nそれじゃあ街に行ってみるか",["happy",""])
 ];
 /* --- manuscript: meeting Koji in town --- */
@@ -10168,13 +10168,13 @@ var STORY_KOJI_MEET=[
    opens it as a destination (cue "unlock:shop" fires when
    that line shows, so skipping still ends unlocked). */
 var STORY_KOJI_AFTER=[
-  DL("koji","グヘヘヘヘ！\nよっうぇええええ！こんなに弱いやつと戦ったのは久しぶりだぜぇ！！","laugh"),
+  DL("koji","グヘヘヘヘ！\nよっっっわっっ！！！！！！！！！こんなに弱いやつと戦ったのは久しぶりだぜぇ！！","laugh"),
   DL("hero","クッ。殺せ！","angry"),
   DL("koji","ここをあー行ってこう行ってこう曲がった先に「パーツの達人」っていうショップがある。\nそこでパーツを買って出直してきな！\nそうだなあ。最初はエアロパーツなんかがいいんじゃねえか？\n店長に「モヒカンの浩二から紹介された」って言えば悪いようにはされねえよ\n店長は頑固親父だが、根はいいおっさんだから安心しな！",
      ["","","laugh","",""]),
   DL("hero","親切の洪水がやってきた・・・\nこいつとは友達になりたい",["pokan",""]),
   DL("nar","こうして主人公は憎きモヒカンの浩二への雪辱に燃え、その場を後にするのであった。\n今の主人公が向かう先は、もはや一か所しかない・・・。"),
-  DL("nar","カーショップ「パーツの達人」が行き先として開放されました","","","unlock:shop")
+  DL("nar","カーショップ「パーツの達人」が行き先として解放されました","","","unlock:shop")
 ];
 /* --- manuscript: first visit to パーツの達人 ---
    Tatsuto shouts everything outside the purchase screen.
