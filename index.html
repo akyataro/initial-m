@@ -1654,12 +1654,21 @@
    (~300km/h in the final area) still drives ~30 seconds to the
    goal instead of the race shrinking as cars get faster. The
    Sonica is deliberately slow stock: top-speed cap ~150km/h,
-   full tune ~185km/h. Simulated perfect play on the Tomiya
-   course: stock ~39.9s from launch (top ~150km/h), good play
-   (PERFECT+GOOD shifts) ~40.6s; full tune ~29.4s of driving
-   (top ~185km/h) -- the displayed time with nitro Lv3 reads
-   ~33.9s because the piston slow motion (~4.5s net) counts on
-   the race clock while the world crawls, for both cars. Eight
+   full tune ~185km/h. Speed follows the per-gear ceiling +
+   cubic-drag model in newZeroRace (each shift unlocks real
+   speed; the cap is only approached near the goal, never
+   pinned from mid-race -- see the model comment and the
+   mandatory simulation rule for adding cars/areas there).
+   Simulated perfect play on the Tomiya course (from green,
+   reaction 0.15s, slow motion excluded as it delays both
+   cars equally): stock ~40.0s (goal ~142km/h), good play
+   (PERFECT+GOOD shifts) ~40.5s; all-Lv1 ~36.1s, all-Lv2
+   ~33.3s, full tune ~30.7s (goal ~181km/h). Charade stock /
+   all-Lv1 / all-Lv2 / full: ~34.1 / 31.2 / 29.0 / 27.0s
+   (full-tune goal ~207 of 210km/h cap, 95% of cap only at
+   ~766m); Insight: ~30.4 / 28.0 / 26.0 / 24.2s (goal ~231
+   of 235km/h). Every stage engages 8th before the goal and
+   gains speed on every shift. Eight
    gears, and the rev needle rises slowly in every gear (stock:
    3.1-3.8s up to the perfect zone plus ~1.0s falling back to
    the bottom zone, one full shift cycle every ~4.1-4.8s;
@@ -1674,15 +1683,17 @@
    travelling orb on the gauge (it read as a ping-pong ball
    rallying and made shifts look frantic).
    Nitro is NOT fitted stock: with no nitro at all, even
-   perfect stock play loses to Haruto by ~0.7s (good play by
-   ~1.4s), and one light part alone (ECU Lv1) still does not
-   reach him. Buying nitro Lv1 is the early-game treat: with
-   perfect shifts and all-perfect pistons (mid type) it beats
-   Haruto by ~0.3s, good play (PERFECT+GOOD shifts, 1 PERFECT
-   + 2 GOOD pistons) falls ~0.2s short, and Gensan stays ~0.8s
-   out of reach on nitro Lv1 alone -- no leapfrogging; he
-   needs a real tune on top (turbo+ECU with the nitro wins by
-   ~0.5s). Yume needs a little more again. Piston
+   perfect stock play loses to Haruto (~39.5s) by ~0.5s (good
+   play by ~1.0s). Buying nitro Lv1 is the early-game treat:
+   with perfect shifts and all-perfect pistons (mid type) it
+   beats Haruto by ~0.2s, good play (PERFECT+GOOD shifts,
+   mixed pistons) falls ~0.15s short, and Gensan (~38.7s)
+   stays ~0.6s out of reach on nitro Lv1 alone -- no
+   leapfrogging; he needs a real tune on top (turbo+ECU+
+   nitro Lv1 with good play wins by ~0.15s). Yume (~37.7s)
+   needs a little more again. Rival A values were trimmed
+   slightly when the ceiling/drag model landed, to keep this
+   staging. Piston
    count is set by the bottle level (Lv1 = 3 taps, Lv2 = 4,
    Lv3 = 5) and the boost grows with it; the PERFECT (just)
    zone is narrow, and each piston falls at its own speed,
@@ -1694,13 +1705,15 @@
    the shift into that gear and closing as the revs approach
    the next shift, with a big approach warning, a pulsing
    edge-glow "now" signal with a remaining gauge, and a missed
-   notice. Type strength is balanced at the new speeds (the
-   early front shot is short, because a boost at low speed
-   carries the whole race; the late last shot is cap-bound
-   until the car is tuned): front/mid/last Lv1 perfect play
-   lands within ~0.7s of each other and all keep the staging
-   above once each type's slow-motion length is counted
-   against the rival too. A false start
+   notice. Type strength is balanced against the gear
+   ceilings (the front shot is strong and a little longer
+   than it was, because the 3rd/4th-gear ceilings eat an
+   early boost; the last shot is shorter, because a late
+   boost now runs into the top gears' ceilings): front/mid/
+   last Lv1 perfect play lands within ~0.3s of each other
+   (full tune within ~0.2s) and all keep the staging above
+   once each type's slow-motion length is counted against
+   the rival too. A false start
    (releasing before green) costs a fixed 0.85s launch delay
    after green and then launches automatically -- no second
    release needed. Touge course is 1400m, about a
@@ -1740,23 +1753,22 @@
    ~39.1s (beats Iwao). */
 var RIVALS = [
   /* story first opponent (tutorial): NOT beatable in a stock
-     Sonica -- simulated stock perfect play ~40.1s (even a
-     zero-reaction perfect run ~40.0s) against his ~39.8s
-     (~39.9s on his slowest random roll), so the first race is
-     a lesson he always wins. A slight tune turns it: turbo
-     Lv1 with good play ~39.1s, gear Lv1 good ~39.7s, ECU Lv1
-     perfect ~39.6s. Car sprite is a stand-in until his own
+     Sonica -- simulated stock perfect play ~40.0s against his
+     ~39.9s, so the first race is a lesson he always wins. A
+     slight tune turns it: turbo Lv1 with good play ~39.3s,
+     gear Lv1 good ~39.7s, aero Lv1 good ~39.7s, ECU Lv1
+     perfect ~39.8s. Car sprite is a stand-in until his own
      car is decided. */
   { id:"koji", name:"「モヒカンの」浩二", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
     car:"モヒカンの浩二の愛車", img:"assets/rival-alto.png", hint:"推奨：少しチューンしてから（ターボLv1など）。ノーマルではまず勝てない", reward:20000,
     quote:"「グヘヘ。待ってたぜ」",
     winQuote:"「グヘヘ……やるじゃねえか」", loseQuote:"「グヘヘヘヘ！よっっっわっっ！！！！！！！！！こんなに弱いやつと戦ったのは久しぶりだぜぇ」",
-    A:3.45, vmax:44, react:0.35 },
+    A:3.43, vmax:44, react:0.35 },
   { id:"haruto", name:"「青シャツの」ハルト", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
     car:"スズキ アルトワークス（チューニング済み）", img:"assets/rival-alto.png", hint:"推奨：ニトロ Lv1（初期は付いてない！）＋ピストンを決める。か、ターボ／ギア＋もう一品", reward:30000,
     quote:"「青信号の瞬間だけは、誰にも負けないつもりだよ」",
     winQuote:"「うわ、負けた……発進は勝ってたのに」", loseQuote:"「ほらね、青信号は俺のものだって」",
-    A:3.52, vmax:44, react:0.16 },
+    A:3.48, vmax:44, react:0.16 },
   { id:"michiru", name:"「鼻歌の」ミチル", mode:"touge", tougeScene:"mountainUp", venue:"将監トンネル方面",
     car:"ダイハツ ミラジーノ（チューニング済み）", img:"assets/rival-gino-rear-v2.png", hint:"推奨：タイヤ Lv1 か 足回り Lv1", reward:45000,
     quote:"「エンジンの音、いい音階だね。鼻歌が合っちゃう」",
@@ -1766,7 +1778,7 @@ var RIVALS = [
     car:"スズキ キャリイ（魔改造）", img:"assets/rival-carry.png", hint:"推奨：ターボ＋ECUのセット。攻めだけ盛るとゾーンが狭くてミス連発", reward:60000,
     quote:"「荷台は空っぽだ。積んでるのはターボだけだよ」",
     winQuote:"「まいった。明日は白菜積んで出直すよ」", loseQuote:"「軽トラ舐めんなよ、若いの」",
-    A:3.80, vmax:45, react:0.28 },
+    A:3.66, vmax:45, react:0.28 },
   { id:"fumie", name:"「安全運転の」フミエ", mode:"touge", tougeScene:"mountainDown", venue:"大沢峠",
     car:"トヨタ ヴィッツ（チューニング済み）", img:"assets/rival-vitz-rear-v2.png", hint:"推奨：タイヤ＋足回り（エアロの針の暴れも消せる）、ブレーキでスポットも", reward:80000,
     quote:"「あらあら、急がなくても峠は逃げませんよ」",
@@ -1776,7 +1788,7 @@ var RIVALS = [
     car:"ホンダ ビート（フルチューン）", img:"assets/rival-beat.png", hint:"推奨：攻め＋制御パーツ（ECU／クラッチ）＋完璧なシフトとニトロ", reward:100000,
     quote:"「……ん。スタートの瞬間だけ、起こして」",
     winQuote:"「……負けた。じゃあ、寝るね」", loseQuote:"「……勝った。じゃあ、寝るね」",
-    A:3.60, vmax:48.5, react:0.12 },
+    A:3.54, vmax:48.5, react:0.12 },
   { id:"iwao", name:"「鉄壁の」岩男", mode:"touge", tougeScene:"coastUp", boss:true, venue:"大沢峠〜将監トンネル",
     car:"スバル インプレッサ WRX（フルチューン）", img:"assets/rival-impreza-rear-v2.png", hint:"推奨：タイヤ・足回り・ブレーキを上げて、エアロ／ECUで伸びも", reward:150000,
     quote:"「富谷の峠は、そう簡単には通さん」",
@@ -1800,7 +1812,18 @@ var RIVALS = [
    accel index ~304 = full Charade ~304, top ~216km/h).
    tuneScale/topScale damp how much of the
    parts' raw gain the stronger base car keeps, so the same
-   12 parts never explode the numbers on later cars. */
+   12 parts never explode the numbers on later cars.
+   *** Adding a car: simulation is mandatory, not optional.
+   Before shipping any new car (or area/course length),
+   simulate stock / all-Lv1 / all-Lv2 / full tune, nitro on
+   and off (all three types), perfect and good shifts, and
+   confirm the top-speed cap is only approached near the
+   goal (95% of cap in roughly the last third of the
+   course), every shift up to 8th still gains speed (8th
+   engaged before the goal), nitro never pins the car at
+   the cap, and rival staging is unchanged. The full rule
+   and the model it protects are documented at the top of
+   newZeroRace. *** */
 var CARS={
   sonica:{ maker:"ダイハツ", name:"ソニカ", grade:"RSリミテッド（青・FF）",
     price:0,
@@ -2065,8 +2088,13 @@ function computeTune(t,carId){
              -0.005*turbo-0.004*gear-0.0065*flywheel;
   var niceAdj=0.0095*ecu+0.004*susp+0.004*clutch
              -0.006*turbo-0.005*gear-0.008*flywheel;
+  /* ECU/clutch/suspension calm the needle (longer gear), but only
+     mildly: with per-gear speed ceilings (newZeroRace) a long
+     gear delays unlocking the next ceiling, so too much calming
+     would make a control part slower than stock even on perfect
+     shifts. Their main benefit stays the wider zones. */
   var durScale=clamp(1-0.045*turbo-0.040*gear-0.055*flywheel
-                     +0.040*ecu+0.010*clutch+0.008*susp,0.62,1.15);
+                     +0.020*ecu+0.007*clutch+0.006*susp,0.62,1.15);
   /* GOOD-zone width vs stock (gear 0), same floors as zoneW() */
   var zoneRatio=(Math.max(0.0012,0.0085+perfAdj)
                 +Math.max(0.004,0.024+goodAdj))/0.0325;
@@ -2113,10 +2141,11 @@ function computeTune(t,carId){
      accel -1.5%, simulated faster than stock). Top speed grows
      with gear (accel AND top speed), aero and the power parts
      (turbo / ECU / muffler / lightweight): stock cap ~150km/h,
-     aero Lv3 alone ~164km/h, full equipment ~185km/h. Power
-     and accel coefficients are sized so full equipment
-     (accel index ~245) drives the 1200m Tomiya course in
-     ~29.4s while stock perfect play takes ~39.9s. */
+     aero Lv3 alone ~164km/h, full equipment ~185km/h. With
+     the per-gear ceiling/drag model (newZeroRace), full
+     equipment (accel index ~245) drives the 1200m Tomiya
+     course in ~30.7s while stock perfect play takes ~40.0s,
+     approaching the cap only near the goal. */
   var aeroPen=Math.max(0,aero-muffler);
   var tirePen=Math.max(0,tire-Math.max(aero,gear));
   var brakePen=Math.max(0,brake-muffler);
@@ -2125,7 +2154,7 @@ function computeTune(t,carId){
      only tuneScale/topScale of each raw gain. Sonica values
      (bases 1, scales 1) reproduce the old numbers exactly.
      topMult also carries the car's stock-top ratio, so the
-     race gear tops and topCapKmh scale together. */
+     per-gear speed ceilings and topCapKmh scale together. */
   var perf=(CARS[carId]||currentCar()).perf;
   var powerRaw=1 + 0.054*ecu + 0.113*turbo + 0.027*muffler;
   var accelRaw=(1+0.053*gear)*(1+0.048*flywheel)*(1-0.005*aeroPen)
@@ -2159,8 +2188,8 @@ function computeTune(t,carId){
     peakyLoad: peakyLoad,
     /* missed shift: peaky builds fall out of the power band and
        bog long and hard; clutch softens it back toward stock */
-    missBogDur: (1.1+0.09*peakyLoad)*(1-0.16*clutch),
-    missBogFactor: clamp(0.55-0.028*peakyLoad+0.03*clutch,0.22,0.62),
+    missBogDur: (1.1+0.16*peakyLoad)*(1-0.16*clutch),
+    missBogFactor: clamp(0.55-0.04*peakyLoad+0.03*clutch,0.12,0.62),
     launchNet: launchNet, lightNet: lightNet,
     circleR: (58 + 6*tire)*Math.pow(0.95,launchNet),
     ballKick: 1+0.16*launchNet,
@@ -2261,13 +2290,13 @@ function carSpec(id){
    approach circle merges is readable; the judgement widths
    themselves are unchanged. */
 var NITRO_TYPES={
-  front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:0.80, dur:1.8,
+  front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:2.80, dur:3.0,
           sweep:1.10, perfHalf:0.055, goodHalf:0.19, niceHalf:0.28,
           short:"3速で使用可・短く鋭く噴く", eff:"3速で使用可（シフト直後を避けて開く）。落下は速め、ジャストは狭い。序盤に短く鋭く噴く（低速でのブーストは長く効く）。" },
-  mid:{ name:"中盤ロング型", gear:4, lo:0.31, hi:0.43, add:1.35, dur:5.5,
+  mid:{ name:"中盤ロング型", gear:4, lo:0.31, hi:0.43, add:1.75, dur:5.5,
         sweep:0.95, perfHalf:0.070, goodHalf:0.22, niceHalf:0.31,
         short:"5速で使用可・長く穏やかに噴く", eff:"5速で使用可（シフト直後を避けて開く）。落下はゆっくりめ、ジャストは3タイプで一番広い（それでも狭い）。中盤に長く穏やかに噴く。" },
-  last:{ name:"終盤ラスト型", gear:5, lo:0.46, hi:0.58, add:2.60, dur:4.0,
+  last:{ name:"終盤ラスト型", gear:5, lo:0.46, hi:0.58, add:2.60, dur:3.6,
          sweep:0.81, perfHalf:0.048, goodHalf:0.17, niceHalf:0.26,
          short:"6速で使用可・強く短く噴く", eff:"6速で使用可（シフト直後を避けて開く）。落下が最も速くジャストも一番狭い。終盤に強く短く噴く。" }
 };
@@ -5638,13 +5667,45 @@ function newZeroRace(rival){
      in each gear -- deliberately slow, so shift timing is
      spread across the whole ~40s (stock) and the last shift
      lands a few seconds before the goal instead of top gear
-     idling. tops/acc are the Sonica's new speed scale: gear
-     tops to 148km/h (cap ~150 stock, ~185 full tune via
-     topMult) and accel that falls off hard in the high gears,
-     so stock only just reaches its cap at the goal and a
-     nitro shot still has headroom to gain from. */
-  var tops=[33,52,71,90,108,125,139,148],
-      acc=[4.17,2.62,2.18,1.84,1.50,1.12,0.78,0.34],
+     idling.
+     Speed model (reworked 2026-12-30 after a full-tune Charade
+     hit its 210km/h cap right after nitro and every later
+     shift was meaningless): each gear has a speed CEILING
+     (gearTopFrac of the car's top-speed cap -- the rev limit
+     of that gear) and engine accel fades with cubic air drag
+     toward it, a = acc[gear] * (1 - (v/ceiling)^3). Speed can
+     only approach a gear's ceiling, never blast through it,
+     so every shift unlocks real speed all the way to 8th and
+     the cap itself is only approached near the goal (full
+     Charade, mid nitro, perfect play: nitro at ~170km/h in
+     5th, then 184 / 195 / 201km/h engaging 6th/7th/8th and
+     ~207km/h at the goal -- never pinned at 210). Nitro is
+     subject to the same drag against a ceiling only 5% above
+     the gear's, so it is a temporary push toward (slightly
+     past) the current gear's limit, never a jump to the cap;
+     once it ends, drag settles the car back and the remaining
+     shifts still gain speed. acc[] is the stock Sonica's
+     base accel per gear; stronger cars/tunes scale it by
+     accelMult^0.75 * power^1.15 (damped, so a stronger car
+     reaches its higher ceilings in its shorter gear times
+     without pinning to them instantly). Gear times also
+     compress with the car's stock top speed (carFactor), so
+     a faster base car shifts earlier and still uses 8th gear
+     before the goal on the same course.
+     *** RULE for adding cars/areas: never add a car (or a
+     longer course) on topStockKmh/powerBase/accelBase alone.
+     Always simulate stock / all-Lv1 / all-Lv2 / full tune,
+     with and without nitro (all three types), perfect and
+     good shifts, and check: (1) 95% of the cap is reached
+     only in roughly the last third of the course, (2) speed
+     still climbs after every shift up to 8th (8th engaged
+     before the goal, goal speed just under the cap, not
+     pinned at it), (3) nitro does not stick the car at the
+     cap, and (4) rival staging (who is beatable with what)
+     is unchanged. Adjust perf, the gear ceilings or
+     carFactor until all four hold. *** */
+  var gearTopFrac=[0.39,0.58,0.71,0.805,0.87,0.915,0.955,0.998],
+      acc=[4.80,3.22,2.59,2.11,1.78,1.44,1.20,0.91],
       gearDur=[3.8,4.3,4.5,4.6,4.6,4.4,4.2];
   /* Shift-gauge difficulty, derived from the parts via
      computeTune(): ease is how
@@ -5656,12 +5717,15 @@ function newZeroRace(rival){
      top-speed gearing and ECU are the mild direction. */
   var ct=computeTune(tune);
   var gauge={ ease:ct.ease, durScale:ct.durScale };
-  tops=tops.map(function(t){return t*ct.topMult;});
-  acc=acc.map(function(a){return a*ct.accelMult;});
-  gearDur=gearDur.map(function(d){return d*gauge.durScale*0.82;}); /* x0.82: the needle covers the wider zone-to-zone span faster, so PERFECT is harder while the shift cycle stays ~the same */
-  acc=acc.map(function(a){return a*1.02;}); /* offset the clutch-out time between taps */
-  tops=tops.map(function(t){return t/3.6;});
-  var power=ct.power;
+  var cap=ct.topCapKmh/3.6; /* top-speed cap, m/s */
+  var tops=gearTopFrac.map(function(f){return cap*f;}); /* per-gear ceilings, m/s */
+  var tuneFactor=Math.pow(ct.accelMult,0.75)*Math.pow(ct.power,1.15);
+  acc=acc.map(function(a){return a*tuneFactor;});
+  /* faster base cars rev through their gears sooner (see the
+     model comment above): Sonica x1, Charade x0.86, Insight
+     x0.77, so their shifts spread over their shorter races */
+  var carFactor=150.22/currentCar().perf.topStockKmh;
+  gearDur=gearDur.map(function(d){return d*gauge.durScale*0.82*carFactor;}); /* x0.82: the needle covers the wider zone-to-zone span faster, so PERFECT is harder while the shift cycle stays ~the same */
   var nitro=NITRO_TYPES[tune.nitro];
   /* Nested judgement zones, half-widths around the zone center:
      PERFECT is a very narrow slice at the center, GOOD around it,
@@ -5891,8 +5955,12 @@ function newZeroRace(rival){
     recordGrade(grade);
     R.shiftPhase="down"; R.downT=0;
     R.upRpm=Math.max(rpm,0.42); R.upGrade=grade;
-    var fallRate=(gauge.ease/1.18)*(1-0.07*tune.susp)*(1-0.06*(tune.clutch||0));
-    R.downDur=clamp(0.60+(R.upRpm-LOW_C)*0.92,0.50,1.38)/fallRate; /* longer fall, faster needle */
+    /* the fall rate floors at ~stock: ECU calming the needle
+       must not delay the engagement (that would postpone
+       unlocking the next gear ceiling and make ECU slower
+       than stock); peaky equipment still falls faster */
+    var fallRate=Math.max(0.98,gauge.ease/1.18)*(1-0.07*tune.susp)*(1-0.06*(tune.clutch||0));
+    R.downDur=clamp(0.60+(R.upRpm-LOW_C)*0.92,0.50,1.38)/fallRate*carFactor; /* longer fall, faster needle */
     if(grade==="miss") R.bogT=Math.max(R.bogT,ct.missBogDur*0.45);
     say(auto?"過ぎた！":GRADE_LABEL[grade]+"！",GRADE_COLOR[grade]);
     beep(grade==="perfect"?1320:grade==="good"?990:grade==="nice"?760:300,
@@ -5922,8 +5990,8 @@ function newZeroRace(rival){
     if(R.tutScores) R.tutScores.push(score); /* Koji tutorial lines */
     R.gear++; R.gearT=0; R.shiftPhase="up";
     R.gearFlash=(R.gear+1)+"速！";
-    var mults=[0,1.10,1.18,1.27,1.36,1.44,1.52];
-    var durs=[0,1.0,1.3,1.7,2.1,2.2,2.3];
+    var mults=[0,1.08,1.16,1.26,1.38,1.52,1.72];
+    var durs=[0,1.0,1.3,1.7,2.1,2.3,2.6];
     gradePop(grade,R.combo,rpm!=null?rpm:LOW_C);
     gaugeFx(R,gaugeX(rpm!=null?rpm:LOW_C),255,grade);
     if(score===6) /* double PERFECT: second, bigger burst */
@@ -6430,7 +6498,13 @@ function newZeroRace(rival){
         }
       }
       R.nitroPrev=R.nitroState;
-      var a=acc[R.gear]*power*(1-0.45*R.v/tops[R.gear]);
+      /* cubic drag toward this gear's ceiling (see the model
+         comment at the top of newZeroRace): accel fades as
+         speed approaches the ceiling and turns into gentle
+         engine braking above it, so speed never blasts
+         through a gear's limit */
+      var ceil=tops[R.gear], u=R.v/ceil;
+      var a=acc[R.gear]*(1-u*u*u);
       if(R.raceT-(R.reaction||0)<2.6) a*=R.launchFactor;
       if(R.spinT>0){ R.spinT-=pdt; a*=0.55;
         R.smoke.push({x:0,y:0,life:0.7});
@@ -6462,9 +6536,15 @@ function newZeroRace(rival){
       if(R.shiftPhase==="down") a*=0.72; /* clutch out between the two taps */
       if(R.bogT>0){ R.bogT-=pdt; a*=ct.missBogFactor; }
       if(R.boostT>0){ R.boostT-=pdt; a*=R.boostMult; }
-      if(R.nitroT>0){ R.nitroT-=pdt; a+=nitro.add*R.nitroMult; }
-      var vCap=tops[tops.length-1]*1.015; /* ~150km/h stock ceiling, ~185 full tune */
-      if(R.v>vCap) a=Math.min(a,(vCap-R.v)*0.5);
+      if(R.nitroT>0){ R.nitroT-=pdt;
+        /* nitro pushes against a ceiling only 5% above the
+           gear's own: a temporary surge, never a jump to the
+           top-speed cap, and drag settles it back afterwards */
+        var nu=R.v/(ceil*1.05);
+        a+=nitro.add*R.nitroMult*Math.max(1-nu*nu*nu,-0.2);
+      }
+      var vCap=cap*1.005; /* hard asymptote just above the cap */
+      if(R.v>vCap) a=Math.min(a,(vCap-R.v)*0.8);
       R.v=Math.max(0,R.v+a*pdt);
       R.x+=R.v*pdt;
       R.topSpeed=Math.max(R.topSpeed,R.v*3.6);
