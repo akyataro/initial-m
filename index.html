@@ -803,7 +803,7 @@ var RIVALS = [
     quote:"「青信号の瞬間だけは、誰にも負けないつもりだよ」",
     winQuote:"「うわ、負けた……発進は勝ってたのに」", loseQuote:"「ほらね、青信号は俺のものだって」",
     A:3.52, vmax:44, react:0.16 },
-  { id:"michiru", name:"「鼻歌の」ミチル", mode:"touge", venue:"将監トンネル方面",
+  { id:"michiru", name:"「鼻歌の」ミチル", mode:"touge", tougeScene:"mountainUp", venue:"将監トンネル方面",
     car:"ダイハツ ミラジーノ（チューニング済み）", img:"assets/rival-gino-rear-v2.png", hint:"推奨：タイヤ Lv1 か 足回り Lv1", reward:45000,
     quote:"「エンジンの音、いい音階だね。鼻歌が合っちゃう」",
     winQuote:"「あれ、リズム崩されちゃった……」", loseQuote:"「ふふ、今日もいい音階だった」",
@@ -813,7 +813,7 @@ var RIVALS = [
     quote:"「荷台は空っぽだ。積んでるのはターボだけだよ」",
     winQuote:"「まいった。明日は白菜積んで出直すよ」", loseQuote:"「軽トラ舐めんなよ、若いの」",
     A:3.80, vmax:45, react:0.28 },
-  { id:"fumie", name:"「安全運転の」フミエ", mode:"touge", venue:"大沢峠",
+  { id:"fumie", name:"「安全運転の」フミエ", mode:"touge", tougeScene:"mountainDown", venue:"大沢峠",
     car:"トヨタ ヴィッツ（チューニング済み）", img:"assets/rival-vitz-rear-v2.png", hint:"推奨：タイヤ＋足回り（エアロの針の暴れも消せる）、ブレーキでスポットも", reward:80000,
     quote:"「あらあら、急がなくても峠は逃げませんよ」",
     winQuote:"「まあまあ、上手になりましたねえ」", loseQuote:"「ブレーキを踏まないのが一番速いのよ」",
@@ -823,7 +823,7 @@ var RIVALS = [
     quote:"「……ん。スタートの瞬間だけ、起こして」",
     winQuote:"「……負けた。じゃあ、寝るね」", loseQuote:"「……勝った。じゃあ、寝るね」",
     A:3.60, vmax:48.5, react:0.12 },
-  { id:"iwao", name:"「鉄壁の」岩男", mode:"touge", boss:true, venue:"大沢峠〜将監トンネル",
+  { id:"iwao", name:"「鉄壁の」岩男", mode:"touge", tougeScene:"coastUp", boss:true, venue:"大沢峠〜将監トンネル",
     car:"スバル インプレッサ WRX（フルチューン）", img:"assets/rival-impreza-rear-v2.png", hint:"推奨：タイヤ・足回り・ブレーキを上げて、エアロ／ECUで伸びも", reward:150000,
     quote:"「富谷の峠は、そう簡単には通さん」",
     winQuote:"「……見事だ。富谷の峠は、お前に預ける」", loseQuote:"「まだまだだ。出直してこい」",
@@ -2418,6 +2418,165 @@ function drawZeroSceneBg(R){
   for(var gx=groff-grW;gx<W+grW;gx+=grW)
     drawBgImg("guardrail",gx,BG_NEAR_Y+2-26,grW,26,time);
   return true;
+}
+
+/* ---- touge background art (image objects, OutRun style) ----
+   Four scenes (mountain/coast x up/down) x three times of day.
+   The scene is fixed per rival (rival.tougeScene; coastDown is
+   defined for a future rival), the time of day is rolled per
+   race. Roadside objects are anchored to course distance and
+   drawn far-to-near at a perspective scale of 1m = 40px as they
+   pass the car, so a 10m cedar or 9m pole runs off the top of
+   the screen exactly as it would from the driver's seat.
+   Distant scenery (mountain ranges / sea, lighthouse, boat) is
+   image art on its own slow layer that drifts against the
+   curve. If any touge image fails to load, drawTouge falls
+   back to the old shape-drawn background. */
+var TOUGE_OBJ={ /* name: [real height m, image width/height] */
+  cedar:[10,75/220], pine:[6,179/220], rock:[2,1],
+  guardrail:[0.85,220/87], curvesign:[2.5,87/220],
+  reflector:[1,54/220], shrine:[1.5,160/220], pole:[9,111/220],
+  torii:[4,220/197], cone:[0.7,172/220], seapine:[5,220/187],
+  seawall:[1.2,220/117], lighthouse:[11,93/219], boat:[6,149/220],
+  bluesign:[3,97/219], guardrail2:[0.85,220/85], coastrock:[2.2,1],
+  gull:[1.6,128/220], hut:[3.5,220/158], warnpole:[1.1,59/220]
+};
+var TOUGE_SCENES={
+  mountainUp:{coast:false,up:true,seaSide:0},
+  mountainDown:{coast:false,up:false,seaSide:0},
+  coastUp:{coast:true,up:true,seaSide:1},
+  coastDown:{coast:true,up:false,seaSide:-1}
+};
+var TG_PAL={
+  day:{grass:"#43a356",grassFar:"#35854a",sea:"#2f83c4",seaFar:"#63aede",
+       asphalt:"#3b414b",shoulder:"#2f343d",
+       edge:"rgba(240,244,250,.92)",dash:"rgba(240,244,250,.6)"},
+  dusk:{grass:"#2c5a38",grassFar:"#21452c",sea:"#3d5f92",seaFar:"#7183b0",
+        asphalt:"#363d49",shoulder:"#2a2e36",
+        edge:"rgba(238,242,248,.9)",dash:"rgba(240,244,250,.55)"},
+  night:{grass:"#17301f",grassFar:"#0f2016",sea:"#122c52",seaFar:"#20426e",
+         asphalt:"#252b37",shoulder:"#1b202a",
+         edge:"rgba(200,214,235,.75)",dash:"rgba(210,222,240,.45)"}
+};
+var TG_NAMES=Object.keys(TOUGE_OBJ);
+var TG_FAILED=false;
+TG_NAMES.forEach(function(n){
+  var im=loadSprite("assets/touge/"+n+".png");
+  im.onerror=function(){ TG_FAILED=true; };
+});
+function tgReady(){
+  if(TG_FAILED) return false;
+  for(var i=0;i<TG_NAMES.length;i++){
+    var im=loadSprite("assets/touge/"+TG_NAMES[i]+".png");
+    if(!im.complete||!im.naturalWidth) return false;
+  }
+  return true;
+}
+/* tinted copy of a touge image, cached per name/time (same
+   dusk-orange / night-blue wash as the straight battle) */
+var TG_TINTS={};
+function tgImage(name,time,alpha){
+  var im=loadSprite("assets/touge/"+name+".png");
+  var tint=BG_TINT[time];
+  if(!tint||alpha===0) return im;
+  var a=(alpha==null?tint.a:alpha);
+  var key=name+"|"+time+"|"+a;
+  if(TG_TINTS[key]) return TG_TINTS[key];
+  var c=document.createElement("canvas");
+  c.width=im.naturalWidth; c.height=im.naturalHeight;
+  var g=c.getContext("2d");
+  g.drawImage(im,0,0);
+  g.globalCompositeOperation="source-atop";
+  g.fillStyle="rgba("+tint.rgb+","+a+")";
+  g.fillRect(0,0,c.width,c.height);
+  TG_TINTS[key]=c;
+  return c;
+}
+function drawTgImg(name,x,y,w,h,time,alpha){
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(tgImage(name,time,alpha),
+    Math.round(x),Math.round(y),Math.round(w),Math.round(h));
+}
+/* roadside object sequence along the course: dense stretches
+   and open ones, rails/seawall on their own rhythm, signs
+   before sharp zones and strong curves, a few landmarks.
+   Lateral offsets are metres from the road centre (road edge
+   4.4m + shoulder), so everything stands just off the asphalt. */
+function makeTougeSeq(sceneKey,seed){
+  var sc=TOUGE_SCENES[sceneKey]||TOUGE_SCENES.mountainUp;
+  var rnd=bgRng(seed), items=[], sea=sc.seaSide||1;
+  function add(d,name,side,lat,mul){
+    items.push({d:d,name:name,side:side,lat:lat,mul:mul||1});
+  }
+  function placeOne(dd){
+    var r=rnd(), side=rnd()<0.5?-1:1;
+    if(sc.coast){
+      if(r<0.30) add(dd,"seapine",-sea,6.8+rnd()*3.4,0.9+rnd()*0.35);
+      else if(r<0.42) add(dd,"seapine",sea,7.6+rnd()*3,0.85+rnd()*0.3);
+      else if(r<0.58) add(dd,"coastrock",sea,6.4+rnd()*2.6,0.8+rnd()*0.7);
+      else if(r<0.68) add(dd,"pole",-sea,6.3,1);
+      else if(r<0.78) add(dd,"gull",sea,6.0,1);
+      else if(r<0.89) add(dd,"reflector",side,5.35,1);
+      else add(dd,"cone",side,5.15,1);
+    }else{
+      if(r<0.32) add(dd,"cedar",side,6.8+rnd()*3.8,0.9+rnd()*0.4);
+      else if(r<0.50) add(dd,"pine",side,6.6+rnd()*3.2,0.9+rnd()*0.35);
+      else if(r<0.62) add(dd,"rock",side,6.1+rnd()*2.4,0.8+rnd()*0.8);
+      else if(r<0.70) add(dd,"pole",side,6.3,1);
+      else if(r<0.88) add(dd,"reflector",side,5.35,1);
+      else add(dd,"cone",side,5.15,1);
+    }
+  }
+  var d=16;
+  while(d<TOUGE_LEN+240){
+    var dens=0.5+0.5*Math.sin(d/215+(seed%7));  /* dense <-> sparse */
+    d+=(17-dens*9.5)*(0.7+rnd()*0.7);
+    if(rnd()<0.15) continue;                    /* open stretch */
+    placeOne(d);
+    if(rnd()<0.34) placeOne(d+2+rnd()*4);
+  }
+  for(var rd=6;rd<TOUGE_LEN+240;rd+=4){
+    var cs=curveSignal(rd);
+    if(sc.coast){
+      if(rd%12===6) add(rd,"seawall",sea,5.9,1);
+      if(Math.abs(cs)>0.55&&rd%12===2)
+        add(rd,"guardrail2",cs>0?-1:1,5.8,1);
+    }else{
+      if(Math.abs(cs)>0.45&&rd%12===2)
+        add(rd,"guardrail",cs>0?-1:1,5.8,1);
+      else if(rd%48===10) add(rd,"guardrail",rnd()<0.5?-1:1,5.8,1);
+    }
+    if(rd%24===14) add(rd,"reflector",((rd/24)|0)%2?1:-1,5.35,1);
+  }
+  SHARP_ZONES.forEach(function(z){
+    var dir=curveSignal(z[0]+45)>=0?1:-1;
+    add(z[0]-11,"cone",dir,5.05,1);
+    add(z[0]-7,"cone",dir,5.05,1);
+    for(var wd=z[0]+6;wd<z[1];wd+=18)
+      add(wd,"warnpole",curveSignal(wd)>=0?-1:1,5.45,1);
+  });
+  var lastSign=-200;
+  for(var sd=70;sd<TOUGE_LEN;sd+=10){
+    if(Math.abs(curveSignal(sd))>0.92&&sd-lastSign>115){
+      add(sd-18,sc.coast?"bluesign":"curvesign",
+          curveSignal(sd)>0?-1:1,5.95,1);
+      lastSign=sd;
+    }
+  }
+  if(sc.coast){
+    add(430,"hut",-sea,8.4,1); add(1010,"hut",-sea,8.8,0.95);
+    add(185,"bluesign",sea,5.95,1); add(765,"bluesign",-sea,5.95,1);
+  }else{
+    add(58,"torii",1,7.7,1); add(1340,"torii",-1,7.7,1);
+    add(488,"shrine",-1,6.7,1); add(1038,"shrine",1,6.7,1);
+  }
+  items.sort(function(a,b){ return a.d-b.d; });
+  return items;
+}
+function ensureTougeSeq(R){
+  if(R.tgSeq&&R.tgSeqScene===R.tgScene) return;
+  R.tgSeq=makeTougeSeq(R.tgScene,Math.floor(Math.random()*1000000000));
+  R.tgSeqScene=R.tgScene;
 }
 
 /* solid-colour silhouette of the piston unit, cached per tint;
@@ -5537,7 +5696,9 @@ function newTougeRace(rival){
     zoneIdx:-1, zoneHits:0, boostT:0, boostMult:1, boosts:0,
     sharpMsg:"", sharpMsgT:0, sharpMsgColor:"#ffd23f",
     msg:"", msgT:0, shake:0,
-    parts:[], carX:240, roll:0, rivalX:112, rivalY:258, rivalW:124,
+    parts:[], carX:300, roll:0, rivalX:196, rivalY:258, rivalW:84,
+    tgScene:rival.tougeScene||"mountainUp",
+    tgTime:["day","dusk","night"][Math.floor(Math.random()*3)],
     prevGap:0, passMsg:"", passMsgT:0, passCool:0, skirlAcc:0,
     smokeAcc:0, won:null, finalTime:0, doneT:0, confettiAcc:0, flash:0,
     flashColor:"255,240,200", zoomPulse:0, lineGlow:0, trailAcc:0,
@@ -5582,8 +5743,8 @@ function newTougeRace(rival){
         beep(n===0?1046:440,n===0?0.4:0.16,"square",0.1); }
       if(R.countPopT>0)R.countPopT=Math.max(0,R.countPopT-dt*1.8);
       R.x+=R.v*dt; R.rx+=R.v*dt;
-      if(Math.random()<dt*16) smokePuff(R,R.carX+34,256,6,3);
-      if(Math.random()<dt*12) smokePuff(R,150,252,6,3);
+      if(Math.random()<dt*16) smokePuff(R,R.carX+24,256,6,3);
+      if(Math.random()<dt*12) smokePuff(R,220,252,6,3);
       if(R.countT>=2.25){ R.phase="run"; R.raceT=0; R.prevGap=R.rx-R.x; }
       engineSound(0.35+R.v/60,true);
       return;
@@ -5595,7 +5756,7 @@ function newTougeRace(rival){
       R.carX+=(240+R.needle*46-R.carX)*Math.min(1,dt*3);
       R.roll*=Math.exp(-3*dt);
       engineSound(clamp(0.15+R.v/80,0,0.55),true);
-      if(Math.random()<dt*12) smokePuff(R,R.carX+34,256,6,3.5);
+      if(Math.random()<dt*12) smokePuff(R,R.carX+24,256,6,3.5);
       if(R.won){
         R.confettiAcc+=dt*26;
         var cols2=["255,210,63","53,208,230","255,82,82","74,222,128","255,159,67"];
@@ -5621,7 +5782,7 @@ function newTougeRace(rival){
       R.lineGlow=Math.min(1,R.lineGlow+dt*(0.35+closeness*0.8));
       R.trailAcc+=dt*(10+R.lineGlow*36+(R.boostT>0?30:0));
       while(R.trailAcc>1){ R.trailAcc--;
-        spawnP(R,R.carX+(Math.random()-0.5)*76,252+Math.random()*6,
+        spawnP(R,R.carX+(Math.random()-0.5)*54,252+Math.random()*6,
           (Math.random()-0.5)*16,34+Math.random()*46,
           0.4+Math.random()*0.3,3,
           R.boostT>0?"255,210,63":R.lineGlow>0.65?"255,230,140":"120,240,200",-2,0);
@@ -5652,7 +5813,7 @@ function newTougeRace(rival){
           R.spotPopT=1;
           R.spotPopText=five?"5連続通過！！":"スポット通過 "+R.zoneHits+"／"+SPOT_OFFSETS.length;
           for(var sgp=0;sgp<(five?34:16);sgp++)
-            spawnP(R,R.carX+(Math.random()-0.5)*90,238,(Math.random()-0.5)*170,
+            spawnP(R,R.carX+(Math.random()-0.5)*64,238,(Math.random()-0.5)*170,
               -40-Math.random()*90,0.45+Math.random()*0.35,3,
               sgp%3?"255,215,80":"255,245,190",-2,150);
           R.sharpMsg="スイートスポット通過！ "+R.zoneHits+"／"+SPOT_OFFSETS.length;
@@ -5689,7 +5850,7 @@ function newTougeRace(rival){
         setTimeout(function(){ beep(1568,0.18,"square",0.08); },110);
         noiseBurst(0.55,0.13,1000);
         for(var bpi=0;bpi<8+R.zoneHits*3;bpi++)
-          spawnP(R,R.carX+(Math.random()-0.5)*70,252,(Math.random()-0.5)*30,
+          spawnP(R,R.carX+(Math.random()-0.5)*50,252,(Math.random()-0.5)*30,
                  20+Math.random()*40,0.4+Math.random()*0.3,4,"255,210,63",-2,0);
       } else {
         R.sharpMsg="スポット全滅…ブーストなし"; R.sharpMsgColor="#a9b2d8"; R.sharpMsgT=1.4;
@@ -5700,7 +5861,7 @@ function newTougeRace(rival){
     if(R.boostT>0){
       R.trailAcc+=dt*46;
       while(R.trailAcc>1){ R.trailAcc--;
-        spawnP(R,R.carX+(Math.random()-0.5)*84,254,(Math.random()-0.5)*20,
+        spawnP(R,R.carX+(Math.random()-0.5)*58,254,(Math.random()-0.5)*20,
                46+Math.random()*52,0.38,4,"255,210,63",-2,0);
       }
     }
@@ -5717,16 +5878,16 @@ function newTougeRace(rival){
     if(err>R.widthHalf) rollTarget+=Math.sin(R.t*26)*0.01*Math.min(1,(err-R.widthHalf)*3);
     R.roll+=(rollTarget-R.roll)*Math.min(1,dt*7);
     /* car moves toward the inside of the curve, with the needle */
-    R.carX+=(240+R.needle*72+csNow*20-R.carX)*Math.min(1,dt*9);
+    R.carX+=(240+R.needle*46+csNow*14-R.carX)*Math.min(1,dt*9);
     /* tire smoke: light on the line, heavy off it */
     if(err<=R.widthHalf){
       R.smokeAcc+=dt*(5+11*(1-err/R.widthHalf)+(R.zoneIdx>=0?13:0));
       while(R.smokeAcc>1){ R.smokeAcc--;
-        smokePuff(R,R.carX+(Math.random()<0.5?-40:40),256,8,3.5); }
+        smokePuff(R,R.carX+(Math.random()<0.5?-29:29),256,8,3.5); }
     } else {
       R.smokeAcc+=dt*(16+34*Math.min(1,(err-R.widthHalf)*2.4));
       while(R.smokeAcc>1){ R.smokeAcc--;
-        smokePuff(R,R.carX+(Math.random()<0.5?-42:42),255,12,5.5); }
+        smokePuff(R,R.carX+(Math.random()<0.5?-31:31),255,12,5.5); }
       R.shake=Math.max(R.shake,Math.min(0.22,(err-R.widthHalf)*0.5));
       R.skirlAcc+=dt;
       if(R.skirlAcc>0.22){ R.skirlAcc=0; noiseBurst(0.16,0.045,2800); }
@@ -5739,7 +5900,7 @@ function newTougeRace(rival){
         R.flash=0.35; R.flashColor="190,255,210"; R.zoomPulse=0.55;
         noiseBurst(0.45,0.12,1100); beep(1318,0.14,"square",0.06);
         for(var tpw=0;tpw<16;tpw++)
-          spawnP(R,R.carX+(Math.random()-0.5)*110,232,(Math.random()-0.5)*70,
+          spawnP(R,R.carX+(Math.random()-0.5)*80,232,(Math.random()-0.5)*70,
             30+Math.random()*50,0.4,3,"200,240,255",-2,0);
       } else if(R.prevGap<-0.5&&gapNow>=-0.5){
         R.passMsg="抜かれた…"; R.passMsgT=1.1; R.passCool=2.5;
@@ -5783,21 +5944,26 @@ function finishTouge(R){
   setTimeout(function(){ if(race===R) showResult(rival,win,rank,lines); },900);
 }
 function drawTouge(R){
-  var W=480,H=270, horizon=96;
+  var W=480,H=270;
+  var sc=TOUGE_SCENES[R.tgScene]||TOUGE_SCENES.mountainUp;
+  var time=R.tgTime||"dusk";
+  var pal=TG_PAL[time]||TG_PAL.dusk;
+  /* uphill: the horizon rides high and the distant scenery
+     looms over a narrow sky; downhill: low horizon, long view */
+  var horizon=sc.up?112:80;
   var shakeX=R.shake>0?(Math.random()-0.5)*6:0;
   if(R.shake>0)R.shake-=0.016;
   ctx.save();
   var tZoom=1+R.zoomPulse*0.03+(R.boostT>0?0.022:0);
   ctx.translate(240+shakeX,150); ctx.scale(tZoom,tZoom); ctx.translate(-240,-150);
-  /* Road geometry: the centerline bends with curveSignal. Two
-     parts, both from the same signal: (1) a direct shift by the
-     locally smoothed signal at that point of the course, growing
-     with distance, so where the preview wave swings up the road
-     ahead sits/bends right and where it swings down, left;
-     (2) a heading integral of the signal from the car outward,
-     which keeps the centerline smooth through the S-curves
-     instead of kinking at the horizon. Strength follows the
-     swing in both parts. */
+  /* Road geometry: the centerline bends with curveSignal, the
+     same signal the preview panel's band wave comes from, so
+     where the band swings hard the road bends hard. Two parts:
+     (1) a direct shift by the locally smoothed signal, growing
+     with distance; (2) a heading integral of the signal from
+     the car outward, which folds the far road back across the
+     screen through the sharp-curve zones (hairpins) instead of
+     kinking at the horizon. */
   function bendOffset(dist){
     if(dist<=0) return 0;
     var d=R.x+dist;
@@ -5806,290 +5972,344 @@ function drawTouge(R){
     var heading=0, steps=12, i2, u;
     for(i2=0;i2<steps;i2++){
       u=dist*(i2+0.5)/steps;
-      heading+=(dist-u)/230*curveSignal(R.x+u);
+      heading+=(dist-u)/250*curveSignal(R.x+u);
     }
-    heading*=2.0*(dist/steps);
-    return smoothed*95*Math.pow(dist/230,1.5)+heading;
+    heading*=4.4*(dist/steps);
+    return clamp(smoothed*190*Math.pow(dist/250,1.5)+heading,-360,360);
   }
-  function roadCenter(dist,t){
-    return 240+bendOffset(dist)-R.needle*42*(1-t);
+  /* perspective: 1m = 40px as an object passes the car (r=10,
+     the car's ground plane), shrinking toward the horizon */
+  function tgScale(r){ return 40*28/(Math.max(r,-8)+18); }
+  function groundY(r){
+    return horizon+(258-horizon)*28/(Math.max(r,-8)+18);
   }
-  var farBend=bendOffset(230);
-  /* dusk sky */
-  var sky=["#1c2450","#3a2f63","#7a3f6e","#c65d4e","#f08a4b"];
-  for(var i=0;i<sky.length;i++) px(0,i*20,W,20,sky[i]);
-  var sunX=356-clamp(farBend*0.22,-46,46);
-  px(sunX,58,34,34,"#ffd9a0"); px(sunX+6,52,22,46,"#ffd9a0");   /* sun */
-  /* mountain layers */
+  function roadCenter(r){
+    return 240+bendOffset(r)-R.needle*26*clamp(1-r/260,0,1);
+  }
+  function roadHalf(r){ return 4.4*tgScale(r); }  /* 8.8m two-lane road */
+  var farBend=bendOffset(250);
+  var imgOk=tgReady();
+  /* road strips far -> near (shared by the image scene and the
+     shape-drawn fallback; only the palette and the sea differ) */
+  function drawRoadStrips(p,seaSide){
+    var N=38, rFar=252;
+    for(var s=N-1;s>=0;s--){
+      var r0=rFar*Math.pow(s/(N-1),1.7)-6;
+      var r1=s===N-1?rFar:rFar*Math.pow((s+1)/(N-1),1.7)-6;
+      var yTop=groundY(r1), yBot=groundY(r0), rm=(r0+r1)/2;
+      var center=roadCenter(rm), half=roadHalf(rm), shW=half*0.14+2;
+      if(seaSide!==0){
+        /* shoreline follows the road: sea beyond the shoulder
+           on the sea side, land on the other */
+        var seaCol=rm>120?p.seaFar:p.sea;
+        if(seaSide>0) px(center+half+shW,yTop,W-(center+half+shW),yBot-yTop+1,seaCol);
+        else px(0,yTop,center-half-shW,yBot-yTop+1,seaCol);
+      }
+      /* plain asphalt shoulder (no circuit kerbs), one flat
+         colour each for shoulder and road, nothing else painted
+         on the surface: the ideal-line band lives on the preview
+         panel and needle gauge only. Speed feel comes from the
+         centre dashes and the roadside objects. */
+      px(center-half-shW,yTop,(half+shW)*2,yBot-yTop+1,p.shoulder);
+      px(center-half,yTop,half*2,yBot-yTop+1,p.asphalt);
+      var ew=Math.max(1.2,tgScale(rm)*0.13);
+      px(center-half+1.5,yTop,ew,yBot-yTop+1,p.edge);
+      px(center+half-1.5-ew,yTop,ew,yBot-yTop+1,p.edge);
+      if(Math.floor((R.x+rm)/6)%2===0){
+        var dw=Math.max(1.2,tgScale(rm)*0.16);
+        px(center-dw/2,yTop,dw,yBot-yTop+1,p.dash);
+      }
+    }
+  }
   function ridge(base,amp,color,off){
     ctx.fillStyle=color; ctx.beginPath(); ctx.moveTo(0,base);
-    for(var x=0;x<=W;x+=40){
-      ctx.lineTo(x, base-amp*(0.5+0.5*Math.sin((x+off)/67))-((x/40)%2)*7);
-    }
+    for(var x=0;x<=W;x+=40)
+      ctx.lineTo(x,base-amp*(0.5+0.5*Math.sin((x+off)/67))-((x/40)%2)*7);
     ctx.lineTo(W,base); ctx.closePath(); ctx.fill();
   }
-  ridge(112,34,"#3d4470",R.x*0.4-farBend*0.55);
-  ridge(122,26,"#2c3a4a",R.x*1.1-farBend*0.9);
-  px(0,116,W,154,"#22402e");                                 /* forest floor */
-  /* road strips far -> near */
-  var N=30, strips=[];
-  for(var s=N-1;s>=0;s--){
-    var t=s/(N-1);                                          /* 0 near, 1 far */
-    var yTop=horizon+Math.pow(1-t,1.65)*(H-horizon);
-    var yBot=horizon+Math.pow(1-(s-1)/(N-1),1.65)*(H-horizon);
-    if(s===0)yBot=H+6;
-    var ahead=R.x+t*230;
-    var curve=bandCenter(ahead);
-    var center=roadCenter(t*230,t);
-    var half=lerp(208,24,Math.pow(t,0.82));
-    strips.push({t:t,yTop:yTop,yBot:yBot,center:center,half:half,curve:curve,ahead:ahead});
-    var seg=Math.floor(ahead/14)%2;
-    /* plain asphalt shoulder (no circuit kerbs): a slightly darker
-       paved strip outside the white edge lines, then the road itself.
-       One flat color for shoulder and one for the road, with nothing
-       else painted on the surface: alternating segment shades and
-       the old ideal-line band projection onto the road both read as
-       repeating horizontal stripes / teal blotches (noise). The band
-       is shown by the preview panel and the needle gauge only.
-       Speed feel comes from the center dashes, guardrails and
-       roadside objects. */
-    var shW=half*0.1+3;
-    px(center-half-shW,yTop,(half+shW)*2,yBot-yTop+1,"#2a2e36");
-    px(center-half,yTop,half*2,yBot-yTop+1,"#363d49");
-    /* white edge lines just inside the asphalt edge */
-    var ew=Math.max(1.5,lerp(5,1.5,t));
-    px(center-half+2,yTop,ew,yBot-yTop+1,"rgba(238,242,248,.9)");
-    px(center+half-2-ew,yTop,ew,yBot-yTop+1,"rgba(238,242,248,.9)");
-    /* center dashes follow the bend */
-    if(seg) px(center-2,yTop,4,yBot-yTop+1,"rgba(240,244,250,.55)");
-  }
-  /* continuous silver guardrails along both shoulders */
-  var baseSeg=Math.floor(R.x/26);
-  var railPts=[];
-  for(var rd=Math.floor(R.x/13)*13; rd<R.x+234; rd+=13){
-    var rrel=rd-R.x;
-    if(rrel<0) continue;
-    var rtt=rrel/230, ryy=horizon+Math.pow(1-rtt,1.65)*(H-horizon);
-    var rcc=roadCenter(rrel,rtt);
-    var rhh=lerp(208,24,Math.pow(rtt,0.82));
-    var rpostH=lerp(26,4,rtt);
-    railPts.push({tt:rtt,yy:ryy,lx:rcc-rhh-9,rx:rcc+rhh+9,top:ryy-rpostH});
-  }
-  for(var rp=railPts.length-2;rp>=0;rp--){
-    var pa=railPts[rp], pb=railPts[rp+1];
-    var bw2=lerp(6,1.6,pa.tt);
-    ctx.lineCap="round";
-    /* dark outline, silver beam, pale top highlight */
-    ctx.strokeStyle="#4d5464"; ctx.lineWidth=bw2+2;
-    ctx.beginPath(); ctx.moveTo(pa.lx,pa.top+3); ctx.lineTo(pb.lx,pb.top+3);
-    ctx.moveTo(pa.rx,pa.top+3); ctx.lineTo(pb.rx,pb.top+3); ctx.stroke();
-    ctx.strokeStyle="#c9ced8"; ctx.lineWidth=bw2;
-    ctx.beginPath(); ctx.moveTo(pa.lx,pa.top+3); ctx.lineTo(pb.lx,pb.top+3);
-    ctx.moveTo(pa.rx,pa.top+3); ctx.lineTo(pb.rx,pb.top+3); ctx.stroke();
-    ctx.strokeStyle="rgba(244,247,252,.85)"; ctx.lineWidth=Math.max(1,bw2*0.35);
-    ctx.beginPath(); ctx.moveTo(pa.lx,pa.top+3-bw2*0.28); ctx.lineTo(pb.lx,pb.top+3-bw2*0.28);
-    ctx.moveTo(pa.rx,pa.top+3-bw2*0.28); ctx.lineTo(pb.rx,pb.top+3-bw2*0.28); ctx.stroke();
-  }
-  /* guardrail posts, pines, rock faces, grass (world-anchored) */
-  for(var k=baseSeg;k<baseSeg+10;k++){
-    var wd=k*26, rel=wd-R.x;
-    if(rel<2||rel>230) continue;
-    var tt=rel/230, yy=horizon+Math.pow(1-tt,1.65)*(H-horizon);
-    var cc=roadCenter(rel,tt);
-    var hh=lerp(208,24,Math.pow(tt,0.82));
-    var postH=lerp(26,4,tt);
-    px(cc-hh-11,yy-postH,4,postH,"#7d838f"); px(cc+hh+7,yy-postH,4,postH,"#7d838f");
-    /* grass tufts along the shoulder */
-    var gside=(k%2===0)?1:-1, gx=cc+gside*(hh+16+((k*29)%18)), gh=lerp(12,3,tt);
-    px(gx,yy-gh,3,gh,"#2e5d3a"); px(gx+4,yy-gh*0.7,3,gh*0.7,"#3f7a4a");
-    px(gx-4,yy-gh*0.55,3,gh*0.55,"#26502f");
-    /* rock face on the opposite side every few segments */
-    if(k%3===1){
-      var rside=-gside, rw=lerp(76,16,tt), rh2=lerp(50,11,tt);
-      var rockX=cc+rside*(hh+22+rw/2+((k*41)%24));
-      if(rockX>-70&&rockX<550){
-        ctx.fillStyle="#565b63";
-        ctx.beginPath();
-        ctx.moveTo(rockX-rw/2,yy); ctx.lineTo(rockX-rw*0.28,yy-rh2);
-        ctx.lineTo(rockX+rw*0.12,yy-rh2*0.82); ctx.lineTo(rockX+rw/2,yy);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle="#6e747e";
-        ctx.beginPath();
-        ctx.moveTo(rockX-rw*0.28,yy-rh2); ctx.lineTo(rockX+rw*0.12,yy-rh2*0.82);
-        ctx.lineTo(rockX+rw*0.05,yy); ctx.lineTo(rockX-rw*0.2,yy);
-        ctx.closePath(); ctx.fill();
-        px(rockX-rw*0.3,yy-rh2*0.55,rw*0.34,2,"rgba(30,34,40,.5)");
+  var nearObjs=[];
+  if(imgOk){
+    ensureTougeSeq(R);
+    /* sky bands, sun/moon, clouds (same art as the straight
+       battle), all drifting slowly against the curve */
+    var bands=BG_SKY[time]||BG_SKY.day;
+    var bandH=(horizon+34)/bands.length;
+    for(var bi=0;bi<bands.length;bi++) px(0,bi*bandH,W,bandH+1,bands[bi]);
+    if(time==="night"){
+      for(var sti=0;sti<46;sti++){
+        var stx=(sti*97+31)%W, sty=(sti*53+11)%Math.max(20,horizon-16);
+        ctx.fillStyle="rgba(235,242,255,"+(0.3+0.3*Math.abs(Math.sin(R.t*1.6+sti))).toFixed(2)+")";
+        ctx.fillRect(stx,sty,2,2);
+      }
+      drawBgImg("moon",398-farBend*0.08,16,44,46,time,0);
+    }else if(time==="dusk"){
+      drawBgImg("sun",352-farBend*0.12,horizon-58,58,56,time,0.3);
+    }else{
+      drawBgImg("sun",394-farBend*0.08,20,52,50,time,0);
+    }
+    var coff=R.x*0.06+farBend*0.05;
+    [[16,8,84],[186,4,64],[326,18,92]].forEach(function(c){
+      var cx=((c[0]-coff)%620+620)%620-90;
+      drawBgImg("cloud",cx,c[1],c[2],c[2]*91/160,time,
+        time==="night"?0.58:time==="dusk"?0.38:0);
+    });
+    /* ground: far-to-near grass gradient (no stripe noise) */
+    var gg2=ctx.createLinearGradient(0,horizon,0,H);
+    gg2.addColorStop(0,pal.grassFar); gg2.addColorStop(1,pal.grass);
+    ctx.fillStyle=gg2; ctx.fillRect(0,horizon+8,W,H-horizon-8);
+    /* distant scenery on its own slow layer, scrolling against
+       the curve: mountain ranges, or sea with headland,
+       lighthouse, boat and gulls */
+    var dOff=-farBend*0.16-R.x*0.55;
+    var farAlpha=time==="night"?0.5:time==="dusk"?0.34:null;
+    if(sc.coast){
+      var seaTop=horizon-(sc.up?22:34);
+      px(0,seaTop,W,horizon+18-seaTop,pal.seaFar);
+      px(0,horizon+2,W,16,pal.sea);
+      var hw=540, hh=hw*26/220, hoff=((dOff*1.5)%hw+hw)%hw;
+      ctx.save(); ctx.beginPath();
+      if(sc.seaSide>0) ctx.rect(0,0,310,H); else ctx.rect(170,0,310,H);
+      ctx.clip();
+      for(var hx=hoff-hw;hx<W+hw;hx+=hw)
+        drawBgImg("hills",hx,horizon+14-hh,hw,hh,time,farAlpha);
+      ctx.restore();
+      var lhX=560-((R.x*0.30+150)%780), lhH=sc.up?62:78;
+      drawTgImg("lighthouse",lhX,horizon+12-lhH,lhH*93/219,lhH,time);
+      if(time==="night")
+        bgGlow(lhX+lhH*93/438,horizon+12-lhH*0.92,26,"255,226,150",0.5);
+      var btX=560-((R.x*0.42+430)%840), btH=32;
+      drawTgImg("boat",btX,horizon+8-btH+Math.sin(R.t*1.4)*1.5,
+                btH*149/220,btH,time);
+      for(var gi=0;gi<2;gi++){
+        var gx=560-((R.x*(0.5+gi*0.13)+gi*330+80)%760);
+        /* flying gull: top of the sprite only, no post */
+        ctx.imageSmoothingEnabled=false;
+        ctx.drawImage(tgImage("gull",time),0,0,128,104,
+          Math.round(gx),Math.round(horizon-54-gi*16+Math.sin(R.t*2.2+gi*2)*3),24,20);
+      }
+    }else{
+      var mw=sc.up?620:430, mh=mw*29/220;
+      var moff=((dOff%mw)+mw)%mw;
+      for(var mx=moff-mw;mx<W+mw;mx+=mw)
+        drawBgImg("mountains",mx,horizon+(sc.up?16:8)-mh,mw,mh,time,farAlpha);
+      var hw2=sc.up?540:460, hh2=hw2*26/220, hoff2=((dOff*1.7)%hw2+hw2)%hw2;
+      for(var hx2=hoff2-hw2;hx2<W+hw2;hx2+=hw2)
+        drawBgImg("hills",hx2,horizon+(sc.up?28:17)-hh2,hw2,hh2,time,farAlpha);
+    }
+    drawRoadStrips(pal,sc.coast?sc.seaSide:0);
+    /* roadside objects far -> near; the ones already beside or
+       behind the car are held back and drawn after the cars so
+       they sweep past in front of the frame edges */
+    var objs=R.tgSeq;
+    for(var oi=objs.length-1;oi>=0;oi--){
+      var o=objs[oi], r=o.d-R.x;
+      if(r>252) continue;
+      if(r<-9) break;
+      if(r<1){ nearObjs.push(o); continue; }
+      drawTougeObj(o,r);
+    }
+  }else{
+    /* fallback: the old shape-drawn dusk scene */
+    var sky=["#1c2450","#3a2f63","#7a3f6e","#c65d4e","#f08a4b"];
+    for(var si2=0;si2<sky.length;si2++) px(0,si2*20,W,20,sky[si2]);
+    var sunX=356-clamp(farBend*0.22,-46,46);
+    px(sunX,58,34,34,"#ffd9a0"); px(sunX+6,52,22,46,"#ffd9a0");
+    ridge(112,34,"#3d4470",R.x*0.4-farBend*0.55);
+    ridge(122,26,"#2c3a4a",R.x*1.1-farBend*0.9);
+    px(0,116,W,154,"#22402e");
+    drawRoadStrips(TG_PAL.dusk,0);
+    var baseSeg=Math.floor(R.x/26);
+    for(var k=baseSeg;k<baseSeg+10;k++){
+      var wd=k*26, rel=wd-R.x;
+      if(rel<2||rel>240) continue;
+      var yy=groundY(rel), cc=roadCenter(rel), hh3=roadHalf(rel);
+      var postH=tgScale(rel)*0.65;
+      px(cc-hh3-11,yy-postH,4,postH,"#7d838f");
+      px(cc+hh3+7,yy-postH,4,postH,"#7d838f");
+      var side=(k%2===0)?-1:1;
+      var treeX=cc+side*(hh3+34+((k*37)%40)), treeH=tgScale(rel)*2.2;
+      if(treeX>-30&&treeX<510){
+        px(treeX-2,yy-treeH*0.25,4,treeH*0.25,"#4a3524");
+        ctx.fillStyle="#173d28";
+        for(var lv=0;lv<3;lv++){
+          var tw=treeH*(0.52-lv*0.13), ty=yy-treeH*0.22-lv*treeH*0.26;
+          ctx.beginPath(); ctx.moveTo(treeX-tw/2,ty);
+          ctx.lineTo(treeX,ty-treeH*0.34);
+          ctx.lineTo(treeX+tw/2,ty); ctx.closePath(); ctx.fill();
+        }
       }
     }
-    /* pine trees alternating sides */
-    var side=(k%2===0)?-1:1, treeX=cc+side*(hh+34+((k*37)%40)), treeH=lerp(86,16,tt);
-    if(treeX>-30&&treeX<510){
-      px(treeX-2,yy-treeH*0.25,4,treeH*0.25,"#4a3524");
-      ctx.fillStyle="#173d28";
-      for(var lv=0;lv<3;lv++){
-        var tw=treeH*(0.52-lv*0.13), ty=yy-treeH*0.22-lv*treeH*0.26;
-        ctx.beginPath(); ctx.moveTo(treeX-tw/2,ty); ctx.lineTo(treeX,ty-treeH*0.34);
-        ctx.lineTo(treeX+tw/2,ty); ctx.closePath(); ctx.fill();
-      }
-    }
-    /* chevron sign on the outside of a strong curve (same
-       curveSignal that bends the road at that point) */
-    var curveHere=curveSignal(wd);
-    if(k%2===0&&Math.abs(curveHere)>0.45&&rel>14){
-      var dir=curveHere>0?1:-1;                 /* curve direction */
-      var signX=cc-dir*(hh+20), bw=lerp(36,9,tt), bh=lerp(21,6,tt);
-      var signY=yy-lerp(34,9,tt);
-      px(signX-1.5,signY+bh,3,yy-signY-bh,"#8a93a8");
-      px(signX-bw/2,signY,bw,bh,"#141a30");
-      ctx.strokeStyle="#ffd23f"; ctx.lineWidth=Math.max(1.5,bh*0.16);
-      for(var ch=0;ch<2;ch++){
-        var cx0=signX-bw*0.28+ch*bw*0.3;
-        ctx.beginPath();
-        ctx.moveTo(cx0-dir*bw*0.11,signY+bh*0.2);
-        ctx.lineTo(cx0+dir*bw*0.11,signY+bh*0.5);
-        ctx.lineTo(cx0-dir*bw*0.11,signY+bh*0.8);
-        ctx.stroke();
-      }
-    }
+  }
+  function drawTougeObj(o,r){
+    var s=tgScale(r), def=TOUGE_OBJ[o.name];
+    var h=def[0]*s*o.mul, w=h*def[1];
+    if(h<2.5) return;
+    var cx=roadCenter(r)+o.side*o.lat*s;
+    if(cx+w/2<-12||cx-w/2>W+12) return;
+    var gy=groundY(r), alpha=1;
+    if(r>215) alpha=clamp((252-r)/37,0,1);
+    if(r<1) alpha=clamp((r+9)/10,0,1);
+    if(alpha<1) ctx.globalAlpha=alpha;
+    drawTgImg(o.name,cx-w/2,gy-h,w,h,time);
+    if(alpha<1) ctx.globalAlpha=1;
+    if(time==="night"&&(o.name==="reflector"||o.name==="warnpole"))
+      bgGlow(cx,gy-h*0.82,Math.min(15,h*0.5),"255,120,90",0.32);
   }
   /* sharp-curve sign boards just before each zone entry */
   for(var sz=0;sz<SHARP_ZONES.length;sz++){
     var sRel=SHARP_ZONES[sz][0]-26-R.x;
-    if(sRel<8||sRel>225) continue;
-    var stt=sRel/230, syy=horizon+Math.pow(1-stt,1.65)*(H-horizon);
-    var scc=roadCenter(sRel,stt), shh=lerp(208,24,Math.pow(stt,0.82));
+    if(sRel<8||sRel>240) continue;
+    var stt=sRel/250, syy=groundY(sRel);
+    var scc=roadCenter(sRel), shh=roadHalf(sRel);
     var sdir=curveSignal(SHARP_ZONES[sz][0]+45)>=0?1:-1;
-    var sbw=lerp(58,15,stt), sbh=lerp(30,9,stt);
-    var signX2=clamp(scc-sdir*(shh+30),sbw/2+4,428-sbw/2); /* keep clear of the needle gauge */
+    var sbw=lerp(68,17,stt), sbh=lerp(30,9,stt);
+    var signX2=clamp(scc-sdir*(shh+30),sbw/2+4,404-sbw/2);
     var signY2=syy-lerp(52,14,stt);
     px(signX2-2,signY2+sbh,4,syy-signY2-sbh,"#8a93a8");
     px(signX2-sbw/2,signY2,sbw,sbh,"#ffd23f");
     px(signX2-sbw/2+2,signY2+2,sbw-4,sbh-4,"#141a30");
     if(sbw>26){
-      ctx.font=Math.round(sbh*0.62)+"px DotGothic16, sans-serif";
+      ctx.font=Math.round(sbh*0.5)+"px DotGothic16, sans-serif";
       ctx.fillStyle="#ffd23f"; ctx.textAlign="center";
       ctx.fillText("急カーブ",signX2,signY2+sbh*0.74);
       ctx.textAlign="left";
     }
   }
   /* tunnel */
-  var inTunnel=R.tunnel && R.x>760 && R.x<900;
+  var inTunnel=R.tunnel&&R.x>760&&R.x<900;
   if(inTunnel){
     ctx.fillStyle="rgba(6,8,18,.62)"; ctx.fillRect(0,0,W,H);
     for(var li2=0;li2<5;li2++){
-      var lt=li2/5, ly=horizon+Math.pow(1-lt,1.65)*(H-horizon)-lerp(66,10,lt);
-      var lx=roadCenter(lt*230,lt);
+      var lr=li2*46, ly=groundY(lr)-(16+tgScale(lr)*1.15);
+      var lx=roadCenter(lr), lw=roadHalf(lr)*0.92;
       ctx.fillStyle="rgba(255,176,58,.9)";
-      ctx.fillRect(lx-lerp(120,18,lt),ly,lerp(26,5,lt),3);
-      ctx.fillRect(lx+lerp(94,13,lt),ly,lerp(26,5,lt),3);
+      ctx.fillRect(lx-lw,ly,Math.max(4,tgScale(lr)*0.6),3);
+      ctx.fillRect(lx+lw-Math.max(4,tgScale(lr)*0.6),ly,Math.max(4,tgScale(lr)*0.6),3);
     }
     centerMsg("将監トンネル","#ffcf8a",15,34);
   }
   /* Boost speed lines: radial, streaming from the vanishing
-     point (far end of the bending road, centre a little above
-     middle) out toward the frame edges, because the touge car
-     runs into the screen -- not the straight battle's
-     right->left flow. Boost only; drawn before both cars so the
-     lines pass behind them. */
+     point (far end of the bending road) out toward the frame
+     edges, because the touge car runs into the screen -- not
+     the straight battle's right->left flow. Boost only; drawn
+     before both cars so the lines pass behind them. */
   if(R.boostT>0&&R.phase==="run")
     radialLines(0.85,R.t,"255,238,190",clamp(240+farBend,90,390),horizon);
   /* rival car: beside the player on the grid, then continuously
-     ahead / alongside / behind as the gap changes */
+     ahead / alongside / behind as the gap changes. Both cars
+     are 84px wide so a pass reads as two cars side by side on
+     the road, never one vanishing and reappearing. */
   var gap=R.rx-R.x;
   var err=Math.abs(R.needle-bandCenter(R.x));
   var tx,ty,tw,showRival=true;
   if(R.phase==="count"){
-    /* on the grid the rival is exactly the player's size
-       (124 wide, same ground line); distance scaling only
-       takes over once the race is running */
-    tx=112; ty=258; tw=124;
-  } else if(gap>=-16&&gap<85){
-    var gt=clamp(gap/80,0,1);
-    tw=gap>=0?lerp(124,32,gt):lerp(124,128,clamp(-gap/16,0,1));
-    ty=gap>=0?252-Math.pow(gt,0.72)*126:252+Math.min(10,-gap*0.62);
+    tx=196; ty=258; tw=84;
+  }else if(gap>=-16&&gap<85){
+    tw=gap>=0?clamp(84*tgScale(gap)/40,22,84)
+             :lerp(84,90,clamp(-gap/16,0,1));
+    ty=gap>=0?clamp(groundY(gap),horizon+14,258)
+             :258+Math.min(8,-gap*0.5);
     /* rival follows the ideal line on the bending road... */
-    var tR=clamp(gap/230,0,1);
-    var aheadX=roadCenter(clamp(gap,0,230),tR)
-              +bandCenter(R.rx)*lerp(208,24,Math.pow(tR,0.82))*0.72;
-    /* ...then eases aside well before the cars are alongside, so the
-       pass happens with a full car-width of lateral separation */
-    var sep=Math.max(132,(124+tw)/2+9);
+    var gr2=clamp(gap,0,250);
+    var aheadX=roadCenter(gr2)+bandCenter(R.rx)*roadHalf(gr2)*0.62;
+    /* ...then eases aside well before the cars are alongside, so
+       the pass happens with a full car-width of separation */
+    var sep=Math.max(94,(84+tw)/2+10);
     var sideSign=R.carX<=240?1:-1;                /* pass on the open side */
     if(R.carX+sideSign*sep>414||R.carX+sideSign*sep<66) sideSign=-sideSign;
     var sideX=R.carX+sideSign*sep;
-    var sideMix=clamp((30-Math.abs(gap))/14,0,1);
+    var sideMix=clamp((34-Math.abs(gap))/16,0,1);
     sideMix=sideMix*sideMix*(3-2*sideMix);       /* smoothstep */
     tx=lerp(aheadX,sideX,sideMix);
-  } else showRival=false;
-  if(showRival){
+  }else showRival=false;
+  function drawRival(){
+    if(!showRival) return;
     if(R.phase==="count"||Math.abs(tx-R.rivalX)>190){
       R.rivalX=tx; R.rivalY=ty; R.rivalW=tw;
-    } else {
-      var k=0.35;
-      R.rivalX+=(tx-R.rivalX)*k; R.rivalY+=(ty-R.rivalY)*k; R.rivalW+=(tw-R.rivalW)*k;
+    }else{
+      var kk=0.35;
+      R.rivalX+=(tx-R.rivalX)*kk; R.rivalY+=(ty-R.rivalY)*kk;
+      R.rivalW+=(tw-R.rivalW)*kk;
     }
-    /* hard guarantee: alongside (|gap|<=20) the sprite rectangles
-       never overlap — push the rival out to full separation */
+    /* hard guarantee: alongside (|gap|<=20) the sprite
+       rectangles never overlap -- push the rival out to full
+       separation, on whichever side has room */
     if(R.phase!=="count"&&Math.abs(gap)<=20){
-      var minSep=(124+R.rivalW)/2+8;
-      var pcxNow=R.carX;
-      if(Math.abs(R.rivalX-pcxNow)<minSep){
-        var sgn=R.rivalX>=pcxNow?1:-1;
-        if(pcxNow+sgn*minSep>416||pcxNow+sgn*minSep<64) sgn=-sgn;
-        R.rivalX=pcxNow+sgn*minSep;
+      var minSep=(84+R.rivalW)/2+8;
+      if(Math.abs(R.rivalX-R.carX)<minSep){
+        var sgn=R.rivalX>=R.carX?1:-1;
+        if(R.carX+sgn*minSep>416||R.carX+sgn*minSep<64) sgn=-sgn;
+        R.rivalX=R.carX+sgn*minSep;
       }
     }
     var rBob=Math.sin(R.t*28)*0.7;
-    drawSprite(R.rival.img,R.rivalX,R.rivalY+rBob,R.rivalW);
+    var rbox=drawSprite(R.rival.img,R.rivalX,R.rivalY+rBob,R.rivalW);
+    if(rbox&&time!=="day"&&imgOk){ /* taillight glow after dark */
+      ctx.fillStyle="rgba(255,60,60,.4)";
+      ctx.beginPath();
+      ctx.arc(rbox.left+rbox.w*0.22,rbox.top+rbox.h*0.42,Math.max(2,rbox.w*0.07),0,7);
+      ctx.arc(rbox.left+rbox.w*0.78,rbox.top+rbox.h*0.42,Math.max(2,rbox.w*0.07),0,7);
+      ctx.fill();
+    }
   }
+  if(gap>=0||R.phase==="count") drawRival();
   drawParts(R);
   /* tire marks streaming behind the rear tires in hard cornering */
   var csVis=Math.abs(curveSignal(R.x+16));
   if(R.phase==="run"&&(csVis>0.5||err>R.widthHalf)){
     var markA=clamp((csVis-0.4)*0.9+(err>R.widthHalf?0.35:0),0,0.75);
     ctx.fillStyle="rgba(12,13,18,"+markA.toFixed(3)+")";
-    var mkx=R.phase==="count"?240:R.carX;
-    ctx.fillRect(Math.round(mkx-52),256,9,16);
-    ctx.fillRect(Math.round(mkx+43),256,9,16);
+    ctx.fillRect(Math.round(R.carX-34),256,7,16);
+    ctx.fillRect(Math.round(R.carX+27),256,7,16);
     ctx.fillStyle="rgba(12,13,18,"+(markA*0.5).toFixed(3)+")";
-    ctx.fillRect(Math.round(mkx-58),258,5,14);
-    ctx.fillRect(Math.round(mkx+53),258,5,14);
+    ctx.fillRect(Math.round(R.carX-39),258,4,14);
+    ctx.fillRect(Math.round(R.carX+35),258,4,14);
   }
   /* ideal-line glow halo: grows the longer the line is held */
   if(R.phase==="run"&&R.lineGlow>0.05){
-    var gx2=R.carX, gr=58+R.lineGlow*46+Math.sin(R.t*9)*4;
-    var gg=ctx.createRadialGradient(gx2,222,10,gx2,222,gr);
+    var gr3=42+R.lineGlow*36+Math.sin(R.t*9)*3;
+    var gg=ctx.createRadialGradient(R.carX,232,8,R.carX,232,gr3);
     var gc=R.boostT>0?"255,210,63":"110,255,190";
     gg.addColorStop(0,"rgba("+gc+","+(0.30*R.lineGlow).toFixed(3)+")");
     gg.addColorStop(1,"rgba("+gc+",0)");
     ctx.fillStyle=gg;
-    ctx.beginPath(); ctx.arc(gx2,222,gr,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(R.carX,232,gr3,0,7); ctx.fill();
     ctx.strokeStyle="rgba("+gc+","+(0.5*R.lineGlow).toFixed(3)+")";
     ctx.lineWidth=2.5;
-    ctx.beginPath(); ctx.ellipse(gx2,258,62+R.lineGlow*16,9+R.lineGlow*4,0,0,7); ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(R.carX,258,46+R.lineGlow*14,8+R.lineGlow*3,0,0,7);
+    ctx.stroke();
+  }
+  if(imgOk&&time==="night"){ /* headlight pool on the asphalt */
+    ctx.fillStyle="rgba(255,240,190,.10)";
+    ctx.beginPath(); ctx.ellipse(R.carX,244,72,15,0,0,7); ctx.fill();
   }
   /* player car: straight rear, rolling into the curve */
   var braking=err>R.widthHalf&&R.phase==="run";
-  var pcx=R.phase==="count"?240:R.carX;
+  var pcx=R.carX;
   var pBob=R.phase==="count"?Math.sin(R.t*80)*0.8:Math.sin(R.t*30)*0.6;
   ctx.save();
   ctx.translate(pcx,254);
   ctx.rotate(R.roll);
   ctx.translate(-pcx,-254);
-  var box=drawPlayerRear(pcx,258+pBob,124);
-  if(box&&braking){ /* brake-light glow over the straight-rear taillights */
+  var box=drawPlayerRear(pcx,258+pBob,84);
+  if(box&&braking){ /* brake-light glow over the taillights */
     ctx.fillStyle="rgba(255,50,50,.45)";
-    ctx.beginPath(); ctx.arc(box.left+box.w*0.23,box.top+box.h*0.38,9,0,7); ctx.fill();
-    ctx.beginPath(); ctx.arc(box.left+box.w*0.77,box.top+box.h*0.38,9,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(box.left+box.w*0.23,box.top+box.h*0.38,7,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(box.left+box.w*0.77,box.top+box.h*0.38,7,0,7); ctx.fill();
   }
-  if(box&&(R.combo>2.5||R.boostT>0)&&R.phase==="run"){ /* exhaust flame on a held line / boost */
+  if(box&&(R.combo>2.5||R.boostT>0)&&R.phase==="run"){ /* exhaust flame */
     var ex=box.left+box.w*0.74, ey=box.top+box.h*0.97;
     ctx.fillStyle=R.boostT>0?"#ffd23f":"#ff9f43";
-    ctx.fillRect(Math.round(ex-4),Math.round(ey),8,(R.boostT>0?10:5)+Math.random()*6);
+    ctx.fillRect(Math.round(ex-3),Math.round(ey),7,(R.boostT>0?10:5)+Math.random()*6);
     ctx.fillStyle="#ffe9a3";
     ctx.fillRect(Math.round(ex-2),Math.round(ey),4,3+Math.random()*3);
   }
   ctx.restore();
+  if(gap<0&&R.phase!=="count") drawRival();
+  /* roadside objects beside/behind the car sweep past in front */
+  for(var ni=nearObjs.length-1;ni>=0;ni--)
+    drawTougeObj(nearObjs[ni],nearObjs[ni].d-R.x);
   ctx.restore(); /* shake */
   if(R.zoneIdx>=0&&R.phase==="run")
     vignette(0.5+0.18*Math.sin(R.t*6),"60,18,4",270);
