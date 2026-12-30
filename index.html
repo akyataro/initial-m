@@ -9191,9 +9191,12 @@ document.getElementById("backBtn").addEventListener("click",function(){ showPlac
 
 /* ================= story dialogue =================
    Conversation overlay: tap to advance (tap while typing
-   completes the line), typewriter text, hero mouth flaps
+   completes the page), typewriter text, hero mouth flaps
    while his line appears, hero face bottom-left and the
    other speaker bottom-right (dimmed while listening).
+   A newline in the manuscript is a page break: the next
+   line only appears after a tap, on a fresh page, so one
+   screen never stacks several manuscript lines.
    Narration (● in the manuscript) shows no faces. The
    manuscript's 主人公 is replaced by the entered name.
    Skipping takes two taps on the skip button, so a stray
@@ -9415,11 +9418,32 @@ function storyFaceFallback(img){
   });
   if(img.complete&&img.naturalWidth===0) img.src=fb;
 }
+/* typewriter pace: ms per character (was 24, now ~1.75x
+   slower so lines are easier to follow) */
+var STORY_CHAR_MS=42;
+/* Split each manuscript entry at its newlines into one
+   page per line. Speaker, expression and name carry over
+   to every page, so faces stay put while only the text
+   page turns; a tap moves to the next page. */
+function expandStoryPages(messages){
+  var pages=[];
+  messages.forEach(function(m){
+    if(m.w==="card"){ pages.push(m); return; }
+    var parts=String(m.t).split("\n").filter(function(s){
+      return s.length>0;
+    });
+    if(!parts.length) parts=[""];
+    parts.forEach(function(part){
+      pages.push({ w:m.w, t:part, e:m.e, n:m.n });
+    });
+  });
+  return pages;
+}
 function startDialogue(messages,opts){
   opts=opts||{};
   var ov=$("storyOverlay");
   storyDlg={
-    msgs:messages, i:-1, typing:false, fullText:"",
+    msgs:expandStoryPages(messages), i:-1, typing:false, fullText:"",
     timer:null, talkTimer:null, blinkTimer:null,
     enemyWho:opts.enemy||"", enemyExpr:"",
     enemyName:opts.enemy&&STORY_ENEMY[opts.enemy]
@@ -9584,7 +9608,7 @@ function showStoryMessage(){
     textEl.textContent=chars.slice(0,shown).join("");
     textEl.scrollTop=textEl.scrollHeight;
     if(shown>=chars.length) completeStoryLine();
-  },24);
+  },STORY_CHAR_MS);
 }
 function completeStoryLine(){
   var d=storyDlg; if(!d) return;
