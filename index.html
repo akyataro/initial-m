@@ -25,7 +25,8 @@
       var(--bg);
     padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
   }
-  .wrap{ max-width:960px; margin:0 auto; padding:14px 14px 40px; }
+  .wrap{ max-width:960px; margin:0 auto;
+    padding:14px 14px calc(56px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
   .dot{ font-family:"DotGothic16",sans-serif; letter-spacing:.04em; }
   h1,h2,h3{ font-family:"DotGothic16",sans-serif; font-weight:400; }
   button{ font-family:inherit; cursor:pointer; }
@@ -119,9 +120,16 @@
   .car-wrap[data-brake="3"] .caliper{ display:block; transform:scale(1.18,1.1);
     background:linear-gradient(90deg,#fffbe0 0 34%,#f2e600 34% 100%); }
   .tendency .tbars{ display:grid; grid-template-columns:1fr; gap:6px 14px; margin-top:10px; }
+  /* No overscroll-behavior:contain here: the column starts well
+     below the top of the page, so trapping the scroll inside it
+     left its last rows (the nitro-type block) below the fold
+     with no way to bring them up. Let the scroll chain to the
+     page at the end, and keep a spacer after the last row. */
   .garage-right{ max-height:min(80vh,840px); max-height:min(80dvh,840px);
-    overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; padding-right:5px;
+    overflow-y:auto; overflow-x:hidden; padding-right:5px;
+    scroll-padding-bottom:32px;
     scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .garage-right::after{ content:""; display:block; height:36px; }
   .garage-right::-webkit-scrollbar{ width:8px; }
   .garage-right::-webkit-scrollbar-thumb{ background:var(--line); }
   .garage-scroll-hint{ font-size:12px; color:var(--sub); margin:0 0 8px; }
@@ -135,7 +143,7 @@
     .garage-layout{ grid-template-columns:320px minmax(0,1fr); }
   }
   @media (max-width:640px){
-    .wrap{ padding:10px 8px 36px; }
+    .wrap{ padding:10px 8px calc(64px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
     .panel{ padding:10px 8px; }
     .garage-layout{ grid-template-columns:minmax(150px,52%) minmax(0,1fr); gap:6px; }
     .garage-left{ padding:8px 6px; top:6px; }
@@ -153,7 +161,12 @@
     .garage-left .radar-legend{ font-size:10px; white-space:nowrap; }
     .garage-left .radar-legend .sw{ width:10px; margin:0 3px 2px 6px; }
     .garage-left .radar-note{ font-size:10px; }
-    .garage-right{ max-height:min(82vh,840px); max-height:min(82dvh,840px); padding-right:3px; }
+    /* Phones: no inner scroll column at all. The whole page
+       scrolls (the car/radar column stays sticky on the left),
+       so the last row -- the nitro-type block -- can always be
+       scrolled fully into view and tapped. */
+    .garage-right{ max-height:none; overflow:visible; padding-right:0; }
+    .garage-scroll-hint{ display:none; }
     .preset-row button{ min-height:38px; padding:5px 7px; font-size:12px; }
   }
   @media (max-width:360px){
@@ -280,6 +293,56 @@
   .info-table th,.info-table td{ border:1px solid var(--line); padding:5px 7px; text-align:left; }
   .info-table th{ color:var(--ink); background:#0d1226; }
   .info-table tr.cur td{ color:var(--yellow); background:rgba(255,210,63,.08); }
+  .info-table td.num,.info-table th.num{ text-align:right; white-space:nowrap; }
+  @media (max-width:640px){
+    .info-card{ padding:12px 10px 14px; }
+    .info-table{ font-size:11.5px; }
+    .info-table th,.info-table td{ padding:5px 4px; }
+  }
+  /* ---- purchase preview (買う前に購入後を確認) ---- */
+  .buy-card{ width:min(94vw,560px); border-color:var(--yellow);
+    max-height:92vh; max-height:92dvh; }
+  .buy-headline{ font-size:14px; color:var(--sub); line-height:1.7; }
+  .buy-headline b{ color:var(--ink); }
+  .buy-headline .price{ color:var(--yellow); font-family:"DotGothic16",sans-serif; }
+  .buy-radar{ text-align:center; margin-top:4px; }
+  .buy-radar svg{ width:100%; max-width:340px; height:auto; }
+  .buy-legend{ font-size:12px; color:var(--sub); }
+  .buy-legend .sw{ display:inline-block; width:14px; height:4px; vertical-align:middle; margin:0 4px 2px 10px; }
+  .buy-bars{ margin:10px 0 2px; display:grid; gap:7px; }
+  .buy-bar{ display:grid; grid-template-columns:5.2em minmax(0,1fr) auto;
+    align-items:center; gap:8px; font-size:12px; color:var(--sub); }
+  .buy-bar .bname{ color:var(--ink); white-space:nowrap; }
+  .buy-bar .btrack{ position:relative; height:14px; background:#232c57;
+    border:1px solid var(--line); }
+  .buy-bar .bfill{ position:absolute; left:0; top:0; bottom:0; }
+  .buy-bar .bfill.after{ background:var(--yellow); }
+  .buy-bar .bfill.now{ background:var(--cyan); top:3px; bottom:3px; }
+  .buy-bar .bval{ white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .buy-bar .bval b{ color:var(--yellow); font-weight:400; }
+  .delta-up{ color:var(--green); } .delta-down{ color:var(--orange); }
+  .delta-flat{ color:var(--sub); }
+  .buy-actions{ position:sticky; bottom:-16px; display:flex; gap:10px;
+    margin:14px -16px -16px; padding:12px 16px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background:var(--panel); border-top:2px solid var(--line); }
+  @media (max-width:640px){
+    .buy-actions{ bottom:-14px; margin:14px -10px -14px; padding-left:10px; padding-right:10px; }
+    /* keep radar + bars + the numbers table on one phone
+       screen, so the decision needs no scrolling */
+    .buy-card .info-body{ line-height:1.55; }
+    .buy-headline{ font-size:13px; }
+    .buy-radar svg{ max-width:224px; }
+    .buy-bars{ gap:5px; margin:6px 0 0; }
+    .buy-bar{ font-size:11.5px; }
+    .buy-bar .btrack{ height:12px; }
+  }
+  .buy-actions button{ flex:1; min-height:52px; font-size:17px;
+    font-family:"DotGothic16",sans-serif; }
+  .buy-actions .do-buy{ border:0; background:var(--yellow); color:#10162e;
+    box-shadow:0 4px 0 #b98f12; }
+  .buy-actions .do-buy:active{ transform:translateY(3px); box-shadow:0 1px 0 #b98f12; }
+  .buy-actions .cancel-buy{ background:#0d1226; color:var(--ink);
+    border:2px solid var(--line); }
   .part .lvbtns button.locked{ opacity:.38; }
   .part .buyrow{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px;
     padding-top:8px; border-top:1px solid var(--line); font-size:12.5px; color:var(--sub); }
@@ -514,7 +577,7 @@
       </div>
     <section class="panel" aria-label="チューニングショップ">
       <h2>パーツ一覧<button class="plus-btn" type="button" data-info="garage" aria-label="店の詳しい説明">＋</button></h2>
-      <p class="note" id="garageNote">速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。付け替えは無料です。</p>
+      <p class="note" id="garageNote">速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。</p>
       <div class="garage-layout">
         <div class="tendency garage-left" aria-live="polite">
           <div class="car-nameplate shop-plate">
@@ -542,7 +605,7 @@
           <div class="peaky-warn" id="peakyWarn"></div>
         </div>
         <div class="garage-right" id="garageRight">
-          <p class="garage-scroll-hint">パーツ一覧（この欄だけ上下にスクロールできます）</p>
+          <p class="garage-scroll-hint">パーツ一覧（この欄は上下にスクロールできます）</p>
           <div class="preset-row">
             <button type="button" id="presetStock">ノーマルに戻す</button>
             <button type="button" id="presetFull">全部Lv3（フル装備）</button>
@@ -610,6 +673,19 @@
       <button class="info-close" type="button" id="infoClose" aria-label="閉じる">×</button>
     </div>
     <div class="info-body" id="infoBody"></div>
+  </div>
+</div>
+<div class="info-overlay" id="buyOverlay" data-no-hold>
+  <div class="info-card buy-card" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
+    <div class="info-head">
+      <span class="info-title dot" id="buyTitle"></span>
+      <button class="info-close" type="button" id="buyClose" aria-label="買わずに閉じる">×</button>
+    </div>
+    <div class="info-body" id="buyBody"></div>
+    <div class="buy-actions">
+      <button type="button" class="cancel-buy" id="buyCancel">やめる</button>
+      <button type="button" class="do-buy" id="buyConfirm">買う</button>
+    </div>
   </div>
 </div>
 <script>
@@ -1281,9 +1357,9 @@ function noiseBurst(dur, vol, freq){
 /* ================= info dialog (＋ボタン) =================
    Screens stay simple; details live behind each item's ＋. */
 var INFO_STATIC={
-  howtoZero:{ title:"直線バトル", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。中心の狭い<b>金色のジャスト</b>（太い金帯の中心線に、ピストンの水色の線を合わせる）でタップして押し込むほど強いブーストになる。発進からゴールまで約40秒、白線が高速で流れる直線勝負。"+"</p>" },
+  howtoZero:{ title:"直線バトル", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。発進からゴールまで約40秒、白線が高速で流れる直線勝負。"+"</p>" },
   howtoTouge:{ title:"峠バトル", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>さきよみパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
-  garage:{ title:"チューニングショップ", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店の頑固おやじは、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。所有Lv以下の付け替えは無料です。店画面上部のテストモードをONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（OFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
+  garage:{ title:"チューニングショップ", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店の頑固おやじは、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。店画面上部のテストモードをONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（OFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限、報酬は初回クリアのみ。ライバルは直線バトルか峠バトル、どちらか一方の専門です。</p>"
     +"<p>カードの最高速・加速（峠はペース目安・グリップ）は強さの目安です。自分の最高速上限と加速指数は店で確認できます。</p>" }
@@ -1300,17 +1376,84 @@ $("infoOverlay").addEventListener("click",function(e){
   if(e.target===this) closeInfo();
 });
 document.addEventListener("keydown",function(e){
-  if(e.key==="Escape"&&$("infoOverlay").classList.contains("show")) closeInfo();
+  if(e.key!=="Escape") return;
+  if($("buyOverlay").classList.contains("show")) closeBuyPreview();
+  else if($("infoOverlay").classList.contains("show")) closeInfo();
 });
+/* The numbers that actually move with THIS part's level.
+   The old table showed only top speed / accel index for every
+   part, so parts that do not touch those (nitro, clutch,
+   brake...) showed the same number at every Lv -- a display
+   bug only; the real performance always differed by Lv.
+   Each part now lists its own relevant figures, computed from
+   computeTune() with only this part swapped. dir: 1 = up is
+   good, -1 = up is bad, 0 = neutral (used for delta colours
+   in the purchase preview). */
+function tuneWith(partId,lv){
+  var t={}, k;
+  for(k in state.tune) t[k]=state.tune[k];
+  t[partId]=lv;
+  return t;
+}
+function partMetrics(part,tune){
+  var c=computeTune(tune), lv=tune[part.id]||0;
+  function M(label,raw,text,dec,unit,dir){
+    return { label:label, raw:raw, text:text, dec:dec, unit:unit, dir:dir };
+  }
+  function pct(label,ratio,dir,dec){
+    dec=dec||0;
+    return M(label,ratio*100,(ratio*100).toFixed(dec)+"％",dec,"％",dir);
+  }
+  var accel=M("加速指数",c.accelIndex,c.accelIndex.toFixed(1),1,"",1);
+  var top=M("最高速上限",c.topCapKmh,c.topCapKmh.toFixed(1)+"km/h",1,"km/h",1);
+  var zone=pct("ゾーン幅",c.zoneRatio,1);
+  var interval=pct("シフト間隔",c.durScale,0,1);
+  var band=pct("峠の帯幅",c.widthRatio,1);
+  switch(part.id){
+    case "turbo": return [accel,top,zone];
+    case "ecu": return [zone,interval,accel];
+    case "flywheel": return [accel,zone,interval];
+    case "clutch": return [
+      pct("2回目ゾーン",c.downZoneRatio,1),
+      M("ミス失速時間",c.missBogDur,c.missBogDur.toFixed(2)+"秒",2,"秒",-1),
+      pct("ミス時の加速",c.missBogFactor,1) ];
+    case "gear": return [accel,top,interval];
+    case "aero": return [top,accel,band];
+    case "muffler": return [accel,top,pct("峠の伸び",c.tougeMaxMult,1,1)];
+    case "tire": return [band,
+      M("発進の円",c.circleR,Math.round(c.circleR)+"px",0,"px",1), top];
+    /* band width only moves when there is peakiness to cancel,
+       so show needle damping instead: it rises at every Lv */
+    case "susp": return [pct("針の落ち着き",c.needleDamp/1.45,1),zone,interval];
+    case "brake": return [
+      pct("スポット幅",c.spotHalf/0.10,1),
+      M("スポットブースト",c.spotBoostPer*100,
+        (c.spotBoostPer*100).toFixed(1)+"％/個",1,"％",1),
+      accel ];
+    case "light": return [accel,pct("峠の乗り",c.tougeAccelMult,1),
+      M("不安定さ",c.lightNet,c.lightNet.toFixed(1),1,"",-1)];
+    case "nitroLv": {
+      var nt=NITRO_TYPES[state.tune.nitro]||NITRO_TYPES.mid;
+      var dur=lv>0?nt.dur*c.nitroDurMult:0;
+      return [
+        M("ピストン",nitroPistonCount(lv),
+          lv>0?nitroPistonCount(lv)+"回":"なし",0,"回",1),
+        M("噴射の強さ",c.nitroMult,
+          lv>0?"×"+c.nitroMult.toFixed(2):"—",2,"",1),
+        M("噴射時間",dur,lv>0?dur.toFixed(1)+"秒":"—",1,"秒",1) ];
+    }
+    default: return [accel,top];
+  }
+}
 function partInfoHTML(part){
-  var lv=state.tune[part.id], c=computeTune(state.tune), rows="", i, k;
+  var lv=state.tune[part.id], c=computeTune(state.tune), rows="", i;
+  var head=partMetrics(part,tuneWith(part.id,lv));
   for(i=0;i<=3;i++){
-    var t2={}; for(k in state.tune) t2[k]=state.tune[k];
-    t2[part.id]=i;
-    var c2=computeTune(t2);
+    var ms=partMetrics(part,tuneWith(part.id,i));
     rows+="<tr"+(i===lv?' class="cur"':"")+"><td>"+(i===0?"ノーマル":"Lv"+i)
-      +"</td><td>"+part.names[i]+"</td><td>"+Math.round(c2.topCapKmh)
-      +"km/h</td><td>"+Math.round(c2.accelIndex)+"</td></tr>";
+      +"</td><td>"+part.names[i]+"</td>"
+      +ms.map(function(m){ return '<td class="num">'+m.text+"</td>"; }).join("")
+      +"</tr>";
   }
   var pen="";
   if(part.id==="aero") pen=c.aeroPen>0
@@ -1330,8 +1473,15 @@ function partInfoHTML(part){
     +"・Lv2 "+yen(partPrice(part,2))+"・Lv3 "+yen(partPrice(part,3))
     +"（所有Lv以下の付け替えは無料）</p>"
     +'<table class="info-table"><tr><th>段階</th><th>パーツ名</th>'
-    +"<th>最高速上限</th><th>加速指数</th></tr>"+rows+"</table>"
-    +'<p class="info-note">数値は、他のパーツをいまの装備のままこのパーツだけ変えた場合。加速指数はノーマル=100。</p>';
+    +head.map(function(m){ return '<th class="num">'+m.label+"</th>"; }).join("")
+    +"</tr>"+rows+"</table>"
+    +'<p class="info-note">このパーツで実際に変わる数値だけを表示しています（黄色の行がいまの装備）。'
+    +"数値は、他のパーツをいまの装備のままこのパーツだけ変えた場合。"
+    +"加速指数・ゾーン幅・峠の帯幅・スポット幅などはノーマル=100％。"
+    +(part.id==="nitroLv"?"噴射時間は選択中のタイプ（"
+      +(NITRO_TYPES[state.tune.nitro]||NITRO_TYPES.mid).name+"）での長さです。":"")
+    +(part.id==="light"?"不安定さはエアロ／足回りで相殺した後の残りです。":"")
+    +"</p>";
 }
 function tendencyInfoHTML(){
   var c=computeTune(state.tune);
@@ -1365,8 +1515,24 @@ function nitroInfoHTML(){
     +"。Lv2でピストン4回、Lv3で5回に増え、ブーストも強く長くなります。</p>"
     +"<p>発動すると時間がほぼ止まる超スロー＆白黒になり、ピストンが1つずつ落ちてきます。"
     +"落下の速さ・加速のしかた・間隔は毎回少しずつ変わるので、見て反応してください。"
-    +"中心の狭い<b>ジャスト（PERFECT）</b>で決めるほど、連続で決めるほど強いブーストになります"
+    +"ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、"
+    +"ジャスト位置で一番小さくなって中心の円にぴったり重なります。その瞬間にタップしてください。"
+    +"ジャスト（PERFECT）で決めるほど、連続で決めるほど強いブーストになります"
     +"（GOOD／NICEでも少しは噴きます）。</p>";
+  var bottle=PARTS.filter(function(x){ return x.id==="nitroLv"; })[0];
+  html+='<table class="info-table"><tr><th>段階</th><th>パーツ名</th>'
+    +"<th class=\"num\">ピストン</th><th class=\"num\">噴射の強さ</th>"
+    +"<th class=\"num\">噴射時間</th></tr>";
+  for(var i=0;i<=3;i++){
+    var ms=partMetrics(bottle,tuneWith("nitroLv",i));
+    html+="<tr"+(i===lv?' class="cur"':"")+"><td>"+(i===0?"なし":"Lv"+i)
+      +"</td><td>"+bottle.names[i]+"</td>"
+      +ms.map(function(m){ return '<td class="num">'+m.text+"</td>"; }).join("")
+      +"</tr>";
+  }
+  html+="</table>"
+    +'<p class="info-note">噴射時間は選択中のタイプ（'
+    +(NITRO_TYPES[state.tune.nitro]||NITRO_TYPES.mid).name+"）での長さです。</p>";
   Object.keys(NITRO_TYPES).forEach(function(key){
     var n=NITRO_TYPES[key];
     html+="<p><b>"+n.name+"</b>"+(state.tune.nitro===key?"（選択中）":"")
@@ -1485,7 +1651,8 @@ function bindNav(){
     });
   }
   document.addEventListener("keydown",function(e){
-    if(race||$("infoOverlay").classList.contains("show")) return;
+    if(race||$("infoOverlay").classList.contains("show")
+       ||$("buyOverlay").classList.contains("show")) return;
     if(e.key==="Escape"&&currentPlace!=="menu"){ showPlace("menu"); return; }
     if(currentPlace!=="menu") return;
     if(e.key!=="ArrowDown"&&e.key!=="ArrowUp") return;
@@ -1548,6 +1715,125 @@ function updateWallet(){
   var ws=$("walletShop");
   if(ws) ws.textContent="所持金 "+yen(state.wallet);
 }
+/* ---- purchase preview ----
+   Tapping 買う never buys at once: it opens a confirmation
+   showing the radar (current equipment -> after purchase),
+   per-axis bars and this part's own numbers before/after, and
+   only 買う in that dialog spends the money. Swapping between
+   already-owned levels stays instant, and test mode has no
+   buy buttons at all, so neither is affected. */
+var pendingBuy=null;
+function deltaHTML(before,after){
+  var d=after.raw-before.raw;
+  var eps=Math.pow(10,-after.dec)/2;
+  if(Math.abs(d)<eps)
+    return '<span class="delta-flat">±0'+after.unit+"</span>";
+  var cls=after.dir===0?"delta-flat"
+    :((d>0)===(after.dir>0)?"delta-up":"delta-down");
+  return '<span class="'+cls+'">'+(d>0?"+":"-")
+    +Math.abs(d).toFixed(after.dec)+after.unit+"</span>";
+}
+function openBuyPreview(part){
+  if(!part||state.freeMode) return;
+  var nextLv=ownedLv(part.id)+1;
+  if(nextLv>3||!tierUnlocked(nextLv)) return;
+  var price=partPrice(part,nextLv);
+  if(state.wallet<price) return;
+  pendingBuy={ id:part.id, nextLv:nextLv, price:price };
+  var curLv=state.tune[part.id]||0;
+  var afterTune=tuneWith(part.id,nextLv);
+  var curScores=radarScores(state.tune), afterScores=radarScores(afterTune);
+  var before=partMetrics(part,state.tune), after=partMetrics(part,afterTune);
+  $("buyTitle").textContent="買いますか？";
+  var html='<p class="buy-headline"><b>'+part.label+" Lv"+nextLv+" "
+    +part.names[nextLv]+'</b>　<span class="price">'+yen(price)+"</span><br>"
+    +"所持金 "+yen(state.wallet)+" → <b>"+yen(state.wallet-price)+"</b>"
+    +"（購入するとLv"+nextLv+"を装備します。いまの装備は"
+    +(curLv===0?(part.id==="nitroLv"?"未装備":"ノーマル"):"Lv"+curLv)+"）</p>"
+    +"<p>"+part.short
+    +(part.demerit?' <span class="demerit">デメリット：'+part.demerit+"</span>":"")
+    +"</p>"
+    +'<div class="buy-radar" role="img" aria-label="購入前後のレーダーチャート">'
+    +radarSVG([
+      { scores:curScores, fill:"rgba(53,208,230,.22)",
+        stroke:"#35d0e6", width:2, dash:"" },
+      { scores:afterScores, fill:"rgba(255,210,63,.28)",
+        stroke:"#ffd23f", width:2.5, dash:"" }
+    ],"#ffd23f")
+    +'<div class="buy-legend"><span class="sw" style="background:#35d0e6"></span>いまの装備'
+    +'<span class="sw" style="background:#ffd23f"></span>購入後（軸の数字は購入後）</div></div>'
+    +'<div class="buy-bars">';
+  for(var i=0;i<5;i++){
+    var d=afterScores[i]-curScores[i];
+    html+='<div class="buy-bar"><span class="bname">'+RADAR_LABELS[i]+"</span>"
+      +'<span class="btrack"><span class="bfill after" style="width:'
+      +(afterScores[i]/RADAR_MAX*100).toFixed(1)+'%"></span>'
+      +'<span class="bfill now" style="width:'
+      +(curScores[i]/RADAR_MAX*100).toFixed(1)+'%"></span></span>'
+      +'<span class="bval">'+Math.round(curScores[i])+" → <b>"
+      +Math.round(afterScores[i])+"</b> "
+      +deltaHTML({raw:curScores[i]},{raw:afterScores[i],dec:0,unit:"",dir:1})
+      +"</span></div>";
+  }
+  html+="</div>"
+    +'<table class="info-table"><tr><th>このパーツの数値</th>'
+    +'<th class="num">いま</th><th class="num">購入後</th>'
+    +'<th class="num">変化</th></tr>'
+    +before.map(function(m,j){
+      return "<tr><td>"+m.label+'</td><td class="num">'+m.text
+        +'</td><td class="num">'+after[j].text
+        +'</td><td class="num">'+deltaHTML(m,after[j])+"</td></tr>";
+    }).join("")
+    +"</table>"
+    +'<p class="info-note">数値は他のパーツをいまの装備のまま変えた場合（レーダーの軸MAX160）。</p>';
+  $("buyBody").innerHTML=html;
+  $("buyOverlay").classList.add("show");
+  var card=$("buyOverlay").querySelector(".buy-card");
+  if(card) card.scrollTop=0;
+  $("buyConfirm").focus();
+}
+function closeBuyPreview(){
+  pendingBuy=null;
+  $("buyOverlay").classList.remove("show");
+}
+function executePurchase(part){
+  if(!part||state.freeMode) return false;
+  var nextLv=ownedLv(part.id)+1;
+  if(nextLv>3||!tierUnlocked(nextLv)) return false;
+  var price=partPrice(part,nextLv);
+  if(state.wallet<price) return false;
+  state.wallet-=price;
+  state.owned[part.id]=nextLv;
+  state.tune[part.id]=nextLv;
+  if(ownedCountAtLeast(3)>=PARTS.length)
+    oyajiFlash="全部揃えたか……もう俺が教えることはねぇ。行ってこい";
+  else if(nextLv===1&&ownedCountAtLeast(1)>=PARTS.length)
+    oyajiFlash="……ほう、Lv1を全部揃えたか。いい根性だ。Lv2も売ってやる";
+  else if(nextLv===2&&ownedCountAtLeast(2)>=PARTS.length)
+    oyajiFlash="Lv2まで全部揃えたか。……よし、Lv3も売ってやる";
+  else if(part.id==="nitroLv"&&nextLv===1){
+    oyajiFlash="ニトロか！ 初めてのボトルだな。区間でスワイプ、ピストンはジャストで押し込め";
+  }
+  else{
+    var praise=["いい買い物だ","そう、その調子だ","付けた瞬間、違いが分かるはずだ"];
+    var tot=0;
+    PARTS.forEach(function(pp){ tot+=ownedLv(pp.id); });
+    oyajiFlash=praise[tot%praise.length];
+  }
+  saveGame(); renderParts(); renderTendency();
+  return true;
+}
+$("buyCancel").addEventListener("click",closeBuyPreview);
+$("buyClose").addEventListener("click",closeBuyPreview);
+$("buyOverlay").addEventListener("click",function(e){
+  if(e.target===this) closeBuyPreview();
+});
+$("buyConfirm").addEventListener("click",function(){
+  if(!pendingBuy){ closeBuyPreview(); return; }
+  var part=PARTS.filter(function(x){ return x.id===pendingBuy.id; })[0];
+  closeBuyPreview();
+  if(part) executePurchase(part);
+});
 function renderParts(){
   updateWallet();
   var recId=renderOyaji().recId;
@@ -1610,30 +1896,9 @@ function renderParts(){
     buyBtns[b].addEventListener("click",function(){
       var buyId=this.getAttribute("data-buy");
       var part=PARTS.filter(function(x){ return x.id===buyId; })[0];
-      if(!part||state.freeMode) return;
-      var nextLv=ownedLv(part.id)+1;
-      if(nextLv>3||!tierUnlocked(nextLv)) return;
-      var price=partPrice(part,nextLv);
-      if(state.wallet<price) return;
-      state.wallet-=price;
-      state.owned[part.id]=nextLv;
-      state.tune[part.id]=nextLv;
-      if(ownedCountAtLeast(3)>=PARTS.length)
-        oyajiFlash="全部揃えたか……もう俺が教えることはねぇ。行ってこい";
-      else if(nextLv===1&&ownedCountAtLeast(1)>=PARTS.length)
-        oyajiFlash="……ほう、Lv1を全部揃えたか。いい根性だ。Lv2も売ってやる";
-      else if(nextLv===2&&ownedCountAtLeast(2)>=PARTS.length)
-        oyajiFlash="Lv2まで全部揃えたか。……よし、Lv3も売ってやる";
-      else if(part.id==="nitroLv"&&nextLv===1){
-        oyajiFlash="ニトロか！ 初めてのボトルだな。区間でスワイプ、ピストンはジャストで押し込め";
-      }
-      else{
-        var praise=["いい買い物だ","そう、その調子だ","付けた瞬間、違いが分かるはずだ"];
-        var tot=0;
-        PARTS.forEach(function(pp){ tot+=ownedLv(pp.id); });
-        oyajiFlash=praise[tot%praise.length];
-      }
-      saveGame(); renderParts(); renderTendency();
+      /* never buy at once: show the after-purchase radar and
+         numbers first, 買う/やめる in the preview decides */
+      if(part) openBuyPreview(part);
     });
   }
   /* nitro type (timing) selector: no bottle, no type to pick.
@@ -1660,17 +1925,23 @@ function renderParts(){
     });
   }
 }
-function radarSVG(){
-  var stock={}, full={};
-  PARTS.forEach(function(part){ stock[part.id]=0; full[part.id]=3; });
-  var series=[
-    { scores:radarScores(full),  fill:"rgba(255,159,67,.16)",
-      stroke:"#ff9f43", width:2, dash:' stroke-dasharray="5 4"' },
-    { scores:radarScores(stock), fill:"rgba(138,147,184,.20)",
-      stroke:"#8a93b8", width:2, dash:"" },
-    { scores:radarScores(state.tune), fill:"rgba(53,208,230,.30)",
-      stroke:"#35d0e6", width:2.5, dash:"" }
-  ];
+/* series: polygons back-to-front; axis labels show the LAST
+   series' scores. No argument = the shop chart (initial /
+   current / all-Lv3). The purchase preview passes its own
+   current -> after pair. */
+function radarSVG(series,labelColor){
+  if(!series){
+    var stock={}, full={};
+    PARTS.forEach(function(part){ stock[part.id]=0; full[part.id]=3; });
+    series=[
+      { scores:radarScores(full),  fill:"rgba(255,159,67,.16)",
+        stroke:"#ff9f43", width:2, dash:' stroke-dasharray="5 4"' },
+      { scores:radarScores(stock), fill:"rgba(138,147,184,.20)",
+        stroke:"#8a93b8", width:2, dash:"" },
+      { scores:radarScores(state.tune), fill:"rgba(53,208,230,.30)",
+        stroke:"#35d0e6", width:2.5, dash:"" }
+    ];
+  }
   var cx=148, cy=118, R=74, i, k;
   function pt(axis,val){
     var a=-Math.PI/2+axis*2*Math.PI/5, r=R*val/RADAR_MAX;
@@ -1692,14 +1963,14 @@ function radarSVG(){
     svg+='<polygon points="'+pts.join(" ")+'" fill="'+sr.fill
       +'" stroke="'+sr.stroke+'" stroke-width="'+sr.width+'"'+sr.dash+'/>';
   });
-  var cur=series[2].scores;
+  var cur=series[series.length-1].scores;
   for(i=0;i<5;i++){
     var a=-Math.PI/2+i*2*Math.PI/5;
     var lx=cx+(R+14)*Math.cos(a), ly=cy+(R+13)*Math.sin(a)+4;
     var anchor=Math.abs(Math.cos(a))<0.3?"middle":(Math.cos(a)>0?"start":"end");
     svg+='<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anchor
       +'" font-size="11.5" fill="#eef1ff">'+RADAR_LABELS[i]
-      +' <tspan fill="#35d0e6">'+Math.round(cur[i])+'</tspan></text>';
+      +' <tspan fill="'+(labelColor||"#35d0e6")+'">'+Math.round(cur[i])+'</tspan></text>';
   }
   return svg+"</svg>";
 }
@@ -1746,7 +2017,7 @@ function renderModeControls(){
   });
   $("garageNote").innerHTML=state.freeMode
     ? '<b>テストモード中</b>：全パーツ付け替え放題。所持金・所有Lvは変わりません。'
-    : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。付け替えは無料です。';
+    : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。';
 }
 function bindTuning(){
   function preset(map){
@@ -4264,6 +4535,70 @@ function drawJustZone(R,cx,zc,perfH,halfW,boreW,prox,inPerf,hy){
        are the tap signal */
   }
 }
+/* Approach circle (rhythm-game style), the main timing read:
+   a ring centred on the just area that shrinks as the piston
+   head closes in and is smallest -- exactly overlapping the
+   fixed gold target circle -- at the just position. Radius is
+   driven by the head's distance from the centre (the same
+   distance the judgement uses), so it shrinks monotonically on
+   the way in, bottoms out at the centre, and grows again if
+   the head runs past. Judgement itself is unchanged. */
+function drawApproachCircle(R,cx,zc,dist,prox,inPerf){
+  var targetR=19;
+  var ratio=clamp(dist/0.62,0,1);
+  var r=targetR+54*Math.pow(ratio,0.72);
+  var pulse=0.55+0.45*Math.sin(R.t*(7+16*prox));
+  /* cyan far away, gold as it closes, white inside the just */
+  var cr=Math.round(127+128*prox), cg=Math.round(231-17*prox),
+      cb=Math.round(255-175*prox);
+  var col=inPerf?"255,255,255":cr+","+cg+","+cb;
+  var alpha=0.78+0.22*prox;
+  ctx.save();
+  ctx.lineCap="round";
+  /* fixed target circle at the just centre */
+  ctx.strokeStyle="rgba(5,8,20,.85)"; ctx.lineWidth=6;
+  ctx.beginPath(); ctx.arc(cx,zc,targetR,0,7); ctx.stroke();
+  ctx.strokeStyle=inPerf?"#ffffff":"#ffd23f"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.arc(cx,zc,targetR,0,7); ctx.stroke();
+  ctx.strokeStyle="rgba(255,246,216,.85)"; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.arc(cx,zc,targetR-3.5,0,7); ctx.stroke();
+  /* shrinking approach ring over it */
+  ctx.strokeStyle="rgba("+col+","+(0.16+0.22*prox*pulse).toFixed(2)+")";
+  ctx.lineWidth=10;
+  ctx.beginPath(); ctx.arc(cx,zc,r,0,7); ctx.stroke();
+  ctx.strokeStyle="rgba(5,8,20,.82)"; ctx.lineWidth=7;
+  ctx.beginPath(); ctx.arc(cx,zc,r,0,7); ctx.stroke();
+  ctx.strokeStyle="rgba("+col+","+alpha.toFixed(2)+")";
+  ctx.lineWidth=inPerf?4.5:3.5;
+  ctx.beginPath(); ctx.arc(cx,zc,r,0,7); ctx.stroke();
+  if(inPerf){
+    ctx.strokeStyle="rgba(255,214,80,"+(0.55+0.45*pulse).toFixed(2)+")";
+    ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(cx,zc,r,0,7); ctx.stroke();
+  }
+  /* diagonal ticks riding on the ring, so the shrink reads
+     even against the piston and the neighbouring frames */
+  ctx.strokeStyle="rgba(5,8,20,.82)"; ctx.lineWidth=5;
+  for(var i=0;i<4;i++){
+    var a=Math.PI/4+i*Math.PI/2, ca=Math.cos(a), sa=Math.sin(a);
+    ctx.beginPath();
+    ctx.moveTo(cx+ca*(r-5),zc+sa*(r-5));
+    ctx.lineTo(cx+ca*(r+6),zc+sa*(r+6));
+    ctx.stroke();
+  }
+  ctx.strokeStyle="rgba("+col+","+alpha.toFixed(2)+")"; ctx.lineWidth=3;
+  for(var j=0;j<4;j++){
+    var a2=Math.PI/4+j*Math.PI/2, ca2=Math.cos(a2), sa2=Math.sin(a2);
+    ctx.beginPath();
+    ctx.moveTo(cx+ca2*(r-5),zc+sa2*(r-5));
+    ctx.lineTo(cx+ca2*(r+6),zc+sa2*(r+6));
+    ctx.stroke();
+  }
+  /* centre dot: the exact just point */
+  ctx.fillStyle=inPerf?"#ffffff":"#ffe678";
+  ctx.beginPath(); ctx.arc(cx,zc,2.6,0,7); ctx.fill();
+  ctx.restore();
+}
 /* one piston from the approved sprite parts: bore backdrop and
    judgement bands, the unit clipped to the bore sliding with
    its head centre on the needle, the hollow frame over it, then
@@ -4402,7 +4737,7 @@ function drawPistons(R){
   ctx.fillStyle="#fff";
   ctx.fillText(sl.phase==="outro"?"ニトロ発動！"
     :(sl.weak?"弱いニトロ機構":"ニトロ機構 Lv"+R.nitroLv)
-     +"　ピストン"+n+"回、金色のジャストで押し込め！",
+     +"　円が重なったらタップ！",
     240,py0+22);
   ctx.textAlign="left";
   /* sprite parts when both images loaded; the head centre then
@@ -4510,6 +4845,10 @@ function drawPistons(R){
     drawJustZone(R,acx,azc,nt.perfHalf*travel,
       spriteMode?frameW/2:27,spriteMode?boreW:42,aprox,
       Math.abs(sl.needle-sl.center)<=nt.perfHalf,ahy);
+    /* approach circle on top of everything: it is the main
+       timing read, shrinking onto the just centre */
+    drawApproachCircle(R,acx,azc,Math.abs(sl.needle-sl.center),aprox,
+      Math.abs(sl.needle-sl.center)<=nt.perfHalf);
   }
   /* hit feel, wordless: flash core, radial spark streaks, a
      horizontal flare and (on a just) a light pillar, scaled
@@ -4600,7 +4939,7 @@ function drawPistons(R){
          :sl.results[j]==="nice"?"△":sl.results[j]==="miss"?"×":"・";
   ctx.fillStyle=sl.comboP>=2?"#ffe678":"#a9e6ff";
   ctx.fillText(pips+(sl.comboP>=2?"　ジャスト ×"+sl.comboP+" 連続！":"")
-    +"　金色のジャストでタップ",240,py0+ph-8);
+    +"　円が一番小さい所でタップ",240,py0+ph-8);
   ctx.textAlign="left";
   ctx.restore();
 }
