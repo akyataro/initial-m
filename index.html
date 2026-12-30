@@ -439,6 +439,116 @@
     padding:3px 10px; font-family:"DotGothic16",sans-serif; white-space:nowrap; }
   .test-badge[hidden]{ display:none; }
 
+  /* ---- story main screen (ゼロヨンチャンプ風ウィンドウ構成) ----
+     上=車とエリア背景（横幅一杯・元の比率のまま cover）/
+     中央=家の背景＋主人公立ち絵（靴下）/ 顔ウィンドウを
+     中央に半分被せ、その右にエリア・所持金を左右に並べる /
+     下=「どこに行きますか？」＋選択肢（セリフ表示にも使う）。
+     全ウィンドウ共通枠：金属プレート地＋金縁＋四隅ネジ。
+     スクロールなしで1画面に収めるため、メニュー時は
+     コンポジション全体を画面高さに合わせて縮める。 */
+  body.menu-mode{ padding-bottom:0; }
+  body.menu-mode .wrap{ max-width:100%;
+    padding:6px 6px calc(6px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  #menuScreen{ container-type:inline-size;
+    display:flex; flex-direction:column; gap:6px; margin:0 auto;
+    width:min(100%, 640px, calc((100vh - 40px) * .66));
+    width:min(100%, 640px, calc((100dvh - 40px) * .66));
+    height:calc(100vh - 12px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    height:calc(100dvh - 12px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  .win{ position:relative; overflow:hidden;
+    border:3px solid #c8a45f; outline:2px solid #000;
+    background-color:#171c30;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 6px, transparent 6px 12px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,.30) 0 6px, transparent 6px 12px);
+    box-shadow:inset 0 0 0 2px #0b0e1e, inset 0 0 0 4px rgba(200,164,95,.38),
+      0 6px 18px rgba(0,0,0,.5); }
+  /* four corner screws */
+  .win::after{ content:""; position:absolute; inset:0; z-index:6;
+    pointer-events:none;
+    background:
+      radial-gradient(circle at 11px 11px, #eef1f8 0 2.4px, #79839c 3px 4.2px, rgba(0,0,0,.55) 4.8px, transparent 5.6px),
+      radial-gradient(circle at calc(100% - 11px) 11px, #eef1f8 0 2.4px, #79839c 3px 4.2px, rgba(0,0,0,.55) 4.8px, transparent 5.6px),
+      radial-gradient(circle at 11px calc(100% - 11px), #eef1f8 0 2.4px, #79839c 3px 4.2px, rgba(0,0,0,.55) 4.8px, transparent 5.6px),
+      radial-gradient(circle at calc(100% - 11px) calc(100% - 11px), #eef1f8 0 2.4px, #79839c 3px 4.2px, rgba(0,0,0,.55) 4.8px, transparent 5.6px); }
+  /* top window: car + area background, full width, no squash */
+  #menuScreen .story-top{ flex:0 0 28%; min-height:0; }
+  #menuScreen .story-top img.bg{ width:100%; height:100%;
+    aspect-ratio:auto; object-fit:cover; object-position:45% 50%; }
+  #menuScreen .story-top .car-wrap{ left:23%; bottom:8%; width:54%; }
+  /* maker / model plate keeps its original stacked form */
+  #menuScreen .menu-plate{ top:10px; left:10px; z-index:3; }
+  #menuScreen .menu-plate .maker{ font-size:11px; font-size:3cqw; }
+  #menuScreen .menu-plate .cname{ font-size:24px; font-size:6.4cqw; }
+  #menuScreen .menu-plate .grade{ font-size:11px; font-size:3cqw; }
+  /* centre window: home background + standing hero (socks) */
+  .story-mid{ flex:1 1 auto; min-height:0;
+    display:flex; flex-direction:column; }
+  .story-home{ flex:1 1 0; min-height:0; }
+  .story-home img.home-bg{ position:absolute; inset:0;
+    width:100%; height:100%; object-fit:cover;
+    object-position:58% 50%; image-rendering:pixelated; }
+  .story-home img.hero-stand{ position:absolute; z-index:2;
+    right:6%; bottom:3%; height:72%; width:auto;
+    image-rendering:pixelated;
+    filter:drop-shadow(3px 3px 0 rgba(0,0,0,.35)); }
+  /* face window overlaps the centre window by half;
+     area + wallet sit side by side to its right */
+  .story-row{ display:flex; gap:6px; align-items:flex-end;
+    position:relative; z-index:7;
+    margin-top:-52px; margin-top:-14.5cqw; }
+  .story-face{ flex:0 0 29%; flex-basis:29cqw;
+    height:104px; height:29cqw; }
+  .story-face img{ display:block; width:100%; height:100%;
+    object-fit:cover; object-position:50% 38%;
+    image-rendering:pixelated; }
+  .story-info{ flex:1 1 0; min-width:0;
+    height:50px; height:13.5cqw;
+    display:flex; align-items:center; justify-content:center;
+    padding:0 6px; text-align:center; }
+  .story-info .area{ font-size:20px; font-size:5.4cqw; color:#fff;
+    text-shadow:2px 2px 0 #000; white-space:nowrap; }
+  #menuScreen .story-info .wallet{ margin:0; padding:0;
+    background:none; border:0; color:var(--green);
+    font-size:21px; font-size:5.6cqw; white-space:nowrap;
+    text-shadow:2px 2px 0 #000; }
+  /* bottom window: prompt / dialogue + choices */
+  .story-bottom{ flex:0 0 29%; min-height:0;
+    display:flex; flex-direction:column;
+    padding:14px 22px; padding:3.4cqw 6cqw; }
+  .story-prompt{ margin:0; font-size:21px; font-size:5.6cqw;
+    line-height:1.35; text-shadow:2px 2px 0 #000; }
+  #menuScreen .cmd-menu{ margin:5px 0 0; margin-top:1.2cqw;
+    background:none; border:0; box-shadow:none; padding:0; }
+  #menuScreen .cmd-btn{ font-size:21px; font-size:5.6cqw;
+    min-height:44px; min-height:max(44px, 9cqw);
+    padding:5px 8px 5px 34px; padding:1.2cqw 2cqw 1.2cqw 9cqw;
+    align-items:center; }
+  #menuScreen .cmd-btn::before{ left:10px; left:2.6cqw;
+    font-size:18px; font-size:4.8cqw; }
+  #menuScreen .cmd-btn.sel{ color:#ffe9a8; }
+  #menuScreen .cmd-btn.sel::before{ opacity:1; }
+  #menuScreen .cmd-btn:hover, #menuScreen .cmd-btn:focus-visible{
+    background:rgba(255,210,63,.10);
+    outline:2px solid rgba(200,164,95,.75); outline-offset:-2px; }
+  #testBadgeMenu{ position:absolute; top:8px; right:8px; z-index:8; }
+  /* story images failed to load: fall back to the plain
+     car + area/wallet + commands layout */
+  #menuScreen.story-fallback .story-home,
+  #menuScreen.story-fallback .story-face{ display:none; }
+  #menuScreen.story-fallback .story-mid{ flex:0 0 auto; }
+  #menuScreen.story-fallback .story-row{ margin-top:0; }
+  #menuScreen.story-fallback .story-top{ flex:1 1 auto; }
+  #menuScreen.story-fallback .story-bottom{ flex:0 0 32%; }
+  /* short / landscape screens: let it scroll rather than crush */
+  @media (max-height:560px){
+    #menuScreen{ height:auto; width:min(100%,520px); }
+    #menuScreen .story-top{ flex:none; aspect-ratio:16/8.6; }
+    .story-home{ flex:none; aspect-ratio:16/9; }
+    .story-bottom{ flex:none; }
+  }
+
   /* ---- race screen ---- */
   #raceScreen{ display:none; flex-direction:column; justify-content:center;
     min-height:calc(100vh - 28px); min-height:calc(100dvh - 28px); }
@@ -533,14 +643,15 @@
   }
 </style>
 </head>
-<body>
+<body class="menu-mode">
 <div class="wrap">
 
   <!-- ===== HOME ===== -->
   <div id="homeScreen">
-    <!-- ===== MENU: car + wallet + commands ===== -->
+    <!-- ===== MENU (story layout): car window / home window +
+         face window / area + wallet / prompt + commands ===== -->
     <div id="menuScreen">
-    <div class="hero">
+    <div class="hero win story-top">
       <img class="bg" id="menuBgImg" src="assets/menu-bg-tomiya.png" alt="富谷しんまちの白壁土蔵と熊野神社の鳥居、七ッ森の山並みのドット絵背景">
       <div class="car-wrap" id="heroCar" data-brake="0">
         <img class="car-sprite side" id="heroCarImg" src="assets/sonica-side-a0-t0-v2.png" alt="青いダイハツ・ソニカの粗いドット絵（横向き）">
@@ -552,16 +663,34 @@
         <span class="grade" data-car="grade">RSリミテッド（青・FF）</span>
       </div>
     </div>
-    <div class="hero-cap">
-      <span class="area dot" id="areaName">富谷エリア</span>
-      <span class="test-badge" id="testBadgeMenu" hidden>テストモード中</span>
-      <span class="wallet dot" id="wallet">所持金 0円</span>
+    <div class="story-mid">
+      <div class="win story-home">
+        <img class="home-bg" id="homeBgImg" src="assets/story/bg-home.png" alt="主人公の家のリビング（マンションの室内）のドット絵背景">
+        <img class="hero-stand" id="heroStandImg" src="assets/story/hero-stand-socks.png" alt="赤いジャケットの主人公の立ち絵（室内なので靴下）">
+      </div>
+      <div class="story-row">
+        <div class="win story-face">
+          <img id="heroFaceImg" src="assets/story/hero-face-normal.png" alt="主人公の顔アップ">
+        </div>
+        <div class="win story-info">
+          <span class="area dot" id="areaName">富谷エリア</span>
+        </div>
+        <div class="win story-info">
+          <span class="wallet dot" id="wallet" aria-label="所持金">¥0</span>
+        </div>
+      </div>
     </div>
+    <div class="win story-bottom">
+      <span class="test-badge" id="testBadgeMenu" hidden>テストモード中</span>
+      <!-- prompt doubles as the dialogue line in story scenes;
+           swap #heroFaceImg src for expression changes -->
+      <p class="story-prompt dot" id="menuPrompt">どこに行きますか？</p>
       <nav class="cmd-menu" aria-label="コマンド">
-        <button class="cmd-btn" type="button" data-go="shop">店に行く<span class="sub">パーツ購入・チューン</span></button>
-        <button class="cmd-btn" type="button" data-go="town">街に行く<span class="sub">ドラッグレース</span></button>
-        <button class="cmd-btn" type="button" data-go="touge">峠に行く<span class="sub">峠アタック</span></button>
+        <button class="cmd-btn sel" type="button" data-go="shop" aria-label="店に行く（パーツ購入・チューン）">店に行く</button>
+        <button class="cmd-btn" type="button" data-go="town" aria-label="街に行く（ドラッグレース）">街に行く</button>
+        <button class="cmd-btn" type="button" data-go="touge" aria-label="峠に行く（峠アタック）">峠に行く</button>
       </nav>
+    </div>
     </div>
 
     <!-- ===== SHOP ===== -->
@@ -1714,7 +1843,8 @@ function showPlace(place){
   currentPlace=place;
   if(place==="town") rivalMode="zero";
   if(place==="touge") rivalMode="touge";
-  $("menuScreen").style.display=place==="menu"?"block":"none";
+  $("menuScreen").style.display=place==="menu"?"":"none";
+  document.body.classList.toggle("menu-mode",place==="menu");
   $("shopScreen").style.display=place==="shop"?"block":"none";
   $("rivalScreen").style.display=(place==="town"||place==="touge")?"block":"none";
   if(place==="shop"){ oyajiFlash=null; renderParts(); renderTendency(); }
@@ -1722,12 +1852,37 @@ function showPlace(place){
   if(place==="menu") updateWallet();
   window.scrollTo(0,0);
 }
+/* Story main screen: if the home / standing / face art cannot
+   load, drop those windows and fall back to the plain
+   car + area/wallet + commands layout. */
+function initStoryFallback(){
+  var menu=$("menuScreen"); if(!menu) return;
+  ["homeBgImg","heroStandImg","heroFaceImg"].forEach(function(id){
+    var img=$(id); if(!img) return;
+    function fail(){ menu.classList.add("story-fallback"); }
+    img.addEventListener("error",fail);
+    if(img.complete&&img.naturalWidth===0) fail();
+  });
+}
 function bindNav(){
+  initStoryFallback();
   var btns=document.querySelectorAll("[data-go]");
   for(var i=0;i<btns.length;i++){
     btns[i].addEventListener("click",function(){
       showPlace(this.getAttribute("data-go"));
     });
+  }
+  /* ▶ cursor follows hover / focus / arrow keys on the menu */
+  var cmds=document.querySelectorAll(".cmd-btn");
+  function selectCmd(el){
+    for(var j=0;j<cmds.length;j++)
+      cmds[j].classList.toggle("sel",cmds[j]===el);
+  }
+  for(var k=0;k<cmds.length;k++){
+    cmds[k].addEventListener("mouseenter",function(){ selectCmd(this); });
+    cmds[k].addEventListener("focus",function(){ selectCmd(this); });
+    cmds[k].addEventListener("touchstart",function(){ selectCmd(this); },
+      {passive:true});
   }
   document.addEventListener("keydown",function(e){
     if(race||$("infoOverlay").classList.contains("show")
@@ -1790,7 +1945,11 @@ function renderHome(){
   }
 }
 function updateWallet(){
-  $("wallet").textContent="所持金 "+yen(state.wallet);
+  /* menu wallet window shows the ¥ amount (story layout);
+     the shop keeps the 所持金 wording */
+  var w=$("wallet");
+  w.textContent="¥"+state.wallet.toLocaleString("ja-JP");
+  w.setAttribute("aria-label","所持金 "+yen(state.wallet));
   var ws=$("walletShop");
   if(ws) ws.textContent="所持金 "+yen(state.wallet);
 }
