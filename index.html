@@ -493,11 +493,6 @@
     right:6%; bottom:3%; height:72%; width:auto;
     image-rendering:pixelated;
     filter:drop-shadow(3px 3px 0 rgba(0,0,0,.35)); }
-  /* blink frame: same box as the standing hero (same 132x360
-     sprite), stacked exactly on top and flashed for ~0.12s,
-     so the character never shifts */
-  .story-home img.hero-blink{ z-index:3; opacity:0; pointer-events:none; }
-  .story-home img.hero-blink.on{ opacity:1; }
   /* face window overlaps the centre window by half;
      area + wallet sit side by side to its right */
   .story-row{ display:flex; gap:6px; align-items:flex-end;
@@ -510,7 +505,7 @@
     image-rendering:pixelated; }
   /* blink / talking frames: same 184x184 face sprite, stacked
      exactly over the base face and flashed on top, so the
-     head never shifts (same trick as the standing blink) */
+     head never shifts */
   .story-face img.face-overlay{ position:absolute; inset:0;
     opacity:0; pointer-events:none; }
   .story-face img.face-overlay.on{ opacity:1; }
@@ -682,13 +677,12 @@
       <div class="win story-home">
         <img class="home-bg" id="homeBgImg" src="assets/story/bg-home.png" alt="主人公の家のリビング（マンションの室内）のドット絵背景">
         <img class="hero-stand" id="heroStandImg" src="assets/story/hero-stand-socks.png" alt="赤いジャケットの主人公の立ち絵（室内なので靴下）">
-        <img class="hero-stand hero-blink" id="heroStandBlink" src="assets/story/hero-stand-blink.png" alt="" aria-hidden="true">
       </div>
       <div class="story-row">
         <div class="win story-face">
           <img id="heroFaceImg" src="assets/story/hero-face-normal.png" alt="主人公の顔アップ">
-          <img class="face-overlay" id="heroFaceTalk" src="assets/story/hero-face-talk.png" alt="" aria-hidden="true">
-          <img class="face-overlay" id="heroFaceBlink" src="assets/story/hero-face-blink.png" alt="" aria-hidden="true">
+          <img class="face-overlay" id="heroFaceTalk" src="assets/story/hero-face-talk.png" data-fallback-src="assets/story/顔口パク.png" alt="" aria-hidden="true">
+          <img class="face-overlay" id="heroFaceBlink" src="assets/story/hero-face-blink.png" data-fallback-src="assets/story/顔瞬き.png" alt="" aria-hidden="true">
         </div>
         <div class="win story-info">
           <span class="area dot" id="areaName">富谷エリア</span>
@@ -1882,35 +1876,48 @@ function initStoryFallback(){
     if(img.complete&&img.naturalWidth===0) fail();
   });
 }
-/* Hero blinking (standing sprite + face window): the
-   eyes-closed sprite sits exactly over the normal one (same
-   size/position) and flashes on top, so the head never
-   shifts. Timing is deliberately irregular, like a person:
-   the gap to the next blink is 2-5s (two averaged randoms,
-   so mid-length gaps are commonest and very short / very
-   long ones are rarer), the eyes stay shut 0.10-0.15s
-   (varied every blink), and about one blink in seven is a
-   double blink. A shared lock means the standing sprite and
-   the face window never blink at the same moment; whichever
-   loses the race retries after a short random pause instead
-   of falling into step. If a blink sprite cannot load, that
-   one simply never blinks. */
+/* Face blink / talk overlays: on the GitHub copy these two
+   sprites were uploaded under Japanese file names
+   (顔瞬き.png / 顔口パク.png), so if the English name 404s,
+   retry with the data-fallback-src name. Without this the
+   blink sprite never loads and the face never blinks. */
+function initFaceOverlayFallback(){
+  ["heroFaceBlink","heroFaceTalk"].forEach(function(id){
+    var img=$(id); if(!img) return;
+    var fb=img.getAttribute("data-fallback-src");
+    if(!fb) return;
+    function retry(){
+      if(img.getAttribute("src")===fb) return;
+      img.src=fb;
+    }
+    img.addEventListener("error",retry);
+    if(img.complete&&img.naturalWidth===0) retry();
+  });
+}
+/* Hero blinking (face window only; the standing sprite
+   does not blink): the eyes-closed sprite sits exactly over
+   the normal face (same size/position) and flashes on top,
+   so the head never shifts. Timing is deliberately
+   irregular, like a person: the gap to the next blink is
+   2-5s (two averaged randoms, so mid-length gaps are
+   commonest and very short / very long ones are rarer),
+   the eyes stay shut 0.10-0.15s (varied every blink), and
+   about one blink in seven is a double blink. If the blink
+   sprite cannot load, the face simply never blinks. */
 function heroReducedMotion(){
   return !!(window.matchMedia&&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
-var heroBlinkBusy=false;
 function heroBlinkGap(){
   return 2000+((Math.random()+Math.random())/2)*3000;
 }
 function heroBlinkClosedMs(){
   return 100+Math.random()*50;
 }
-/* extraBlocked: optional fn, true while this blinker must
-   hold off (the face window uses it for expressions and
-   mouth-flapping, so blinking never fights talking).
-   firstGap: [min,max] ms to the very first blink, used to
-   start the two blinkers out of step with each other. */
+/* extraBlocked: optional fn, true while blinking must
+   hold off (expressions and mouth-flapping, so blinking
+   never fights talking).
+   firstGap: [min,max] ms to the very first blink. */
 function initHeroBlinker(id,extraBlocked,firstGap){
   var blink=$(id); if(!blink) return;
   if(heroReducedMotion()) return;
@@ -1920,11 +1927,10 @@ function initHeroBlinker(id,extraBlocked,firstGap){
   if(blink.complete) mark();
   function blocked(){
     return !ready||currentPlace!=="menu"||document.hidden||
-      heroBlinkBusy||(extraBlocked&&extraBlocked());
+      (extraBlocked&&extraBlocked());
   }
   function schedule(ms){ setTimeout(blinkOnce,ms); }
   function finish(){
-    heroBlinkBusy=false;
     schedule(heroBlinkGap());
   }
   function closeOnce(done){
@@ -1941,7 +1947,6 @@ function initHeroBlinker(id,extraBlocked,firstGap){
          whatever blocked it */
       schedule(350+Math.random()*650); return;
     }
-    heroBlinkBusy=true;
     closeOnce(function(){
       /* occasional double blink */
       if(Math.random()<.15){
@@ -1956,9 +1961,6 @@ function initHeroBlinker(id,extraBlocked,firstGap){
     });
   }
   schedule(firstGap[0]+Math.random()*(firstGap[1]-firstGap[0]));
-}
-function initHeroBlink(){
-  initHeroBlinker("heroStandBlink",null,[1800,3400]);
 }
 /* ---- hero face window: expressions / blink / talking ----
    Expressions swap the base face; the blink (eyes closed)
@@ -2034,17 +2036,15 @@ function showHeroLine(text,opts){
   },opts.speed||55);
 }
 function initHeroFaceBlink(){
-  /* first blink comes sooner than the standing hero's, so
-     the two rhythms start out of step; after that both use
-     the same irregular 2-5s gap. Held off while an
-     expression is showing or the mouth is flapping. */
+  /* irregular 2-5s gap; held off while an expression is
+     showing or the mouth is flapping. */
   initHeroBlinker("heroFaceBlink",function(){
     return heroFaceExpr!=="normal"||!!heroTalkTimer;
   },[900,1800]);
 }
 function bindNav(){
   initStoryFallback();
-  initHeroBlink();
+  initFaceOverlayFallback();
   initHeroFaceBlink();
   var btns=document.querySelectorAll("[data-go]");
   for(var i=0;i<btns.length;i++){
