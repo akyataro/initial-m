@@ -1882,47 +1882,83 @@ function initStoryFallback(){
     if(img.complete&&img.naturalWidth===0) fail();
   });
 }
-/* Standing hero blinks: the eyes-closed sprite sits exactly
-   over the normal one (same size/position) and is shown for
-   ~0.12s every few seconds. If it cannot load, no blinking.
-   The face window blinks the same way, on its own offset
-   timing, and the two never blink at the same moment. */
+/* Hero blinking (standing sprite + face window): the
+   eyes-closed sprite sits exactly over the normal one (same
+   size/position) and flashes on top, so the head never
+   shifts. Timing is deliberately irregular, like a person:
+   the gap to the next blink is 2-5s (two averaged randoms,
+   so mid-length gaps are commonest and very short / very
+   long ones are rarer), the eyes stay shut 0.10-0.15s
+   (varied every blink), and about one blink in seven is a
+   double blink. A shared lock means the standing sprite and
+   the face window never blink at the same moment; whichever
+   loses the race retries after a short random pause instead
+   of falling into step. If a blink sprite cannot load, that
+   one simply never blinks. */
 function heroReducedMotion(){
   return !!(window.matchMedia&&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
-function initHeroBlink(){
-  var blink=$("heroStandBlink"); if(!blink) return;
+var heroBlinkBusy=false;
+function heroBlinkGap(){
+  return 2000+((Math.random()+Math.random())/2)*3000;
+}
+function heroBlinkClosedMs(){
+  return 100+Math.random()*50;
+}
+/* extraBlocked: optional fn, true while this blinker must
+   hold off (the face window uses it for expressions and
+   mouth-flapping, so blinking never fights talking).
+   firstGap: [min,max] ms to the very first blink, used to
+   start the two blinkers out of step with each other. */
+function initHeroBlinker(id,extraBlocked,firstGap){
+  var blink=$(id); if(!blink) return;
   if(heroReducedMotion()) return;
   var ready=false;
   function mark(){ ready=blink.naturalWidth>0; }
   blink.addEventListener("load",mark);
   if(blink.complete) mark();
-  function schedule(){
-    setTimeout(blinkOnce,2400+Math.random()*2400);
+  function blocked(){
+    return !ready||currentPlace!=="menu"||document.hidden||
+      heroBlinkBusy||(extraBlocked&&extraBlocked());
   }
-  function blinkOnce(){
-    var faceBlink=$("heroFaceBlink");
-    if(!ready||currentPlace!=="menu"||document.hidden||
-       (faceBlink&&faceBlink.classList.contains("on"))){
-      setTimeout(blinkOnce,900); return;
-    }
+  function schedule(ms){ setTimeout(blinkOnce,ms); }
+  function finish(){
+    heroBlinkBusy=false;
+    schedule(heroBlinkGap());
+  }
+  function closeOnce(done){
     blink.classList.add("on");
     setTimeout(function(){
       blink.classList.remove("on");
-      /* occasional double blink */
-      if(Math.random()<.18){
-        setTimeout(function(){
-          if(currentPlace!=="menu"||document.hidden){ schedule(); return; }
-          blink.classList.add("on");
-          setTimeout(function(){
-            blink.classList.remove("on"); schedule();
-          },120);
-        },170);
-      }else schedule();
-    },120);
+      done();
+    },heroBlinkClosedMs());
   }
-  schedule();
+  function blinkOnce(){
+    if(blocked()){
+      /* hold off, then retry soon at a random moment so a
+         blocked blink does not land in lockstep with
+         whatever blocked it */
+      schedule(350+Math.random()*650); return;
+    }
+    heroBlinkBusy=true;
+    closeOnce(function(){
+      /* occasional double blink */
+      if(Math.random()<.15){
+        setTimeout(function(){
+          if(currentPlace!=="menu"||document.hidden||
+             (extraBlocked&&extraBlocked())){
+            finish(); return;
+          }
+          closeOnce(finish);
+        },140+Math.random()*90);
+      }else finish();
+    });
+  }
+  schedule(firstGap[0]+Math.random()*(firstGap[1]-firstGap[0]));
+}
+function initHeroBlink(){
+  initHeroBlinker("heroStandBlink",null,[1800,3400]);
 }
 /* ---- hero face window: expressions / blink / talking ----
    Expressions swap the base face; the blink (eyes closed)
@@ -1956,6 +1992,9 @@ function startHeroTalk(){
   if(heroFaceExpr!=="normal"||heroTalkTimer||heroReducedMotion()) return;
   var talk=$("heroFaceTalk");
   if(!talk||talk.naturalWidth===0) return;
+  /* if a blink is mid-flash, open the eyes so the closed-eye
+     frame never sits over the flapping mouth */
+  var blink=$("heroFaceBlink"); if(blink) blink.classList.remove("on");
   var open=true;
   talk.classList.add("on");
   heroTalkTimer=setInterval(function(){
@@ -1995,44 +2034,13 @@ function showHeroLine(text,opts){
   },opts.speed||55);
 }
 function initHeroFaceBlink(){
-  var blink=$("heroFaceBlink"); if(!blink) return;
-  if(heroReducedMotion()) return;
-  var ready=false;
-  function mark(){ ready=blink.naturalWidth>0; }
-  blink.addEventListener("load",mark);
-  if(blink.complete) mark();
-  function schedule(first){
-    /* first blink comes sooner than the standing hero's, so
-       the two rhythms start out of step with each other */
-    setTimeout(blinkOnce,first?1200+Math.random()*900
-                               :2600+Math.random()*2600);
-  }
-  function blinkOnce(){
-    var standBlink=$("heroStandBlink");
-    if(!ready||currentPlace!=="menu"||document.hidden||
-       heroFaceExpr!=="normal"||heroTalkTimer||
-       (standBlink&&standBlink.classList.contains("on"))){
-      setTimeout(blinkOnce,800); return;
-    }
-    blink.classList.add("on");
-    setTimeout(function(){
-      blink.classList.remove("on");
-      /* occasional double blink */
-      if(Math.random()<.18){
-        setTimeout(function(){
-          if(currentPlace!=="menu"||document.hidden||
-             heroFaceExpr!=="normal"||heroTalkTimer){
-            schedule(); return;
-          }
-          blink.classList.add("on");
-          setTimeout(function(){
-            blink.classList.remove("on"); schedule();
-          },120);
-        },170);
-      }else schedule();
-    },120);
-  }
-  schedule(true);
+  /* first blink comes sooner than the standing hero's, so
+     the two rhythms start out of step; after that both use
+     the same irregular 2-5s gap. Held off while an
+     expression is showing or the mouth is flapping. */
+  initHeroBlinker("heroFaceBlink",function(){
+    return heroFaceExpr!=="normal"||!!heroTalkTimer;
+  },[900,1800]);
 }
 function bindNav(){
   initStoryFallback();
