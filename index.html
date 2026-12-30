@@ -706,39 +706,42 @@
 <script>
 "use strict";
 /* ================= data ================= */
-/* Balance (simulated, straight battle): no 400m limit any more --
-   the internal course is 1120m (never shown; progress bar and
-   GOAL only) and the clock that matters runs from launch, about
-   40 seconds to the goal. Eight gears now, and the rev needle
-   rises slowly in every gear (stock: 3.1-3.8s up to the perfect
-   zone plus ~1.0s falling back to the bottom zone, one full
-   shift cycle every ~4.1-4.8s; needle speed set per gear
-   rather than tied to road speed). The tap zones sit further
-   out than before -- bottom centre 0.30 -> 0.18, top centres
-   +0.02 -- and the needle crosses them faster (top-zone speed
-   ~+27% stock, PERFECT window ~59ms vs ~75ms in 1st gear;
-   falling speed ~+14%), so PERFECT is a touch harder while
-   the cycle length and rival staging stay put (re-simulated:
-   perfect stock still loses to Haruto, nitro Lv1 perfect
-   still beats him and still cannot reach Gensan). The seven
-   shifts are
-   spread across the whole race: perfect stock play engages at
-   roughly 4.2 / 8.8 / 13.5 / 18.4 / 27.8 / 32.5 / 37.0s (the
-   5th-gear interval includes the mid-nitro piston slow
-   motion), finishing in ~39.6-39.9s from launch with only ~3s
-   in top gear -- no long stretch of just watching. The gauge
-   FX (glow, rings, particles, trail) never touches needle
-   timing; there is no travelling orb on the gauge (it read as
-   a ping-pong ball rallying and made shifts look frantic).
-   Top speed reaches ~207km/h stock (cap ~215).
+/* Balance (simulated, straight battle): course length lives on
+   the area (AREAS.course, never shown; progress bar and GOAL
+   only) and grows with the cars -- Tomiya 1200m now, mid areas
+   ~1600m, final ~2100m -- back-calculated so a full-tune car
+   (~300km/h in the final area) still drives ~30 seconds to the
+   goal instead of the race shrinking as cars get faster. The
+   Sonica is deliberately slow stock: top-speed cap ~150km/h,
+   full tune ~185km/h. Simulated perfect play on the Tomiya
+   course: stock ~39.9s from launch (top ~150km/h), good play
+   (PERFECT+GOOD shifts) ~40.6s; full tune ~29.4s of driving
+   (top ~185km/h) -- the displayed time with nitro Lv3 reads
+   ~33.9s because the piston slow motion (~4.5s net) counts on
+   the race clock while the world crawls, for both cars. Eight
+   gears, and the rev needle rises slowly in every gear (stock:
+   3.1-3.8s up to the perfect zone plus ~1.0s falling back to
+   the bottom zone, one full shift cycle every ~4.1-4.8s;
+   needle speed set per gear rather than tied to road speed).
+   The tap zones sit far out -- bottom centre 0.18, top centres
+   0.93-0.98 -- and the needle crosses them fast (PERFECT
+   window ~59ms in 1st gear stock). The seven shifts are spread
+   across the whole race: perfect stock play engages at roughly
+   4.1 / 8.7 / 13.4 / 18.2 / 23.0 / 27.7 / 32.1s, so top gear
+   is only the last stretch. The gauge FX (glow, rings,
+   particles, trail) never touches needle timing; there is no
+   travelling orb on the gauge (it read as a ping-pong ball
+   rallying and made shifts look frantic).
    Nitro is NOT fitted stock: with no nitro at all, even
-   perfect stock play loses to Haruto by ~1.4s (good play by
-   ~2s), and one light part alone (ECU Lv1) still does not
+   perfect stock play loses to Haruto by ~0.7s (good play by
+   ~1.4s), and one light part alone (ECU Lv1) still does not
    reach him. Buying nitro Lv1 is the early-game treat: with
-   perfect shifts and all-perfect pistons it beats Haruto by
-   ~0.5s, good play (PERFECT+GOOD shifts, 1 PERFECT + 2 GOOD
-   pistons) falls ~0.3s short, and Gensan stays ~0.5-1.2s out
-   of reach on nitro Lv1 alone -- no leapfrogging. Piston
+   perfect shifts and all-perfect pistons (mid type) it beats
+   Haruto by ~0.3s, good play (PERFECT+GOOD shifts, 1 PERFECT
+   + 2 GOOD pistons) falls ~0.2s short, and Gensan stays ~0.8s
+   out of reach on nitro Lv1 alone -- no leapfrogging; he
+   needs a real tune on top (turbo+ECU with the nitro wins by
+   ~0.5s). Yume needs a little more again. Piston
    count is set by the bottle level (Lv1 = 3 taps, Lv2 = 4,
    Lv3 = 5) and the boost grows with it; the PERFECT (just)
    zone is narrow, and each piston falls at its own speed,
@@ -750,10 +753,13 @@
    the shift into that gear and closing as the revs approach
    the next shift, with a big approach warning, a pulsing
    edge-glow "now" signal with a remaining gauge, and a missed
-   notice. The front type is a touch stronger for good play,
-   the last type rewards a clean finish; all three keep the
-   staging above once each type's slow-motion length is
-   counted against the rival too. A false start
+   notice. Type strength is balanced at the new speeds (the
+   early front shot is short, because a boost at low speed
+   carries the whole race; the late last shot is cap-bound
+   until the car is tuned): front/mid/last Lv1 perfect play
+   lands within ~0.7s of each other and all keep the staging
+   above once each type's slow-motion length is counted
+   against the rival too. A false start
    (releasing before green) costs a fixed 0.85s launch delay
    after green and then launches automatically -- no second
    release needed. Touge course is 1400m, about a
@@ -796,7 +802,7 @@ var RIVALS = [
     car:"スズキ アルトワークス（チューニング済み）", img:"assets/rival-alto.png", hint:"推奨：ニトロ Lv1（初期は付いてない！）＋ピストンを決める。か、ターボ／ギア＋もう一品", reward:30000,
     quote:"「青信号の瞬間だけは、誰にも負けないつもりだよ」",
     winQuote:"「うわ、負けた……発進は勝ってたのに」", loseQuote:"「ほらね、青信号は俺のものだって」",
-    A:3.27, vmax:54, react:0.16 },
+    A:3.52, vmax:44, react:0.16 },
   { id:"michiru", name:"「鼻歌の」ミチル", mode:"touge", venue:"将監トンネル方面",
     car:"ダイハツ ミラジーノ（チューニング済み）", img:"assets/rival-gino-rear-v2.png", hint:"推奨：タイヤ Lv1 か 足回り Lv1", reward:45000,
     quote:"「エンジンの音、いい音階だね。鼻歌が合っちゃう」",
@@ -806,7 +812,7 @@ var RIVALS = [
     car:"スズキ キャリイ（魔改造）", img:"assets/rival-carry.png", hint:"推奨：ターボ＋ECUのセット。攻めだけ盛るとゾーンが狭くてミス連発", reward:60000,
     quote:"「荷台は空っぽだ。積んでるのはターボだけだよ」",
     winQuote:"「まいった。明日は白菜積んで出直すよ」", loseQuote:"「軽トラ舐めんなよ、若いの」",
-    A:3.63, vmax:53.5, react:0.28 },
+    A:3.80, vmax:45, react:0.28 },
   { id:"fumie", name:"「安全運転の」フミエ", mode:"touge", venue:"大沢峠",
     car:"トヨタ ヴィッツ（チューニング済み）", img:"assets/rival-vitz-rear-v2.png", hint:"推奨：タイヤ＋足回り（エアロの針の暴れも消せる）、ブレーキでスポットも", reward:80000,
     quote:"「あらあら、急がなくても峠は逃げませんよ」",
@@ -816,7 +822,7 @@ var RIVALS = [
     car:"ホンダ ビート（フルチューン）", img:"assets/rival-beat.png", hint:"推奨：攻め＋制御パーツ（ECU／クラッチ）＋完璧なシフトとニトロ", reward:100000,
     quote:"「……ん。スタートの瞬間だけ、起こして」",
     winQuote:"「……負けた。じゃあ、寝るね」", loseQuote:"「……勝った。じゃあ、寝るね」",
-    A:3.47, vmax:58.5, react:0.12 },
+    A:3.60, vmax:48.5, react:0.12 },
   { id:"iwao", name:"「鉄壁の」岩男", mode:"touge", boss:true, venue:"大沢峠〜将監トンネル",
     car:"スバル インプレッサ WRX（フルチューン）", img:"assets/rival-impreza-rear-v2.png", hint:"推奨：タイヤ・足回り・ブレーキを上げて、エアロ／ECUで伸びも", reward:150000,
     quote:"「富谷の峠は、そう簡単には通さん」",
@@ -844,11 +850,17 @@ function renderCarName(){
 }
 /* Areas: each area carries its own menu background (drawn in the
    game's coarse pixel style, road along the lower third so the car
-   sits on it). Add future areas here and switch state.areaId; the
-   menu background and area label follow via renderArea(). If an
-   area background fails to load, the old generic one is used. */
+   sits on it) and its straight-battle course length. Courses grow
+   with the cars: Tomiya 1200m (Sonica stock ~150km/h / full tune
+   ~185km/h), mid areas ~1600m, the final area ~2100m for a
+   ~300km/h full-tune car -- so a full-tune run stays around
+   30 seconds of driving in every area instead of shrinking as
+   the cars get faster. Add future areas here and switch
+   state.areaId; the menu background and area label follow via
+   renderArea(). If an area background fails to load, the old
+   generic one is used. */
 var AREAS={
-  tomiya:{ name:"富谷エリア", menuBg:"assets/menu-bg-tomiya.png",
+  tomiya:{ name:"富谷エリア", course:1200, menuBg:"assets/menu-bg-tomiya.png",
     menuBgAlt:"富谷しんまちの白壁土蔵と熊野神社の鳥居、七ッ森の山並みのドット絵背景" }
 };
 var MENU_BG_FALLBACK="assets/menu-bg.webp";
@@ -1025,27 +1037,30 @@ function computeTune(t){
      dip by aero or gear, brake's accel dip by muffler. Full
      equipment keeps no stat demerit at all. Each demerit alone
      is small enough that the car is still faster overall in
-     that part's discipline (aero Lv3 alone: top cap +12km/h,
+     that part's discipline (aero Lv3 alone: top cap +14km/h,
      accel -1.5%, simulated faster than stock). Top speed grows
      with gear (accel AND top speed), aero and the power parts
-     (turbo / ECU / muffler / lightweight): stock cap 215km/h,
-     aero Lv3 alone 227km/h, full equipment ~246km/h. */
+     (turbo / ECU / muffler / lightweight): stock cap ~150km/h,
+     aero Lv3 alone ~164km/h, full equipment ~185km/h. Power
+     and accel coefficients are sized so full equipment
+     (accel index ~245) drives the 1200m Tomiya course in
+     ~29.4s while stock perfect play takes ~39.9s. */
   var aeroPen=Math.max(0,aero-muffler);
   var tirePen=Math.max(0,tire-Math.max(aero,gear));
   var brakePen=Math.max(0,brake-muffler);
-  var power=1 + 0.036*ecu + 0.075*turbo + 0.018*muffler;
-  var accelMult=(1+0.035*gear)*(1+0.032*flywheel)*(1-0.005*aeroPen)
-               *(1+0.014*muffler)*(1-0.006*brakePen)*(1+0.022*light);
-  var topMult=(1+0.009*gear)*(1+0.019*aero)*(1-0.008*tirePen)
-             *(1+0.008*turbo)*(1+0.0035*ecu)*(1+0.003*muffler)
-             *(1+0.003*light);
+  var power=1 + 0.054*ecu + 0.113*turbo + 0.027*muffler;
+  var accelMult=(1+0.053*gear)*(1+0.048*flywheel)*(1-0.005*aeroPen)
+               *(1+0.021*muffler)*(1-0.006*brakePen)*(1+0.033*light);
+  var topMult=(1+0.015*gear)*(1+0.031*aero)*(1-0.012*tirePen)
+             *(1+0.012*turbo)*(1+0.005*ecu)*(1+0.004*muffler)
+             *(1+0.004*light);
   var widthHalf=Math.min(0.46,(0.24+0.075*tire+0.005*aero)*bandFactor);
   var needleReact=1+0.18*tougeNet;
   return {
     power: power,
     accelMult: accelMult,
     topMult: topMult,
-    topCapKmh: 212*1.015*topMult, /* straight-battle top-speed cap */
+    topCapKmh: 148*1.015*topMult, /* straight-battle top-speed cap: stock ~150, full ~185 */
     accelIndex: power*accelMult*100, /* stock = 100 */
     aeroPen: aeroPen, tirePen: tirePen, brakePen: brakePen,
     /* shift gauge: ease = needle surge through the zones,
@@ -1100,22 +1115,25 @@ function computeTune(t){
   };
 }
 /* Radar axes: accel / top speed / touge grip / stability /
-   operability, all computed from the equipment. Scores keep
-   their old meaning (stock Sonica 36-52, full tune low 60s-low
-   70s -- about the middle of the next candidate cars), but the
-   axis maximum is RADAR_MAX=160, so a full-tune Sonica fills
-   only about half the chart. Many much faster cars are coming;
-   their scores can grow toward 160 without ever rescaling the
-   axes. Operability follows the shift-zone width, so peaky-only
-   builds collapse it and counter parts bring it back. */
+   operability, all computed from the equipment. Scores are
+   anchored to the Sonica's new speed scale (stock 36-52 with
+   accel/top at 38 for the ~150km/h stock cap, full tune
+   low-50s to low-70s at ~185km/h -- about the middle of the
+   next candidate cars), but the axis maximum is
+   RADAR_MAX=160, so a full-tune Sonica fills only about half
+   the chart. Many much faster cars are coming (final area
+   ~300km/h); their scores can grow toward 160 without ever
+   rescaling the axes. Operability follows the shift-zone
+   width, so peaky-only builds collapse it and counter parts
+   bring it back. */
 var RADAR_MAX=160;
 var RADAR_LABELS=["加速","最高速","峠グリップ","安定","操作性"];
 function radarScores(t){
   var c=computeTune(t);
   function g(k){ return t[k]||0; }
   return [
-    clamp(38+(c.accelIndex/100-1)*32+g("nitroLv")*1.5,4,RADAR_MAX),
-    clamp(38+(c.topCapKmh-215.2)*0.9,4,RADAR_MAX),
+    clamp(38+(c.accelIndex/100-1)*19+g("nitroLv")*1.5,4,RADAR_MAX),
+    clamp(38+(c.topCapKmh-150.2)*0.8,4,RADAR_MAX),
     clamp(36+g("tire")*6+g("susp")*2+g("brake")*1.8+g("aero")*0.8
              +g("light")*2.2-c.tougeNet*1.5,4,RADAR_MAX),
     clamp(48+g("susp")*5+g("ecu")*1.5+g("clutch")*1
@@ -1143,13 +1161,13 @@ function radarScores(t){
    approach circle merges is readable; the judgement widths
    themselves are unchanged. */
 var NITRO_TYPES={
-  front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:0.95, dur:3.0,
+  front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:0.80, dur:1.8,
           sweep:1.38, perfHalf:0.055, goodHalf:0.19, niceHalf:0.28,
-          short:"3速で使用可・短く強めに噴く", eff:"3速で使用可（シフト直後を避けて開く）。落下は速め、ジャストは狭い。序盤に短く強めに噴く。" },
-  mid:{ name:"中盤ロング型", gear:4, lo:0.31, hi:0.43, add:0.75, dur:5.5,
+          short:"3速で使用可・短く鋭く噴く", eff:"3速で使用可（シフト直後を避けて開く）。落下は速め、ジャストは狭い。序盤に短く鋭く噴く（低速でのブーストは長く効く）。" },
+  mid:{ name:"中盤ロング型", gear:4, lo:0.31, hi:0.43, add:1.35, dur:5.5,
         sweep:1.19, perfHalf:0.070, goodHalf:0.22, niceHalf:0.31,
         short:"5速で使用可・長く穏やかに噴く", eff:"5速で使用可（シフト直後を避けて開く）。落下はゆっくりめ、ジャストは3タイプで一番広い（それでも狭い）。中盤に長く穏やかに噴く。" },
-  last:{ name:"終盤ラスト型", gear:5, lo:0.46, hi:0.58, add:1.45, dur:4.0,
+  last:{ name:"終盤ラスト型", gear:5, lo:0.46, hi:0.58, add:2.60, dur:4.0,
          sweep:1.01, perfHalf:0.048, goodHalf:0.17, niceHalf:0.26,
          short:"6速で使用可・強く短く噴く", eff:"6速で使用可（シフト直後を避けて開く）。落下が最も速くジャストも一番狭い。終盤に強く短く噴く。" }
 };
@@ -1408,7 +1426,7 @@ function noiseBurst(dur, vol, freq){
 /* ================= info dialog (＋ボタン) =================
    Screens stay simple; details live behind each item's ＋. */
 var INFO_STATIC={
-  howtoZero:{ title:"直線バトル", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。発進からゴールまで約40秒、白線が高速で流れる直線勝負。"+"</p>" },
+  howtoZero:{ title:"直線バトル", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。発進からゴールまでノーマルで約40秒（チューンするほど短くなる）、白線が高速で流れる直線勝負。"+"</p>" },
   howtoTouge:{ title:"峠バトル", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>さきよみパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
   garage:{ title:"チューニングショップ", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店の頑固おやじは、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。店画面上部のテストモードをONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（OFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>" },
@@ -1511,7 +1529,7 @@ function partInfoHTML(part){
     ? "いまのデメリット：加速 -"+(c.aeroPen*0.5).toFixed(1)+"％（マフラーをLv"+lv+"まで上げると帳消し）"
     : (lv>0?"加速のデメリットは帳消し済みです。":"");
   if(part.id==="tire") pen=c.tirePen>0
-    ? "いまのデメリット：最高速 -"+(c.tirePen*0.8).toFixed(1)+"％（エアロかギアをLv"+lv+"まで上げると帳消し）"
+    ? "いまのデメリット：最高速 -"+(c.tirePen*1.2).toFixed(1)+"％（エアロかギアをLv"+lv+"まで上げると帳消し）"
     : (lv>0?"最高速のデメリットは帳消し済みです。":"");
   if(part.id==="brake") pen=c.brakePen>0
     ? "いまのデメリット：加速 -"+(c.brakePen*0.6).toFixed(1)+"％（マフラーをLv"+lv+"まで上げると帳消し）"
@@ -1536,7 +1554,7 @@ function partInfoHTML(part){
 }
 function tendencyInfoHTML(){
   var c=computeTune(state.tune);
-  return "<p>最高速上限 <b>"+Math.round(c.topCapKmh)+"km/h</b>（ノーマル215km/h）／加速指数 <b>"
+  return "<p>最高速上限 <b>"+Math.round(c.topCapKmh)+"km/h</b>（ノーマル150km/h）／加速指数 <b>"
     +Math.round(c.accelIndex)+"</b>（ノーマル=100）</p>"
     +"<p>シフト判定ゾーン幅：ノーマル比 <b>"+Math.round(c.zoneRatio*100)
     +"%</b>（2回目タップ <b>"+Math.round(c.downZoneRatio*100)
@@ -1592,7 +1610,7 @@ function nitroInfoHTML(){
   return html;
 }
 function rivalInfoHTML(r){
-  var stars=r.mode==="zero"?(r.A>=3.6?5:r.A>=3.4?4:3)
+  var stars=r.mode==="zero"?(r.A>=3.75?5:r.A>=3.55?4:3)
                            :(r.pace>=36.5?5:r.pace>=35.8?4:3);
   var starStr="★★★★★".slice(0,stars)+"☆☆☆☆☆".slice(0,5-stars);
   var spec=r.mode==="zero"
@@ -1727,7 +1745,7 @@ function renderHome(){
   var html="";
   RIVALS.filter(function(r){ return r.mode===rivalMode; }).forEach(function(r){
     var done = !!state.cleared[r.id];
-    var stars = r.mode==="zero" ? (r.A>=3.6?5:r.A>=3.4?4:3)
+    var stars = r.mode==="zero" ? (r.A>=3.75?5:r.A>=3.55?4:3)
                                 : (r.pace>=36.5?5:r.pace>=35.8?4:3);
     var starStr="★★★★★".slice(0,stars)+"☆☆☆☆☆".slice(0,5-stars);
     var spec = r.mode==="zero"
@@ -2870,6 +2888,7 @@ function buildControls(mode){
   }
 }
 var kbKeys={};
+var resultKeyGuardUntil=0;
 document.addEventListener("keydown",function(e){
   if($("resultBox").classList.contains("show")) return; /* overlay buttons keep the keyboard */
   if(!race) return;
@@ -2893,6 +2912,12 @@ document.addEventListener("keydown",function(e){
            Enter/Z cannot launch hands-off on green */
         if(e.code==="Space"){ race.beginRev(); race.ballTX=null; race.ballTY=null; }
       }
+      else if(race.phase==="done"){
+        /* skip the goal fade; guard the keyup so the same press
+           cannot activate the result's focused retry button */
+        resultKeyGuardUntil=performance.now()+600;
+        if(race.showResultNow) race.showResultNow();
+      }
       else if(race.slow) race.onPistonTap();
       else if(race.phase==="run") race.onShiftTap();
     }
@@ -2906,6 +2931,8 @@ document.addEventListener("keydown",function(e){
 });
 document.addEventListener("keyup",function(e){
   delete kbKeys[e.code];
+  if((e.code==="Space"||e.code==="Enter")
+     &&performance.now()<resultKeyGuardUntil){ e.preventDefault(); return; }
   if(e.code!=="Space") return;
   if(race&&race.mode==="zero"
      &&(race.phase==="lights"||race.phase==="wait")&&race.revHolding){
@@ -2945,6 +2972,11 @@ window.addEventListener("pointerdown",function(e){
   e.preventDefault();
   audioInit(); if(AC && AC.state==="suspended") AC.resume();
   if(zeroPtr) return;               /* one thumb only */
+  if(race.phase==="done"){
+    /* goal coast-out: any tap jumps straight to the result */
+    if(race.showResultNow) race.showResultNow();
+    return;
+  }
   if(race.phase==="ready"||race.phase==="lights"||race.phase==="wait"){
     /* relative drag: the ball's target follows the thumb's
        movement from where it grabbed, wherever on the page */
@@ -3036,13 +3068,16 @@ $("soundBtn").addEventListener("click",function(){
   else engineSound(0,false);
 });
 
-function showResult(rival, win, rankText, linesHtml){
+function showResult(rival, win, rankText, linesHtml, pre){
   engineSound(0,false);
   clearHold();
   document.body.classList.remove("touge-touch","zero-touch");
   zeroPtr=null;
-  var first = win && !state.cleared[rival.id];
-  if(first){ state.cleared[rival.id]=true; state.wallet+=rival.reward; saveGame(); }
+  /* pre: the straight battle settles the reward at the goal,
+     before its coast-and-fade; the touge grants it here */
+  var first = pre ? pre.first : (win && !state.cleared[rival.id]);
+  if(!pre&&first){ state.cleared[rival.id]=true; state.wallet+=rival.reward; saveGame(); }
+  var walletAfter = pre ? pre.wallet : state.wallet;
   var box=$("resultBox");
   box.className="result show"+(win?"":" lose");
   box.innerHTML = '<div class="result-card"><div class="checker"></div>'
@@ -3050,7 +3085,7 @@ function showResult(rival, win, rankText, linesHtml){
     + '<div class="rank dot">'+rankText+'</div>'
     + '<p class="lines">'+linesHtml+'</p>'
     + '<p class="quote">'+rival.name+' '+ (win?rival.winQuote:rival.loseQuote) +'</p>'
-    + (first ? '<div class="rewardline">初回報酬 <span class="countup" data-val="'+rival.reward+'" data-yen="1">0円</span> ゲット！（所持金 <span class="countup" data-val="'+state.wallet+'" data-yen="1">0円</span>）</div>'
+    + (first ? '<div class="rewardline">初回報酬 <span class="countup" data-val="'+rival.reward+'" data-yen="1">0円</span> ゲット！（所持金 <span class="countup" data-val="'+walletAfter+'" data-yen="1">0円</span>）</div>'
              : (win ? '<div class="rewardline" style="color:var(--sub)">報酬は初回のみ</div>' : ''))
     + (win && rival.boss ? '<p class="quote" style="color:var(--yellow)">富谷エリア制覇！ 次は泉・仙台方面へ――（試作はここまで）</p>' : '')
     + '<div class="btns"><button type="button" class="btn-retry" id="btnRetry">もう一回</button>'
@@ -3090,7 +3125,9 @@ function centerMsg(text,color,size,y){
 
 /* ================= STRAIGHT BATTLE =================
    One-thumb controls, anywhere on the page, about 40 seconds
-   from launch to goal on a long straight (no distance shown).
+   from launch to goal stock (~30s of driving full tune) on a
+   long straight whose length comes from the area (no distance
+   shown).
    Before the start a translucent green circle is shown with a
    small ball that slides with inertia: drag to apply force and
    keep the ball inside the circle while the random-interval
@@ -3116,7 +3153,9 @@ function centerMsg(text,color,size,y){
    calms the needle; turbo/gear/flywheel are peaky (faster
    needle, narrower zones); tire widens the green circle;
    suspension calms the needle and widens the zones. */
-var COURSE=1120; /* internal length only: never displayed */
+/* course length comes from the area (AREAS.course: Tomiya
+   1200m, later areas longer -- see AREAS); internal only,
+   never displayed */
 var PERF_C=[0.94,0.96,0.93,0.97,0.95,0.98,0.96]; /* top-zone center per gear (1->2 .. 7->8), pushed outward */
 var LOW_C=0.18; /* bottom-zone center: pushed well left, where the falling needle is tapped */
 function newZeroRace(rival){
@@ -3125,10 +3164,15 @@ function newZeroRace(rival){
      climb from its post-shift rest (0.18, the bottom zone
      pushed well left) to the perfect zone near the right end
      in each gear -- deliberately slow, so shift timing is
-     spread across the whole ~40s and the last shift lands a
-     few seconds before the goal instead of top gear idling */
-  var tops=[44,70,96,122,150,176,198,212],
-      acc=[3.04,1.87,1.77,1.72,1.67,1.62,1.57,1.47],
+     spread across the whole ~40s (stock) and the last shift
+     lands a few seconds before the goal instead of top gear
+     idling. tops/acc are the Sonica's new speed scale: gear
+     tops to 148km/h (cap ~150 stock, ~185 full tune via
+     topMult) and accel that falls off hard in the high gears,
+     so stock only just reaches its cap at the goal and a
+     nitro shot still has headroom to gain from. */
+  var tops=[33,52,71,90,108,125,139,148],
+      acc=[4.17,2.62,2.18,1.84,1.50,1.12,0.78,0.34],
       gearDur=[3.8,4.3,4.5,4.6,4.6,4.4,4.2];
   /* Shift-gauge difficulty, derived from the parts via
      computeTune(): ease is how
@@ -3179,7 +3223,7 @@ function newZeroRace(rival){
   lightTimes.push(lightTimes[0]+1.0+Math.random()*0.45);
   lightTimes.push(lightTimes[1]+1.0+Math.random()*0.45);
   var R={
-    mode:"zero", rival:rival, phase:"ready", started:false, t:0, lightT:0,
+    mode:"zero", rival:rival, course:currentArea().course||1200, phase:"ready", started:false, t:0, lightT:0,
     lightTimes:lightTimes, greenAt:lightTimes[2]+0.9+Math.random()*1.3,
     lights:0, falseStart:0, launchLock:0, pendingLaunch:false,
     rev:0.12, revHolding:false,
@@ -3206,7 +3250,7 @@ function newZeroRace(rival){
     rA:rival.A*(0.995+Math.random()*0.01), finished:false, wheelRot:0, smoke:[],
     parts:[], puffAcc:0, rPuffAcc:0, squat:0, dive:0, surge:0, flash:0,
     flashColor:"255,255,255", lightPulse:0, won:null, finalTime:0,
-    doneT:0, confettiAcc:0,
+    doneT:0, confettiAcc:0, pendingResult:null, resultShown:false,
     shiftPop:0, gearFlash:"", bgBoost:0, spdGhost:null,
     bgScene:rival.scene||"residential",
     bgTime:["day","dusk","night"][Math.floor(Math.random()*3)],
@@ -3753,7 +3797,7 @@ function newZeroRace(rival){
     if(R.raceT>R.rDelay){
       R.rv+=R.rA*(1-R.rv/rival.vmax)*dt;
       R.rx+=R.rv*dt;
-      if(R.rx>=COURSE&&R.rFinishT===null) R.rFinishT=R.raceT;
+      if(R.rx>=R.course&&R.rFinishT===null) R.rFinishT=R.raceT;
     }
   }
   R.update=function(dt){
@@ -3948,7 +3992,7 @@ function newZeroRace(rival){
       if(R.bogT>0){ R.bogT-=pdt; a*=ct.missBogFactor; }
       if(R.boostT>0){ R.boostT-=pdt; a*=R.boostMult; }
       if(R.nitroT>0){ R.nitroT-=pdt; a+=nitro.add*R.nitroMult; }
-      var vCap=tops[tops.length-1]*1.015; /* ~215km/h ceiling */
+      var vCap=tops[tops.length-1]*1.015; /* ~150km/h stock ceiling, ~185 full tune */
       if(R.v>vCap) a=Math.min(a,(vCap-R.v)*0.5);
       R.v=Math.max(0,R.v+a*pdt);
       R.x+=R.v*pdt;
@@ -3956,19 +4000,27 @@ function newZeroRace(rival){
       R.wheelRot+=(R.v*0.55+(R.spinT>0?14:0))*pdt; /* spokes sweep faster with speed */
       engineSound(R.slow?R.rpmFrac()*(0.22+0.78*R.slow.scale):R.rpmFrac(),true);
 rivalStep(pdt);
-      if(R.x>=COURSE&&!R.finished){
+      if(R.x>=R.course&&!R.finished){
         R.finished=true; R.phase="done";
         finishZero(R);
       }
       return;
     }
     if(R.phase==="done"){
+      /* after the goal: no input needed, both cars coast on
+         past the line (gentle engine braking only) while the
+         scene fades to black over about three seconds, then
+         the result screen. A tap skips straight to it. */
       R.doneT+=dt;
-      R.v*=Math.exp(-0.85*dt); R.rv*=Math.exp(-0.85*dt);
+      R.v*=Math.exp(-0.10*dt); R.rv*=Math.exp(-0.10*dt);
       R.x+=R.v*dt; R.rx+=R.rv*dt;
       R.wheelRot+=R.v*dt*0.55;
       R.scroll+=R.v*13.5*dt;
-      engineSound(clamp(0.15+R.v/90,0,0.6),true);
+      if(R.nitroT>0)R.nitroT-=dt;
+      if(R.boostT>0)R.boostT-=dt;
+      var fadeU=clamp((R.doneT-0.55)/2.45,0,1);
+      engineSound(clamp(0.15+R.v/90,0,0.6)*(1-0.7*fadeU),fadeU<0.97);
+      if(R.doneT>=3.0&&R.showResultNow) R.showResultNow();
       if(Math.random()<dt*10) smokePuff(R,62,243,5,3);
       if(R.won){
         R.confettiAcc+=dt*26;
@@ -3989,7 +4041,7 @@ function pistonCx(n,i){ return 240-(n*78)/2+39+i*78; }
 function finishZero(R){
   var rival=R.rival, pTime=R.raceT;
   var rv=R.rv, rx=R.rx, rt=R.rFinishT!==null?R.rFinishT:R.raceT, dt=0.02;
-  while(rx<COURSE&&rt<90){
+  while(rx<R.course&&rt<90){
     if(rt>R.rDelay){ rv+=R.rA*(1-rv/rival.vmax)*dt; rx+=rv*dt; }
     rt+=dt;
   }
@@ -4018,7 +4070,22 @@ function finishZero(R){
         +(R.nitroGear?(" "+R.nitroGear+"速で "+R.nitroJudge):" 未使用")
       : "ニトロ：未装備（店でLv1を買うと使える）")
     +(R.falseStart?"<br>フライング×"+R.falseStart:"");
-  setTimeout(function(){ if(race===R) showResult(rival,win,rank,lines); },900);
+  /* win/time/reward are settled here, at the goal: the reward
+     is granted now, and the ~3s coast-and-fade (or a tap) only
+     decides when the result screen appears */
+  R.slow=null; /* goal during nitro slow-mo: coast out in real time */
+  var first=win&&!state.cleared[rival.id];
+  if(first){ state.cleared[rival.id]=true; state.wallet+=rival.reward; saveGame(); }
+  R.pendingResult={rival:rival,win:win,rank:rank,lines:lines,
+                   first:first,wallet:state.wallet};
+  R.showResultNow=function(){
+    if(R.resultShown||race!==R||!R.pendingResult) return;
+    R.resultShown=true;
+    var p=R.pendingResult;
+    showResult(p.rival,p.win,p.rank,p.lines,p);
+  };
+  /* safety net if rAF stalls (tab hidden): still land on the result */
+  setTimeout(function(){ if(race===R&&R.showResultNow) R.showResultNow(); },3300);
 }
 /* old shape-drawn background, kept as the fallback when
    the bg object images cannot be loaded */
@@ -4112,7 +4179,7 @@ function drawZero(R){
   }
   var bgImg=drawZeroSceneBg(R);
   var roadY=bgImg?BG_ROAD_Y:146, roadH=bgImg?112:124;
-  var dashLen=clamp(30+R.v*2.1+R.bgBoost*26+(R.nitroT>0?24:0),30,158);
+  var dashLen=clamp(30+R.v*2.6+R.bgBoost*26+(R.nitroT>0?24:0),30,158);
   /* in ultra slow motion the dashes barely move (scroll crawls
      at x0.08) and smear into long fading afterimages -- the
      road itself shows time has almost stopped */
@@ -4146,7 +4213,7 @@ function drawZero(R){
   /* start line, then the checkered goal strip rushing in */
   var startX=118-R.scroll;
   if(startX>-24&&startX<500) px(startX,roadY,8,roadH,"rgba(242,244,250,.85)");
-  var goalX=118+(COURSE-R.x)*13.5;
+  var goalX=118+(R.course-R.x)*13.5;
   if(goalX>-24&&goalX<500){
     for(var fy=0;fy<9;fy++)for(var fx=0;fx<2;fx++)
       px(goalX+fx*8,roadY+fy*roadH/9,8,roadH/9,(fx+fy)%2?"#10162e":"#f2f4fa");
@@ -4230,7 +4297,7 @@ function drawZero(R){
   ctx.restore();
   if((R.phase==="run"||R.phase==="done")&&!R.slow){
     var kmh=R.v*3.6;
-    if(kmh>165) vignette(clamp((kmh-165)/70,0,0.85)+(R.nitroT>0?0.25:0),
+    if(kmh>118) vignette(clamp((kmh-118)/52,0,0.85)+(R.nitroT>0?0.25:0),
       R.nitroT>0?"6,20,50":"4,6,18",270);
   }
   ctx.restore(); /* scene transform */
@@ -4271,9 +4338,9 @@ function drawZero(R){
      stripes while open, orange as it closes, grey once missed
      or used, with the equipped bottle as its icon (no label) */
   px(60,8,360,7,"rgba(10,14,32,.65)");
-  px(60,8,360*clamp(R.x/COURSE,0,1),7,"#35d0e6");
-  px(60+360*clamp(R.rx/COURSE,0,1)-3,5,6,13,"#ff5252");
-  px(60+360*clamp(R.x/COURSE,0,1)-3,5,6,13,"#ffd23f");
+  px(60,8,360*clamp(R.x/R.course,0,1),7,"#35d0e6");
+  px(60+360*clamp(R.rx/R.course,0,1)-3,5,6,13,"#ff5252");
+  px(60+360*clamp(R.x/R.course,0,1)-3,5,6,13,"#ffd23f");
   /* no bottle fitted (Lv0): no nitro segment on the bar at all */
   if(R.nitroLv>0){
   var nw0=60+360*R.nitroType.lo, nw1=60+360*R.nitroType.hi;
@@ -4453,6 +4520,14 @@ function drawZero(R){
     ctx.fillText("タップ2回＝シフト（上端→下端）",12,214);
   }
   if(R.slow) drawPistons(R);
+  /* goal coast-out: hold the GOAL moment briefly, then fade
+     the whole scene to black by ~3s, when the result appears */
+  if(R.phase==="done"){
+    if(R.doneT>0.9&&!R.resultShown)
+      centerMsg("タップで結果へ","rgba(238,241,255,.8)",13,164);
+    var fu=clamp((R.doneT-0.55)/2.45,0,1);
+    if(fu>0) px(0,0,W,H,"rgba(2,3,10,"+(fu*fu*(3-2*fu)).toFixed(3)+")");
+  }
 }
 /* ---- nitro bottle HUD ----
    The equipped nitro part's own image, docked at the right end
@@ -5149,7 +5224,7 @@ function drawLongGauge(R){
      combo / last grade right. The number is the true speed --
      no fake jump on a shift. */
   var popS=R.shiftPop;
-  var hot=R.nitroT>0||R.v*3.6>195;
+  var hot=R.nitroT>0||R.v*3.6>138;
   var gearTxt=(R.phase==="run"||R.phase==="done")?(R.gear+1)+"速":"N";
   ctx.font="15px DotGothic16, sans-serif";
   ctx.fillStyle="#a9b2d8";
