@@ -490,6 +490,100 @@
     .car-card .cspec{ font-size:11.5px; }
     .car-card .cbtn{ font-size:13.5px; min-height:44px; padding:4px 2px; }
   }
+  /* ---- garage exhibit (ガレージ展示): the owned-car lineup
+     under spotlights on a starry night, like the 2026 lineup
+     poster. Unowned cars are silhouettes with a ?. ---- */
+  .exhibit{ margin-top:12px; padding:clamp(20px,4vw,36px) clamp(12px,3vw,30px) 26px;
+    border:2px solid #2a3568;
+    background:
+      radial-gradient(1.5px 1.5px at 12% 9%, rgba(255,240,200,.85) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 32% 5%, rgba(255,255,255,.7) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 58% 11%, rgba(255,240,200,.8) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 79% 6%, rgba(255,255,255,.65) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 91% 14%, rgba(255,240,200,.75) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 44% 16%, rgba(255,255,255,.55) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 6% 34%, rgba(255,255,255,.5) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 95% 42%, rgba(255,240,200,.55) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 18% 62%, rgba(255,255,255,.45) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 86% 72%, rgba(255,255,255,.5) 50%, transparent 51%),
+      radial-gradient(900px 420px at 50% -80px, #16224e 0%, transparent 65%),
+      linear-gradient(#0a1128, #060a1c 70%); }
+  .exhibit-head{ text-align:center; margin-bottom:8px; }
+  .exhibit-title{ margin:0; font-family:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;
+    font-size:clamp(26px,6vw,42px); letter-spacing:.1em; color:#f3ead2;
+    text-shadow:0 2px 14px rgba(255,220,150,.25); }
+  .exhibit-sub{ margin:6px 0 0; color:#b9c2e8; font-size:13px;
+    letter-spacing:.08em; }
+  .exhibit-sub .nowrap{ white-space:nowrap; }
+  .exhibit-sub b{ color:#e8c476; font-weight:600; }
+  .exhibit-msg{ min-height:1.5em; margin:8px 0 0; text-align:center;
+    color:var(--cyan); font-size:13.5px; }
+  .exhibit-grid{ display:grid; grid-template-columns:repeat(3,1fr);
+    gap:30px 16px; margin-top:14px; }
+  @media (max-width:820px){
+    .exhibit-grid{ grid-template-columns:1fr 1fr; gap:26px 10px; } }
+  @media (max-width:540px){
+    .exhibit-grid{ grid-template-columns:1fr; gap:34px 0;
+      max-width:430px; margin-left:auto; margin-right:auto; } }
+  .exhibit-card{ text-align:center; min-width:0; }
+  .exhibit-stage{ position:relative; padding:30px 4px 0;
+    background:radial-gradient(ellipse 72% 52% at 50% 82%,
+      rgba(255,236,180,.20) 0%, rgba(255,236,180,.05) 55%, transparent 72%); }
+  /* spotlight cone from above */
+  .exhibit-stage::before{ content:""; position:absolute; top:0; left:50%;
+    width:78%; height:88%; transform:translateX(-50%);
+    clip-path:polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+    background:linear-gradient(rgba(255,242,205,.13), rgba(255,242,205,0) 78%);
+    pointer-events:none; }
+  .exhibit-card.current .exhibit-stage{
+    background:radial-gradient(ellipse 74% 54% at 50% 82%,
+      rgba(255,214,90,.30) 0%, rgba(255,214,90,.08) 55%, transparent 74%); }
+  .exhibit-stage .car-wrap{ width:96%; margin:0 auto;
+    filter:drop-shadow(0 7px 5px rgba(0,0,0,.55)); }
+  .exhibit-card.locked .car-wrap img.car-sprite{
+    filter:brightness(0) invert(.20) sepia(.4) hue-rotate(190deg); }
+  .exhibit-card.locked .caliper{ display:none !important; }
+  .exhibit-q{ position:absolute; inset:0; display:flex;
+    align-items:center; justify-content:center; z-index:2;
+    font-family:Georgia,"Hiragino Mincho ProN",serif;
+    font-size:64px; color:rgba(232,196,118,.92);
+    text-shadow:0 0 18px rgba(255,214,90,.45), 2px 2px 0 rgba(0,0,0,.6);
+    pointer-events:none; }
+  .exhibit-road{ height:12px; margin-top:2px;
+    border-top:2px solid #46538a;
+    background-image:repeating-linear-gradient(90deg,
+      #8a97c4 0 26px, transparent 26px 46px);
+    background-size:46px 3px; background-position:0 6px;
+    background-repeat:repeat-x; }
+  .exhibit-maker{ margin-top:12px; font-size:11px; color:#8fa0d8;
+    letter-spacing:.3em; }
+  .exhibit-name{ margin:2px 0 0;
+    font-family:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;
+    font-size:clamp(19px,2.6vw,24px); color:#f3ead2; line-height:1.3; }
+  .exhibit-gold{ margin-top:3px; color:#e8c476; font-size:13.5px;
+    letter-spacing:.06em; }
+  .exhibit-spec{ margin-top:7px; font-size:12.5px; color:#a9b2d8;
+    line-height:1.75; }
+  .exhibit-spec b{ color:#eef1ff; }
+  .exhibit-tune{ max-width:230px; margin:8px auto 0; }
+  .exhibit-tune .tlabel2{ display:flex; justify-content:space-between;
+    font-size:11px; color:#8fa0d8; letter-spacing:.08em; }
+  .exhibit-tune .ttrack{ height:5px; margin-top:3px; background:#232c55;
+    border-radius:3px; overflow:hidden; }
+  .exhibit-tune .tfill{ display:block; height:100%;
+    background:linear-gradient(90deg,#b98f3e,#ffd97a); }
+  .exhibit-badge{ display:inline-block; margin-top:10px; padding:2px 12px;
+    border:1px solid #e8c476; color:#ffd97a; font-size:12px;
+    letter-spacing:.18em; font-family:"DotGothic16",sans-serif; }
+  .exhibit-btn{ display:block; margin:10px auto 0; min-height:44px;
+    padding:7px 22px; background:transparent; color:#ffd97a;
+    border:1.5px solid #c8a45f; font-family:"DotGothic16",sans-serif;
+    font-size:14.5px; letter-spacing:.08em; }
+  .exhibit-btn:hover, .exhibit-btn:focus-visible{
+    background:rgba(255,217,122,.14); }
+  .exhibit-btn:active{ background:rgba(255,217,122,.24); }
+  .exhibit-btn:disabled{ border-color:#39415a; color:#77809f;
+    cursor:default; background:transparent; }
   /* menu hero: switch-car button, only when another car can
      actually be driven (owned, or test-owned in test mode) */
   .car-switch-btn{ position:absolute; top:64px; right:10px; z-index:3;
@@ -1601,6 +1695,7 @@
         <button class="cmd-btn" type="button" data-go="town" aria-label="街に行く（ドラッグレース）">街に行く</button>
         <button class="cmd-btn" type="button" data-go="touge" aria-label="峠に行く（峠アタック）">峠に行く<span class="new-badge" hidden>NEW</span></button>
         <button class="cmd-btn" type="button" data-go="baito" aria-label="バイトに行く（お金稼ぎミニゲーム）">バイトに行く<span class="new-badge" hidden>NEW</span></button>
+        <button class="cmd-btn" type="button" data-go="garage" aria-label="ガレージ展示を見る（所有車のラインアップ）">ガレージ展示</button>
       </nav>
       <p class="baito-cap-note" id="baitoCapNote" hidden></p>
       <nav class="cmd-menu" id="baitoCmds" aria-label="バイトの選択" style="display:none">
@@ -1728,6 +1823,22 @@
       <div class="rivals" id="rivalList"></div>
       <p class="future" id="futureLine">中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>インサイト（赤・初代）</b>／<b>S-FR（黄・コンセプト）</b>／<b>アルファロメオ ミト（パールホワイト）</b>。いずれも店で近日公開予定です。</p>
     </section>
+    </div>
+
+    <!-- ===== GARAGE EXHIBIT (ガレージ展示) ===== -->
+    <div id="exhibitScreen" style="display:none">
+      <div class="screen-head">
+        <button class="back-btn" type="button" data-go="menu">◀ 戻る</button>
+        <span class="place-title dot">ガレージ展示</span>
+      </div>
+      <section class="exhibit" aria-label="所有車の展示">
+        <div class="exhibit-head">
+          <h2 class="exhibit-title">TOMIYA CHASER</h2>
+          <p class="exhibit-sub"><span class="nowrap">〜 公道の約束 〜</span>　<span class="nowrap">自車ラインアップ</span>　<b class="nowrap" id="exhibitCount"></b></p>
+          <p class="exhibit-msg" id="exhibitMsg" aria-live="polite"></p>
+        </div>
+        <div class="exhibit-grid" id="exhibitGrid"></div>
+      </section>
     </div>
   </div>
 
@@ -3376,7 +3487,7 @@ var INFO_STATIC={
   howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速く、<b>ど真ん中を糸で通すようにキープ</b>するとさらに伸びる。はみ出すと失速する。画面下の<b>ハンドリングパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。中心に近いほど<b>GOOD→GREAT→PERFECT</b>と判定が上がり、区間出口の<b>ブースト</b>が細かく強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
   garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。お金の稼ぎ方はモードで違います。コネクトモードではVenu 3の歩数・睡眠・活動で稼いだお給料（起動時に明細が出ます）だけです（バイトもライバルの賞金もありません。勝つと撃破バッジとエリア解放が進みます）。ストーリーモードではバイトとライバル報酬だけです。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。テストモードでは、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（店画面上部のスイッチでOFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>"
-    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。5台目の<b>アルファロメオ ミト（パールホワイト）</b>は価格450万円、純正最高速235km/h前後・フルチューン285km/h前後で、S-FRのフルチューンがミトの中間くらいの性能です。ストーリーモードでは解放タイミングがまだ未定なので、いずれも近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。</p>" },
+    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。5台目の<b>アルファロメオ ミト（パールホワイト）</b>は価格450万円、純正最高速235km/h前後・フルチューン285km/h前後で、S-FRのフルチューンがミトの中間くらいの性能です。ストーリーモードでは解放タイミングがまだ未定なので、いずれも近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。メイン画面の<b>「ガレージ展示」</b>では、所有車をスポットライトの下に並べて眺められ（未所有はシルエット＋？）、そこから乗り換えもできます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。カードには顔・車・自分の車とのレーダーチャート比較・ざっくり勝率・この車で倒した回数が表示されます。</p>"
     +"<p>勝率はいまの車と装備でふつうに走った場合の目安です。判定を細かく決めれば、勝率の低い格上にも勝てます。コネクトモードでは賞金はなく、初撃破で撃破バッジが付き、エリアの全員を倒すと次のエリアが開きます（ストーリー／テストでは初回報酬があります）。</p>" },
   areas:{ title:"エリア拡大", body:"<p>コネクトモードは<b>富谷市</b>から始まります。エリアのライバルを<b>全員</b>倒すと、次の宮城の市区町村エリアが解放されます（大和町・大衡村→仙台市泉区→利府町・松島町→大崎市→塩竈市・多賀城市→仙台市中心部→石巻市→隣県方面）。</p>"
@@ -3710,7 +3821,7 @@ function showBaito(id){
 var DEST_LABELS={ shop:"店に行く", touge:"峠に行く", baito:"バイトに行く" };
 function destAllOpen(){ return gameMode==="test"||state.freeMode; }
 function destUnlocked(place){
-  if(place==="town"||place==="menu") return true;
+  if(place==="town"||place==="menu"||place==="garage") return true;
   /* baito: test mode only for now -- the story unlock timing
      is undecided and connect is salary-only, so the baito
      destination never shows in either */
@@ -3804,6 +3915,10 @@ function showPlace(place){
   document.body.classList.toggle("baito-pick",place==="baito");
   $("shopScreen").style.display=place==="shop"?"block":"none";
   $("rivalScreen").style.display=(place==="town"||place==="touge")?"block":"none";
+  $("exhibitScreen").style.display=place==="garage"?"block":"none";
+  /* the exhibit is its own full lineup poster, so the usual
+     car window on top steps aside there */
+  $("topWindow").style.display=place==="garage"?"none":"";
   /* the bottom window doubles as the baito picker */
   $("mainCmds").style.display=place==="baito"?"none":"";
   $("baitoCmds").style.display=place==="baito"?"":"none";
@@ -3824,6 +3939,7 @@ function showPlace(place){
     syncShopStoryUI(); renderParts(); renderTendency();
   }
   if(place==="town"||place==="touge") renderHome();
+  if(place==="garage") renderExhibit();
   if(onMenu){ updateWallet(); renderCmdUnlocks(); }
   window.scrollTo(0,0);
   syncGearBtn();
@@ -4812,6 +4928,114 @@ function switchCar(id){
   saveGame();
   renderParts(); renderTendency(); updateWallet();
   return true;
+}
+/* ---- garage exhibit (ガレージ展示) ----
+   The lineup poster as a screen: every car in side view
+   under a spotlight, owned cars in colour with their name,
+   top speed and tune, unowned cars as a silhouette with a ?.
+   Tapping an owned car switches to it in place. */
+function exhibitWins(id){
+  var total=0, people=0;
+  RIVALS.forEach(function(r){
+    var n=(state.wins[r.id]||{})[id]||0;
+    if(n>0){ total+=n; people++; }
+  });
+  return { total:total, people:people };
+}
+function renderExhibit(){
+  var grid=$("exhibitGrid"); if(!grid) return;
+  var ownedCount=0, html="";
+  CAR_ORDER.forEach(function(id){
+    var car=CARS[id], cs=carState(id), spec=carSpec(id);
+    var cur=id===state.carId;
+    var owned=carDrivable(id);
+    if(owned) ownedCount++;
+    var now=computeTune(cs.tune,id);
+    var tuneSum=0;
+    PARTS.forEach(function(part){ tuneSum+=cs.tune[part.id]||0; });
+    var tuneMax=PARTS.length*3;
+    var tuneLabel=tuneSum===0?"ノーマル"
+      :tuneSum>=tuneMax?"フルチューン"
+      :"チューン中";
+    var wins=exhibitWins(id);
+    html+='<article class="exhibit-card'+(cur?" current":"")
+      +(owned?"":" locked")+'">'
+      +'<div class="exhibit-stage">'
+      +'<div class="car-wrap" data-brake="'+cs.tune.brake
+      +'" data-car-id="'+id+'">'
+      +'<img class="car-sprite side" data-exhibit-img="'+id+'" src="'
+      +carSideSrc(id,owned?cs.tune.aero:0,owned?cs.tune.tire:0)
+      +'" alt="'+(owned?carFullName(car)+"の粗いドット絵（横向き）"
+                        :"未所有の車のシルエット")+'">'
+      +'<span class="caliper rear" aria-hidden="true"></span>'
+      +'<span class="caliper front" aria-hidden="true"></span>'
+      +'</div>'
+      +(owned?"":'<span class="exhibit-q" aria-hidden="true">？</span>')
+      +'</div>'
+      +'<div class="exhibit-road" aria-hidden="true"></div>';
+    if(owned){
+      html+='<div class="exhibit-maker">'+car.maker+'</div>'
+        +'<h3 class="exhibit-name">'+car.name+car.grade+'</h3>'
+        +'<div class="exhibit-gold">'
+        +(id==="sonica"?"はじまりの一台"
+          :(car.price/10000)+"万円")
+        +(state.freeMode&&cs.testOwned&&!cs.owned?"（テスト所有）":"")
+        +'</div>'
+        +'<div class="exhibit-spec">最高速上限 <b>'
+        +Math.round(now.topCapKmh)+'km/h</b>'
+        +'（純正'+Math.round(spec.stockTop)
+        +' → フル'+Math.round(spec.fullTop)+'km/h）<br>'
+        +'加速指数 <b>'+Math.round(now.accelIndex)+'</b>'
+        +(wins.total
+          ?'<br>この車で撃破 <b>'+wins.total+'回</b>（'+wins.people+'人）'
+          :"")
+        +'</div>'
+        +'<div class="exhibit-tune"><div class="tlabel2"><span>'
+        +tuneLabel+'</span><span>Lv合計 '+tuneSum+'／'+tuneMax
+        +'</span></div><div class="ttrack"><span class="tfill" style="width:'
+        +Math.round(tuneSum/tuneMax*100)+'%"></span></div></div>';
+      html+=cur
+        ?'<span class="exhibit-badge">乗車中</span>'
+        :'<button type="button" class="exhibit-btn" data-exhibit-switch="'
+          +id+'">この車に乗り換える</button>';
+    }else{
+      html+='<div class="exhibit-maker">？？？</div>'
+        +'<h3 class="exhibit-name">？？？</h3>'
+        +'<div class="exhibit-gold">未所有</div>'
+        +'<div class="exhibit-spec">'
+        +(carUnlocked(id)
+          ?"店で購入すると展示されます"
+          :"いつか手に入る一台")
+        +'</div>';
+      html+=carUnlocked(id)&&destUnlocked("shop")
+        ?'<button type="button" class="exhibit-btn" data-exhibit-shop="1">'
+          +'店で見る</button>'
+        :'<button type="button" class="exhibit-btn" disabled>未所有</button>';
+    }
+    html+='</article>';
+  });
+  grid.innerHTML=html;
+  var count=$("exhibitCount");
+  if(count) count.textContent="所有 "+ownedCount+"／"+CAR_ORDER.length+"台";
+  grid.querySelectorAll("[data-exhibit-img]").forEach(function(img){
+    var id=img.getAttribute("data-exhibit-img"), cs=carState(id);
+    var owned=carDrivable(id);
+    setImgSrc(img,carSideSrc(id,owned?cs.tune.aero:0,
+                                owned?cs.tune.tire:0));
+  });
+  grid.querySelectorAll("[data-exhibit-switch]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var id=btn.getAttribute("data-exhibit-switch");
+      if(switchCar(id)){
+        renderExhibit();
+        var msg=$("exhibitMsg");
+        if(msg) msg.textContent=carFullName(CARS[id])+"に乗り換えました";
+      }
+    });
+  });
+  grid.querySelectorAll("[data-exhibit-shop]").forEach(function(btn){
+    btn.addEventListener("click",function(){ showPlace("shop"); });
+  });
 }
 /* car purchase uses the same preview dialog as parts:
    current car (current equipment) vs the new car stock */
