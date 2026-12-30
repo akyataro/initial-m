@@ -707,8 +707,8 @@
 "use strict";
 /* ================= data ================= */
 /* Balance (simulated, straight battle): course length lives on
-   the area (AREAS.course, never shown; progress bar and GOAL
-   only) and grows with the cars -- Tomiya 1200m now, mid areas
+   the area (AREAS.course, shown on the rival card and the
+   race header) and grows with the cars -- Tomiya 1200m now, mid areas
    ~1600m, final ~2100m -- back-calculated so a full-tune car
    (~300km/h in the final area) still drives ~30 seconds to the
    goal instead of the race shrinking as cars get faster. The
@@ -875,6 +875,16 @@ function renderArea(){
     if(bg.getAttribute("src")!==MENU_BG_FALLBACK) bg.src=MENU_BG_FALLBACK;
   };
   if(bg.getAttribute("src")!==area.menuBg) bg.src=area.menuBg;
+}
+/* Course length shown to the player (rival card, rival info
+   and the race header): straight battle from the area, touge
+   from TOUGE_LEN, which is declared with the touge code below
+   and only read once the whole script has run. */
+function courseLength(rival){
+  return rival.mode==="zero" ? (currentArea().course||1200) : TOUGE_LEN;
+}
+function courseLabel(rival){
+  return "コース "+courseLength(rival).toLocaleString("ja-JP")+"m";
 }
 var state = {
   carId:"sonica", areaId:"tomiya",
@@ -1616,7 +1626,7 @@ function rivalInfoHTML(r){
   var spec=r.mode==="zero"
     ? "最高速 <b>"+Math.round(r.vmax*3.6)+"km/h</b>／加速 <b>"+starStr+"</b>"
     : "ペース目安 <b>"+Math.round(r.pace*3.6)+"km/h</b>／グリップ <b>"+starStr+"</b>";
-  return "<p>"+r.venue+"／"+r.car+"</p><p>"+spec+"</p>"
+  return "<p>"+r.venue+"／"+courseLabel(r)+"／"+r.car+"</p><p>"+spec+"</p>"
     +'<p class="counter">'+r.hint+"</p>"
     +"<p>"+r.quote+"</p>"
     +"<p>初回報酬 "+yen(r.reward)+"（リトライ無制限）</p>";
@@ -1758,7 +1768,7 @@ function renderHome(){
       + (r.boss ? '<span class="badge bossb">ボス</span>' : '')
       + '<button class="plus-btn" type="button" data-info="rival:'+r.id+'" aria-label="'+r.name+'の詳しい説明">＋</button>'
       + '</div>'
-      + '<div class="venue">'+r.venue+'</div>'
+      + '<div class="venue">'+r.venue+' ／ '+courseLabel(r)+'</div>'
       + '<img class="carimg'+(r.mode==="touge"?" rear":"")+'" src="'+r.img+'" alt="'+r.car+'のドット絵（'+(r.mode==="touge"?"真後ろ":"横向き")+'）">'
       + '<div class="carline">'+r.car+'</div>'
       + '<div class="spec dot">'+spec+'</div>'
@@ -2838,7 +2848,7 @@ function startRace(rival){
   document.body.classList.toggle("touge-race", rival.mode==="touge");
   document.body.classList.toggle("zero-race", rival.mode==="zero");
   $("raceTitle").textContent = "VS " + rival.name;
-  $("raceVenue").textContent = (rival.mode==="zero"?"直線バトル":"峠バトル") + " ／ " + rival.venue + " ／ 相手：" + rival.car;
+  $("raceVenue").textContent = (rival.mode==="zero"?"直線バトル":"峠バトル") + " ／ " + rival.venue + " ／ " + courseLabel(rival) + " ／ 相手：" + rival.car;
   window.scrollTo(0,0);
   /* touge gets a tall strip under the scene for the preview panel;
      with no hold button and no reserved result space (the result
@@ -2913,10 +2923,10 @@ document.addEventListener("keydown",function(e){
         if(e.code==="Space"){ race.beginRev(); race.ballTX=null; race.ballTY=null; }
       }
       else if(race.phase==="done"){
-        /* skip the goal fade; guard the keyup so the same press
-           cannot activate the result's focused retry button */
+        /* start the goal fade-out; guard the keyup so the same
+           press cannot activate the result's focused retry */
         resultKeyGuardUntil=performance.now()+600;
-        if(race.showResultNow) race.showResultNow();
+        if(race.startFadeOut) race.startFadeOut();
       }
       else if(race.slow) race.onPistonTap();
       else if(race.phase==="run") race.onShiftTap();
@@ -2973,8 +2983,8 @@ window.addEventListener("pointerdown",function(e){
   audioInit(); if(AC && AC.state==="suspended") AC.resume();
   if(zeroPtr) return;               /* one thumb only */
   if(race.phase==="done"){
-    /* goal coast-out: any tap jumps straight to the result */
-    if(race.showResultNow) race.showResultNow();
+    /* goal coast-out: a tap starts the fade to the result */
+    if(race.startFadeOut) race.startFadeOut();
     return;
   }
   if(race.phase==="ready"||race.phase==="lights"||race.phase==="wait"){
@@ -3074,7 +3084,7 @@ function showResult(rival, win, rankText, linesHtml, pre){
   document.body.classList.remove("touge-touch","zero-touch");
   zeroPtr=null;
   /* pre: the straight battle settles the reward at the goal,
-     before its coast-and-fade; the touge grants it here */
+     before its tap-to-fade coast-out; the touge grants it here */
   var first = pre ? pre.first : (win && !state.cleared[rival.id]);
   if(!pre&&first){ state.cleared[rival.id]=true; state.wallet+=rival.reward; saveGame(); }
   var walletAfter = pre ? pre.wallet : state.wallet;
@@ -3126,8 +3136,8 @@ function centerMsg(text,color,size,y){
 /* ================= STRAIGHT BATTLE =================
    One-thumb controls, anywhere on the page, about 40 seconds
    from launch to goal stock (~30s of driving full tune) on a
-   long straight whose length comes from the area (no distance
-   shown).
+   long straight whose length comes from the area (shown on
+   the rival card and the race header).
    Before the start a translucent green circle is shown with a
    small ball that slides with inertia: drag to apply force and
    keep the ball inside the circle while the random-interval
@@ -3154,8 +3164,8 @@ function centerMsg(text,color,size,y){
    needle, narrower zones); tire widens the green circle;
    suspension calms the needle and widens the zones. */
 /* course length comes from the area (AREAS.course: Tomiya
-   1200m, later areas longer -- see AREAS); internal only,
-   never displayed */
+   1200m, later areas longer -- see AREAS) and is displayed
+   via courseLabel() on the rival card and race header */
 var PERF_C=[0.94,0.96,0.93,0.97,0.95,0.98,0.96]; /* top-zone center per gear (1->2 .. 7->8), pushed outward */
 var LOW_C=0.18; /* bottom-zone center: pushed well left, where the falling needle is tapped */
 function newZeroRace(rival){
@@ -3250,7 +3260,7 @@ function newZeroRace(rival){
     rA:rival.A*(0.995+Math.random()*0.01), finished:false, wheelRot:0, smoke:[],
     parts:[], puffAcc:0, rPuffAcc:0, squat:0, dive:0, surge:0, flash:0,
     flashColor:"255,255,255", lightPulse:0, won:null, finalTime:0,
-    doneT:0, confettiAcc:0, pendingResult:null, resultShown:false,
+    doneT:0, fadeT:null, confettiAcc:0, pendingResult:null, resultShown:false,
     shiftPop:0, gearFlash:"", bgBoost:0, spdGhost:null,
     bgScene:rival.scene||"residential",
     bgTime:["day","dusk","night"][Math.floor(Math.random()*3)],
@@ -4007,22 +4017,23 @@ rivalStep(pdt);
       return;
     }
     if(R.phase==="done"){
-      /* after the goal: no input needed, both cars coast on
-         past the line (gentle engine braking only) while the
-         scene fades to black over about three seconds, then
-         the result screen. A tap skips straight to it. */
+      /* after the goal both cars keep running at goal speed
+         for as long as the player likes -- there is no auto
+         fade. A tap (or key) starts the fade-out to the
+         result screen; win/time/reward were settled at the
+         goal, so waiting changes nothing. */
       R.doneT+=dt;
-      R.v*=Math.exp(-0.10*dt); R.rv*=Math.exp(-0.10*dt);
+      if(R.fadeT!==null) R.fadeT+=dt;
       R.x+=R.v*dt; R.rx+=R.rv*dt;
       R.wheelRot+=R.v*dt*0.55;
       R.scroll+=R.v*13.5*dt;
       if(R.nitroT>0)R.nitroT-=dt;
       if(R.boostT>0)R.boostT-=dt;
-      var fadeU=clamp((R.doneT-0.55)/2.45,0,1);
+      var fadeU=R.fadeT===null?0:clamp(R.fadeT/0.85,0,1);
       engineSound(clamp(0.15+R.v/90,0,0.6)*(1-0.7*fadeU),fadeU<0.97);
-      if(R.doneT>=3.0&&R.showResultNow) R.showResultNow();
+      if(R.fadeT!==null&&R.fadeT>=0.85&&R.showResultNow) R.showResultNow();
       if(Math.random()<dt*10) smokePuff(R,62,243,5,3);
-      if(R.won){
+      if(R.won&&R.doneT<5){
         R.confettiAcc+=dt*26;
         var cols=["255,210,63","53,208,230","255,82,82","74,222,128","255,159,67"];
         while(R.confettiAcc>1){ R.confettiAcc--;
@@ -4071,8 +4082,9 @@ function finishZero(R){
       : "ニトロ：未装備（店でLv1を買うと使える）")
     +(R.falseStart?"<br>フライング×"+R.falseStart:"");
   /* win/time/reward are settled here, at the goal: the reward
-     is granted now, and the ~3s coast-and-fade (or a tap) only
-     decides when the result screen appears */
+     is granted now, and the coast-out only decides when the
+     result screen appears -- the cars keep running until the
+     player taps, and the tap starts the fade-out */
   R.slow=null; /* goal during nitro slow-mo: coast out in real time */
   var first=win&&!state.cleared[rival.id];
   if(first){ state.cleared[rival.id]=true; state.wallet+=rival.reward; saveGame(); }
@@ -4084,8 +4096,16 @@ function finishZero(R){
     var p=R.pendingResult;
     showResult(p.rival,p.win,p.rank,p.lines,p);
   };
-  /* safety net if rAF stalls (tab hidden): still land on the result */
-  setTimeout(function(){ if(race===R&&R.showResultNow) R.showResultNow(); },3300);
+  /* tap-to-fade: the first tap after the goal starts the
+     ~0.85s fade (drawn in drawZero, timed in the update);
+     later taps are ignored. The timeout is only a safety net
+     for a stalled rAF during that fade -- nothing here runs
+     before the tap, so the coast-out never ends on its own. */
+  R.startFadeOut=function(){
+    if(R.resultShown||R.fadeT!==null||race!==R||!R.pendingResult) return;
+    R.fadeT=0;
+    setTimeout(function(){ if(race===R&&R.showResultNow) R.showResultNow(); },1100);
+  };
 }
 /* old shape-drawn background, kept as the fallback when
    the bg object images cannot be loaded */
@@ -4492,7 +4512,7 @@ function drawZero(R){
     popMsg("GOAL！",240,84,36,R.won?"#ffd23f":"#a9b2d8",gs*1.15,1);
     popMsg((R.finalDisp||R.finalTime).toFixed(2)+"秒",240,120,27,"#ffffff",gs,1);
   }
-  if(R.phase==="run"||R.phase==="done"){
+  if(R.phase==="run"){
     ctx.font="15px DotGothic16, sans-serif"; ctx.fillStyle="#fff";
     ctx.fillText(Math.max(0,R.raceT-(R.reaction||0)).toFixed(2)+"秒",12,34);
     var gap=R.rx-R.x;
@@ -4520,12 +4540,12 @@ function drawZero(R){
     ctx.fillText("タップ2回＝シフト（上端→下端）",12,214);
   }
   if(R.slow) drawPistons(R);
-  /* goal coast-out: hold the GOAL moment briefly, then fade
-     the whole scene to black by ~3s, when the result appears */
+  /* goal coast-out: the scene keeps running until a tap, and
+     only then fades to black (~0.85s) into the result */
   if(R.phase==="done"){
-    if(R.doneT>0.9&&!R.resultShown)
+    if(R.doneT>0.9&&!R.resultShown&&R.fadeT===null)
       centerMsg("タップで結果へ","rgba(238,241,255,.8)",13,164);
-    var fu=clamp((R.doneT-0.55)/2.45,0,1);
+    var fu=R.fadeT===null?0:clamp(R.fadeT/0.85,0,1);
     if(fu>0) px(0,0,W,H,"rgba(2,3,10,"+(fu*fu*(3-2*fu)).toFixed(3)+")");
   }
 }
