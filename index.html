@@ -864,13 +864,15 @@
   .title-menu{ margin-top:clamp(34px,8vh,64px);
     display:flex; flex-direction:column; align-items:stretch;
     width:min(90vw,420px); }
-  .title-btn{ display:flex; align-items:baseline; gap:10px;
-    white-space:nowrap;
+  .title-btn{ display:flex; align-items:baseline; gap:2px 10px;
+    flex-wrap:wrap; white-space:nowrap;
     background:transparent; border:0; color:var(--ink); text-align:left;
     font-family:"DotGothic16",sans-serif;
     font-size:clamp(22px,6vw,28px); line-height:1.3;
     padding:10px 12px 10px 42px; position:relative; min-height:56px; }
-  .title-btn .sub{ font-size:12.5px; color:var(--sub); }
+  /* save status sits under the mode name so a long wallet
+     amount never runs off a phone screen */
+  .title-btn .sub{ flex:1 1 100%; font-size:12.5px; color:var(--sub); }
   .title-btn::before{ content:"\25B6"; position:absolute; left:12px; top:50%;
     transform:translateY(-50%); color:var(--yellow); font-size:19px; opacity:0; }
   .title-btn.sel{ color:#ffe9a8; }
@@ -1221,14 +1223,23 @@
   <h1 class="title-logo"><span class="tl-word">TOMIYA</span> <span class="tl-word">CHASER</span></h1>
   <div class="title-rule" aria-hidden="true"></div>
   <p class="title-sub">〜公道の約束〜</p>
-  <nav class="title-menu" id="titleMenu" aria-label="タイトルメニュー">
-    <button class="title-btn sel" type="button" data-title="new">はじめから</button>
-    <button class="title-btn" type="button" data-title="continue" id="titleContinue" disabled>つづきから<span class="sub" id="titleContinueSub">セーブデータがありません</span></button>
-    <button class="title-btn" type="button" data-title="test">テストモード</button>
+  <nav class="title-menu" id="titleMenu" aria-label="モード選択">
+    <button class="title-btn sel" type="button" data-mode="story">ストーリーモード<span class="sub" id="titleStorySub"></span></button>
+    <button class="title-btn" type="button" data-mode="connect">コネクトモード<span class="sub" id="titleConnectSub"></span></button>
+    <button class="title-btn" type="button" data-mode="test">テストモード<span class="sub">全解放・無料で試せる</span></button>
   </nav>
+  <div class="title-confirm" id="titleSubMenu" hidden>
+    <p class="q"><span id="titleSubTitle"></span>
+      <span class="sub" id="titleSubDesc"></span></p>
+    <nav class="title-menu" aria-label="はじめから・つづきから">
+      <button class="title-btn" type="button" data-title="continue" id="titleContinue">つづきから<span class="sub" id="titleContinueSub"></span></button>
+      <button class="title-btn" type="button" data-title="new">はじめから</button>
+      <button class="title-btn" type="button" data-title="back">もどる</button>
+    </nav>
+  </div>
   <div class="title-confirm" id="titleConfirm" hidden>
-    <p class="q">セーブデータを消して、はじめから始めますか？
-      <span class="sub">所持金・パーツ・撃破記録が消えます。</span></p>
+    <p class="q"><span id="titleConfirmQ">セーブデータを消して、はじめから始めますか？</span>
+      <span class="sub">所持金・パーツ・撃破記録が消えます（他のモードのセーブは消えません）。</span></p>
     <nav class="title-menu" aria-label="確認">
       <button class="title-btn" type="button" data-title-confirm="yes">はい、消して始める</button>
       <button class="title-btn sel" type="button" data-title-confirm="no">やめる</button>
@@ -1921,6 +1932,10 @@ function carDrivable(id){
 }
 function carUnlocked(id){
   if(state.freeMode) return true;
+  /* connect mode: cars are the long-term goal of the salary
+     income, so they are on sale from the start (the story
+     keeps them 近日公開 until its unlock timing is set) */
+  if(gameMode==="connect") return true;
   var car=CARS[id];
   return !!(car&&car.unlock&&car.unlock());
 }
@@ -1979,6 +1994,29 @@ function courseLabel(rival){
    story purchase (aero Lv1, 31,500 yen) on its own, before
    any step/sleep income arrives. */
 var INITIAL_WALLET=40000;
+/* Three modes, picked on the title screen, each with its
+   own save slot (see SAVE_KEYS):
+   - "story":   the story game. No Venu 3 link; money comes
+                from baito and rival rewards only.
+   - "connect": the Venu 3 linked game. No story dialogue;
+                every destination is open from the start and
+                cars can be bought with the salary income
+                (income.json) + baito + rival rewards.
+   - "test":    everything open, free parts/cars (freeMode),
+                as before.
+   gameMode is the mode of the current session; it only
+   changes on the title screen. */
+var gameMode="story";
+var MODE_LABELS={ story:"ストーリーモード",
+                  connect:"コネクトモード",
+                  test:"テストモード" };
+function baitoLinkedMode(){
+  /* baito pay tables: linked (connect/test) pays less per
+     run because the salary is the main income; in the story
+     baito is a main income source, so it pays the higher
+     unlinked table */
+  return gameMode!=="story";
+}
 var state = {
   carId:"sonica", areaId:"tomiya",
   heroName:"", story:{ opening:false, kojiMet:false, kojiTutorial:false,
@@ -2345,11 +2383,17 @@ function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function lerp(a,b,t){ return a+(b-a)*t; }
 
 /* ================= economy / save / income =================
-   GitHub Pages ready: progress lives in localStorage and daily
-   Venu 3 income arrives as income.json next to index.html
+   GitHub Pages ready: progress lives in localStorage, one
+   slot per mode, and (connect mode only) daily Venu 3
+   income arrives as income.json next to index.html
    (array of {date, steps, sleepScore, activityMinutes}).
-   Without that file, dummy data for the last 7 days is used. */
-var SAVE_KEY="sonica-race-save-v1";
+   Without that file, dummy data for the last 7 days is used.
+   The story slot keeps the original key, so a save from
+   before the mode split is inherited by the story mode. */
+var SAVE_KEYS={ story:"sonica-race-save-v1",
+                connect:"sonica-race-save-connect-v1",
+                test:"sonica-race-save-test-v1" };
+function saveKey(){ return SAVE_KEYS[gameMode]; }
 /* Rebalanced with the shopkeeper tier rule (buy every
    Lv1 before any Lv2, every Lv2 before any Lv3): Lv1 averages
    30k (12 parts = 360k), Lv2 averages 70k (840k), Lv3 averages
@@ -2461,7 +2505,8 @@ function saveData(){
     cars[id]={ owned:cs.owned, testOwned:cs.testOwned,
                ownedParts:cs.ownedParts, tune:cs.tune };
   });
-  return { version:2, carId:state.carId, areaId:state.areaId,
+  return { version:2, mode:gameMode,
+    carId:state.carId, areaId:state.areaId,
     heroName:state.heroName, story:state.story,
     unlocks:state.unlocks, unlockNew:state.unlockNew,
     wallet:state.wallet, cars:cars,
@@ -2470,22 +2515,56 @@ function saveData(){
     baitoDaily:state.baitoDaily,
     sound:state.sound };
 }
-var saveExists=false; /* set by loadSave(); drives つづきから */
+var saveExists=false; /* current mode's slot has a save */
+function modeSaveData(mode){
+  try{
+    var raw=localStorage.getItem(SAVE_KEYS[mode]);
+    if(!raw) return null;
+    var d=JSON.parse(raw);
+    return (d&&typeof d==="object")?d:null;
+  }catch(e){ return null; }
+}
+function modeSaveExists(mode){ return !!modeSaveData(mode); }
 function saveGame(){
-  try{ localStorage.setItem(SAVE_KEY,JSON.stringify(saveData()));
+  try{ localStorage.setItem(saveKey(),JSON.stringify(saveData()));
        saveExists=true; }catch(e){}
 }
-/* Full reset for はじめから (and the save-tools reset):
-   wallet / parts / records / income claims / baito cap all
-   back to a fresh game; the sound preference is kept. */
-function resetSaveState(){
-  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
-  saveExists=false;
+/* Mode rules applied after loading a save (title entry,
+   gear load, import): freeMode belongs to the test mode
+   only, so story/connect always play by owned parts; a
+   car that cannot be driven now sends the player back to
+   the Sonica. forceFree (title test entry) turns freeMode
+   on, as the old title テストモード did. */
+function enforceModeRules(forceFree){
+  if(gameMode==="test"){
+    if(forceFree) state.freeMode=true;
+  }else state.freeMode=false;
+  if(gameMode==="connect"){
+    state.unlocks={ shop:true, touge:true, baito:true };
+    state.unlockNew={ shop:false, touge:false, baito:false };
+  }
+  if(!state.freeMode) CAR_ORDER.forEach(function(id){
+    var cs=carState(id);
+    PARTS.forEach(function(part){
+      cs.tune[part.id]=Math.min(cs.tune[part.id],
+                                cs.ownedParts[part.id]||0);
+    });
+  });
+  if(!carDrivable(state.carId)){
+    state.carId="sonica";
+    syncCarAlias();
+  }
+}
+/* Fresh state for a mode (no storage touched): connect
+   starts with every destination open; story/test start
+   gated (test shows everything via destAllOpen anyway). */
+function freshState(mode){
   state.carId="sonica"; state.areaId="tomiya";
   state.heroName="";
   state.story={ opening:false, kojiMet:false, kojiTutorial:false,
                 kojiAfter:false, shopFirst:false };
-  state.unlocks={ shop:false, touge:false, baito:false };
+  var open=mode==="connect";
+  state.unlocks={ shop:open, touge:open, baito:open };
   state.unlockNew={ shop:false, touge:false, baito:false };
   state.wallet=INITIAL_WALLET; state.cleared={};
   state.claimedIncome={}; state.freeMode=false;
@@ -2497,6 +2576,32 @@ function resetSaveState(){
   syncCarAlias();
   tatsutoFlash=null;
   shopStoryPurchase=false;
+}
+/* Full reset for はじめから (and the save-tools reset):
+   only the current mode's slot is cleared; wallet / parts /
+   records / income claims / baito cap all back to a fresh
+   game; the sound preference is kept. */
+function resetSaveState(){
+  try{ localStorage.removeItem(saveKey()); }catch(e){}
+  saveExists=false;
+  freshState(gameMode);
+  /* a fresh connect game may claim the accumulated salary
+     again on entry (its claimedIncome is empty); other
+     modes' slots still guard against double payment */
+  incomeClaimed=false;
+}
+/* Load a mode's save into state for a title entry. With no
+   save the state is fresh (test mode's first entry). */
+function loadModeSave(mode){
+  gameMode=mode;
+  var d=modeSaveData(mode);
+  if(d&&applySave(d)){
+    saveExists=true;
+  }else{
+    freshState(mode);
+    saveExists=false;
+  }
+  enforceModeRules(mode==="test");
 }
 function applySave(d){
   if(!d||typeof d!=="object") return false;
@@ -2589,9 +2694,11 @@ function applySave(d){
     state.story.shopFirst=true;
   /* baito stays closed in the story until its unlock
      timing is decided; clear any flag an earlier build
-     already set (test mode still shows everything) */
-  state.unlocks.baito=false;
-  state.unlockNew.baito=false;
+     already set (connect/test show everything anyway) */
+  if(gameMode==="story"){
+    state.unlocks.baito=false;
+    state.unlockNew.baito=false;
+  }
   state.freeMode=!!d.freeMode;
   /* never wake up in a car that cannot be driven now (e.g. a
      test-bought Charade loaded with test mode off) */
@@ -2610,13 +2717,17 @@ function applySave(d){
   });
   return true;
 }
-function loadSave(){
-  try{
-    var raw=localStorage.getItem(SAVE_KEY);
-    if(raw&&applySave(JSON.parse(raw))) saveExists=true;
-  }catch(e){}
-}
-loadSave();
+/* Boot lands on the title screen, so no mode's save is
+   applied yet (loadModeSave does that on entry); only the
+   sound preference is picked up, from whichever slot has
+   one, story first. */
+(function(){
+  var modes=["story","connect","test"], i, d;
+  for(i=0;i<modes.length;i++){
+    d=modeSaveData(modes[i]);
+    if(d){ state.sound=d.sound!==false; break; }
+  }
+})();
 
 /* ================= baito (part-time minigames) =================
    Health-linked rates: one run pays roughly up to 2,500 yen at
@@ -2678,6 +2789,7 @@ function dummyIncome(){
   });
 }
 function claimIncome(){
+  if(gameMode!=="connect") return; /* salary is connect-only */
   function done(days,isDummy){
     var today=dateStr(new Date());
     var fresh=(days||[]).filter(function(day){
@@ -2717,9 +2829,10 @@ function claimIncome(){
   }
 }
 
-/* Income is claimed only after leaving the title screen, so
+/* Income is claimed only after entering connect mode, so
    the お給料明細 never pops over the title; exactly once per
-   launch, whichever menu entry was picked. */
+   launch (claimedIncome in the connect save stops any
+   double payment across launches). */
 var incomeClaimed=false;
 function claimIncomeOnce(){
   if(incomeClaimed) return;
@@ -2852,9 +2965,9 @@ function toggleSound(){
 var INFO_STATIC={
   howtoZero:{ title:"ドラッグレース", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。噴射中はそのギアの最高速を超えて伸び（終盤なら車の最高速も一時的に超える）、噴射が終わると使用直前の速度近くまで徐々に下がって落ち着く。発進からゴールまでノーマルで約40秒（チューンするほど短くなる）、白線が高速で流れる直線勝負。"+"</p>" },
   howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>ハンドリングパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
-  garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。店画面上部のテストモードをONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（OFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
+  garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。お金の稼ぎ方はモードで違います。コネクトモードではVenu 3の歩数・睡眠・活動で稼いだお給料（起動時に明細が出ます）とバイトとライバル報酬、ストーリーモードではバイトとライバル報酬だけです。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。テストモードでは、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（店画面上部のスイッチでOFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>"
-    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。解放タイミングはまだ未定なので、いずれもストーリーでは近日公開表示のまま買えません（テストモードでは無料でテスト購入・乗り換えできます）。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。</p>" },
+    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。ストーリーモードでは解放タイミングがまだ未定なので、いずれも近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限、報酬は初回クリアのみ。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。</p>"
     +"<p>カードの最高速・加速（峠はペース目安・グリップ）は強さの目安です。自分の最高速上限と加速指数は店で確認できます。</p>" }
 };
@@ -3055,7 +3168,7 @@ function rivalInfoHTML(r){
 function garageInfoHTML(){
   return INFO_STATIC.garage.body
     +'<div class="save-tools"><h3>セーブ</h3>'
-    +"<p>所持金・所有パーツ・装備・撃破記録・収入の受け取り済み日は、このブラウザに自動保存されます。</p>"
+    +"<p>所持金・所有パーツ・装備・撃破記録・収入の受け取り済み日は、モードごとに分けてこのブラウザに自動保存されます（いまは"+MODE_LABELS[gameMode]+"のセーブです）。書き出し・読み込み・リセットもこのモードのセーブだけが対象です。</p>"
     +'<textarea id="saveText" aria-label="セーブデータのテキスト" placeholder="書き出したテキストをここに貼り付け"></textarea>'
     +'<div class="row">'
     +'<button type="button" data-save-action="export">書き出す</button>'
@@ -3089,15 +3202,23 @@ document.addEventListener("click",function(e){
         var raw=text.value.trim().replace(/^SONICA_SAVE_V1:/,"");
         var data=JSON.parse(decodeURIComponent(escape(atob(raw))));
         if(!applySave(data)) throw new Error("bad save");
+        enforceModeRules(false);
         saveGame(); renderHome(); renderParts(); renderTendency(); renderModeControls();
-        msg.textContent="読み込みました（所持金 "+yen(state.wallet)+"）。";
+        msg.textContent="読み込みました（所持金 "+yen(state.wallet)+"）。"
+          +((data.mode&&data.mode!==gameMode)
+            ?"※"+(MODE_LABELS[data.mode]||data.mode)
+              +"のセーブを"+MODE_LABELS[gameMode]+"に読み込みました。"
+            :"");
       }catch(err){ msg.textContent="読み込めませんでした。テキストを確認してください。"; }
     }else if(action==="reset"){
       if(sb.getAttribute("data-armed")==="1"){
         resetSaveState();
         renderHome(); renderParts(); renderTendency(); renderModeControls();
         sb.removeAttribute("data-armed"); sb.textContent="セーブリセット";
-        msg.textContent="リセットしました。収入は次回起動時に受け取れます。";
+        msg.textContent="リセットしました。"
+          +(gameMode==="connect"
+            ?"お給料はタイトルからコネクトモードに入り直した時に受け取れます。"
+            :"");
       }else{
         sb.setAttribute("data-armed","1");
         sb.textContent="本当にリセットする";
@@ -3155,18 +3276,18 @@ function showBaito(id){
   syncGearBtn();
 }
 /* ---- destination unlocks (story gating) ----
-   After the opening only 街に行く shows. The conversation
-   after the Koji tutorial battle opens 店に行く
-   (「パーツの達人」が行き先として解放されました), and
-   beating a town rival other than Koji opens 峠に行く
+   Story: after the opening only 街に行く shows. The
+   conversation after the Koji tutorial battle opens
+   店に行く (「パーツの達人」が行き先として解放されました),
+   and beating a town rival other than Koji opens 峠に行く
    (see showResult). バイトに行く stays closed in the
    story for now -- its unlock timing is not decided yet.
-   Test mode (title テストモード, or the shop toggle) shows
-   everything. A newly opened place carries a NEW badge
-   until it is first visited; both the unlock and the badge
-   live in the save. */
+   Connect and test show every destination from the start
+   (connect has no story to gate behind). A newly opened
+   place carries a NEW badge until it is first visited;
+   both the unlock and the badge live in the save. */
 var DEST_LABELS={ shop:"店に行く", touge:"峠に行く", baito:"バイトに行く" };
-function destAllOpen(){ return testSession||state.freeMode; }
+function destAllOpen(){ return gameMode!=="story"||state.freeMode; }
 function destUnlocked(place){
   if(place==="town"||place==="menu") return true;
   if(destAllOpen()) return true;
@@ -3202,7 +3323,8 @@ function syncShopStoryUI(){
   var forced=shopStoryPurchase;
   $("shopHomeBtn").style.display=forced?"none":"";
   $("shopTownBtn").style.display=forced?"none":"";
-  $("testModeBar").style.display=forced?"none":"";
+  $("testModeBar").style.display=
+    (forced||gameMode!=="test")?"none":"";
   var preset=document.querySelector(".preset-row");
   if(preset) preset.style.display=forced?"none":"";
   var nitro=document.querySelector(".nitro-type");
@@ -3917,7 +4039,9 @@ function renderCarShop(){
   });
   var note=$("carShopNote");
   if(note) note.innerHTML=state.freeMode
-    ? "テストモード中は車も無料でテスト購入・乗り換えできます。テスト購入した車に乗れるのはテストモード中だけで、ストーリーでは近日公開のままです。パーツの所有・装備は車ごとに別々に残ります。"
+    ? "テストモード中は車も無料でテスト購入・乗り換えできます。テスト購入した車に乗れるのはテストモード中だけで、他のモードの所有にはなりません。パーツの所有・装備は車ごとに別々に残ります。"
+    : gameMode==="connect"
+    ? "パーツの所有・装備は車ごとに別々です。乗り換えても前の車のチューンはそのまま残ります。新しい車は純正からチューンし直しです。"
     : "パーツの所有・装備は車ごとに別々です。乗り換えても前の車のチューンはそのまま残ります。"
       +(function(){
           var soon=CAR_ORDER.filter(function(id){
@@ -3932,11 +4056,15 @@ function renderCarShop(){
   if(future){
     var coming=CAR_ORDER.filter(function(id){
       return id!=="sonica"&&!carState(id).owned; });
-    future.innerHTML=coming.length
+    future.innerHTML=!coming.length
+      ? "中古車屋の入荷予告：次の入荷をお楽しみに。"
+      : gameMode==="story"
       ? "中古車屋の入荷予告："+coming.map(function(id){
           return "<b>"+carFullName(CARS[id])+"</b>"; }).join("／")
         +"。店で近日公開予定です。"
-      : "中古車屋の入荷予告：次の入荷をお楽しみに。";
+      : "中古車屋の在庫："+coming.map(function(id){
+          return "<b>"+carFullName(CARS[id])+"</b>"; }).join("／")
+        +"。店で購入できます。";
   }
 }
 function switchCar(id){
@@ -4219,8 +4347,17 @@ function renderModeControls(){
   $("testModeDesc").textContent=state.freeMode
     ? "テストモード中：全パーツ付け替え放題（プリセットも使えます）。車もテスト購入・乗り換えできます。所持金・所有Lvは変わりません。OFFに戻すと通常の所持状態に戻ります。"
     : "ONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更でき、車もテスト購入・乗り換えできます（プリセットも使えます）。";
-  $("testBadgeShop").hidden=!state.freeMode;
-  $("testBadgeMenu").hidden=!state.freeMode;
+  /* mode badge: story is the plain game (no badge); connect
+     and test say so on the menu and in the shop */
+  var badge=gameMode==="connect"?"コネクトモード中"
+    :gameMode==="test"?"テストモード中":"";
+  ["testBadgeShop","testBadgeMenu"].forEach(function(id){
+    var el=$(id);
+    el.textContent=badge;
+    el.hidden=!badge;
+  });
+  $("testModeBar").style.display=
+    (shopStoryPurchase||gameMode!=="test")?"none":"";
   renderCmdUnlocks(); /* test mode opens every destination */
   ["presetFull","presetZero","presetTouge","presetPeaky"].forEach(function(id){
     $(id).style.display=state.freeMode?"":"none";
@@ -4238,6 +4375,7 @@ function bindTuning(){
     saveGame(); renderParts(); renderTendency();
   }
   $("modeToggle").addEventListener("click",function(){
+    if(gameMode!=="test") return; /* toggle lives in test mode */
     state.freeMode=!state.freeMode;
     tatsutoFlash=null;
     if(!state.freeMode){
@@ -5311,7 +5449,7 @@ function setupRaceScreen(rival){
   race = rival.mode==="zero" ? newZeroRace(rival) : newTougeRace(rival);
   /* story tutorial: Koji teaches during the first drag race,
      pausing at each step (never in test mode) */
-  if(rival.id==="koji"&&!testSession&&!state.story.kojiTutorial){
+  if(rival.id==="koji"&&gameMode==="story"&&!state.story.kojiTutorial){
     race.tutorial={ stage:0 };
     race.tutScores=[];
   }
@@ -5588,10 +5726,10 @@ function showResult(rival, win, rankText, linesHtml, pre){
      Koji opens 峠. The shop does NOT open here any more --
      it opens in the conversation after the Koji tutorial
      battle (「パーツの達人」が行き先として解放されました).
-     Baito does not open in the story yet. Test sessions
-     never write story progress. */
+     Baito does not open in the story yet. Only the story
+     writes story progress. */
   var unlockedNow=[];
-  if(!testSession){
+  if(gameMode==="story"){
     if(win&&rival.mode==="zero"&&rival.id!=="koji"){
       if(unlockDest("touge")) unlockedNow.push("touge");
     }
@@ -5601,7 +5739,7 @@ function showResult(rival, win, rankText, linesHtml, pre){
      cannot win): the result leads into the after-race
      conversation instead of back to the rival list, with
      no retry until the shop has been introduced */
-  var storyAfter=rival.id==="koji"&&!testSession
+  var storyAfter=rival.id==="koji"&&gameMode==="story"
     &&state.story.kojiMet&&!state.story.kojiAfter;
   var box=$("resultBox");
   box.className="result show"+(win?"":" lose");
@@ -9783,6 +9921,7 @@ document.getElementById("backBtn").addEventListener("click",function(){ showPlac
 
   return {
     open:function(){
+      linked=baitoLinkedMode();
       wallet=baitoWallet();
       newGame(); syncCtrl(); updateHud();
       if(baitoRemaining()<=0) msg("本日の上限6,000円に達しているよ（給料は出ない）");
@@ -10353,6 +10492,7 @@ document.getElementById("backBtn").addEventListener("click",function(){ showPlac
 
   return {
     open:function(){
+      linked=baitoLinkedMode();
       wallet=baitoWallet();
       newGame(); syncCtrl(); updateHud();
       if(baitoRemaining()<=0) msg("本日の上限6,000円に達しているよ（給料は出ない）");
@@ -10745,6 +10885,7 @@ document.getElementById("backBtn").addEventListener("click",function(){ showPlac
 
   return {
     open:function(){
+      linked=baitoLinkedMode();
       wallet=baitoWallet();
       newGame(); syncCtrl(); updateHud();
       if(baitoRemaining()<=0) msg("本日の上限6,000円に達しているよ（給料は出ない）");
@@ -10768,8 +10909,7 @@ document.getElementById("backBtn").addEventListener("click",function(){ showPlac
    tap never throws a scene away. While a dialogue is open
    the race loop freezes (see loop()) and race gestures /
    keys are inert, which is how Koji's tutorial pauses the
-   drag race at each step. Test mode never triggers story. */
-var testSession=false;
+   drag race at each step. Only story mode triggers story. */
 var storyDlg=null;
 /* In the text, "\n" is a plain page turn to the next line
    and "\n\n" (a blank line, as in story-source.txt) puts
@@ -11007,7 +11147,7 @@ function checkKojiTutorial(){
   }
 }
 function storyKojiPending(){
-  return !testSession&&state.story.opening&&!state.story.kojiMet;
+  return gameMode==="story"&&state.story.opening&&!state.story.kojiMet;
 }
 function startKojiStory(){
   rivalMode="zero";
@@ -11044,7 +11184,7 @@ function startKojiAfterStory(){
   });
 }
 function storyShopPending(){
-  return !testSession&&!state.freeMode&&!shopStoryPurchase
+  return gameMode==="story"&&!state.freeMode&&!shopStoryPurchase
     &&state.story.kojiAfter&&!state.story.shopFirst
     &&(carState("sonica").ownedParts.aero||0)===0;
 }
@@ -11771,8 +11911,9 @@ function showGearMain(msg){
   gearConfirmAction=null;
   $("gearConfirm").hidden=true;
   $("gearMain").hidden=false;
+  $("gearTitle").textContent="メニュー（"+MODE_LABELS[gameMode]+"）";
   $("gearMsg").textContent=msg||"";
-  $("gearLoadBtn").disabled=!saveExists;
+  $("gearLoadBtn").disabled=!modeSaveExists(gameMode);
 }
 function openGearMenu(){
   if($("gearBtn").disabled||$("gearBtn").hidden) return;
@@ -11817,21 +11958,20 @@ function gearSave(){
   showGearMain(saveExists?"セーブしました。":"セーブできませんでした。");
 }
 function gearLoad(){
-  var raw=null;
-  try{ raw=localStorage.getItem(SAVE_KEY); }catch(e){}
-  if(!raw||!applySave(JSON.parse(raw))){
+  var d=modeSaveData(gameMode);
+  if(!d||!applySave(d)){
     showGearMain("セーブデータがありません。");
     return;
   }
   saveExists=true;
-  testSession=false;
+  enforceModeRules(false);
   tatsutoFlash=null;
   closeGearMenu();
   closeTransientScreens();
   syncSoundButtons();
   renderModeControls(); renderHome(); renderParts();
   renderTendency(); updateWallet();
-  if(!state.story.opening&&state.heroName){
+  if(gameMode==="story"&&!state.story.opening&&state.heroName){
     /* saved mid-opening: resume it, like つづきから */
     document.body.classList.remove("title-mode");
     $("titleScreen").hidden=true;
@@ -11847,22 +11987,11 @@ function gearLoad(){
 function returnToTitle(){
   closeGearMenu();
   closeTransientScreens();
-  testSession=false;
   currentPlace="title";
-  /* reset the title to its main menu, with つづきから
-     reflecting whatever is saved now */
-  $("titleConfirm").hidden=true;
-  $("titleName").hidden=true;
-  $("titleMenu").style.display="";
-  var cont=$("titleContinue");
-  cont.disabled=!saveExists;
-  $("titleContinueSub").textContent=
-    saveExists?"":"セーブデータがありません";
-  var btns=$("titleMenu").querySelectorAll(".title-btn");
-  for(var i=0;i<btns.length;i++)
-    btns[i].classList.toggle("sel",
-      btns[i].getAttribute("data-title")
-        ===(saveExists?"continue":"new"));
+  /* reset the title to the mode select, subs reflecting
+     whatever is saved now (showTitleMain is defined with
+     the title screen below) */
+  showTitleMain();
   $("titleScreen").hidden=false;
   document.body.classList.add("title-mode");
   document.body.classList.remove("menu-mode");
@@ -11911,35 +12040,71 @@ function initGear(){
 
 /* ================= title screen =================
    Launch lands here (pure black for now, characters TBD).
-   はじめから asks for the hero's name first (the save is
+   First pick a mode: ストーリーモード / コネクトモード /
+   テストモード, each with its own save slot.
+   Story and connect then ask つづきから / はじめから;
+   はじめから confirms before erasing that mode's save
+   (the name is asked first in the story, and the save is
    only reset once a name is decided, so backing out keeps
-   it), then plays the opening on a black backdrop before
-   the main screen. つづきから keeps the save and resumes
-   the opening if it was never finished. テストモード skips
-   the story entirely and enters with freeMode on, same as
-   the shop toggle. Income (お給料明細) is claimed once,
-   right after reaching the main screen. */
+   it), then the story plays the opening on a black
+   backdrop while connect goes straight to the main screen.
+   つづきから resumes the opening if it was never finished.
+   Test enters at once with freeMode on. The salary
+   (お給料明細) is claimed once per launch, only on entering
+   connect mode. */
 function enterGame(){
   $("titleScreen").hidden=true;
   document.body.classList.remove("title-mode");
   renderModeControls(); renderHome(); renderParts(); renderTendency();
   showPlace("menu");
-  claimIncomeOnce();
+  if(gameMode==="connect") claimIncomeOnce();
+}
+/* sub line on the mode buttons: what is saved there */
+function titleSaveSub(mode){
+  var d=modeSaveData(mode);
+  if(!d) return mode==="connect"?"Venu 3連携":"はじめから";
+  var cleared=0;
+  if(d.cleared) Object.keys(d.cleared).forEach(function(k){
+    if(d.cleared[k]) cleared++;
+  });
+  return "つづきから・所持金"
+    +yen(Math.max(0,Math.floor(+d.wallet||0)))
+    +(cleared?"・撃破"+cleared:"");
+}
+function refreshTitleSubs(){
+  $("titleStorySub").textContent=titleSaveSub("story");
+  $("titleConnectSub").textContent=titleSaveSub("connect");
+}
+var titlePanel="main"; /* main | sub | confirm | name */
+var titleMode="story"; /* mode picked on the main menu */
+function showTitlePanel(panel){
+  titlePanel=panel;
+  $("titleMenu").style.display=panel==="main"?"":"none";
+  $("titleSubMenu").hidden=panel!=="sub";
+  $("titleConfirm").hidden=panel!=="confirm";
+  $("titleName").hidden=panel!=="name";
+}
+function showTitleMain(){
+  refreshTitleSubs();
+  showTitlePanel("main");
+  var btns=$("titleMenu").querySelectorAll(".title-btn");
+  for(var i=0;i<btns.length;i++)
+    btns[i].classList.toggle("sel",
+      btns[i].getAttribute("data-mode")===titleMode);
 }
 function initTitle(){
-  var menu=$("titleMenu"), confirmBox=$("titleConfirm");
+  var menu=$("titleMenu"), subMenu=$("titleSubMenu");
+  var confirmBox=$("titleConfirm");
   var nameBox=$("titleName"), nameInput=$("heroNameInput");
   var cont=$("titleContinue");
-  if(saveExists){
-    cont.disabled=false;
-    $("titleContinueSub").textContent="";
-  }
   function activeBtns(){
-    var root=confirmBox.hidden?menu:confirmBox;
+    var root=titlePanel==="main"?menu
+      :titlePanel==="sub"?subMenu:confirmBox;
     return [].filter.call(root.querySelectorAll(".title-btn"),
       function(el){ return !el.disabled; });
   }
   function select(el){
+    if(!el) return;
     activeBtns().forEach(function(b){
       b.classList.toggle("sel",b===el);
     });
@@ -11950,46 +12115,79 @@ function initTitle(){
       if(btns[i].classList.contains("sel")) return btns[i];
     return btns[0];
   }
-  function showConfirm(show){
-    confirmBox.hidden=!show;
-    nameBox.hidden=true;
-    menu.style.display=show?"none":"";
-    /* safe default: やめる on the confirm, つづきから (or
-       はじめから without a save) back on the menu */
-    select(show
-      ? confirmBox.querySelector('[data-title-confirm="no"]')
-      : menu.querySelector(saveExists
-          ? '[data-title="continue"]' : '[data-title="new"]'));
+  function showSub(mode){
+    titleMode=mode;
+    $("titleSubTitle").textContent=MODE_LABELS[mode];
+    $("titleSubDesc").textContent=mode==="story"
+      ? "バイトとライバル戦で稼ぐ物語モード（Venu 3連携なし）"
+      : "Venu 3のお給料＋バイト＋ライバル報酬。店・街・峠・バイト全解放";
+    var has=modeSaveExists(mode);
+    cont.disabled=!has;
+    $("titleContinueSub").textContent=
+      has?titleSaveSub(mode).replace(/^つづきから・/,"")
+         :"セーブデータがありません";
+    showTitlePanel("sub");
+    /* safe default: つづきから when there is a save */
+    select(subMenu.querySelector(has
+      ? '[data-title="continue"]' : '[data-title="new"]'));
+  }
+  function showConfirm(){
+    $("titleConfirmQ").textContent=
+      MODE_LABELS[titleMode]
+      +"のセーブデータを消して、はじめから始めますか？";
+    showTitlePanel("confirm");
+    select(confirmBox.querySelector('[data-title-confirm="no"]'));
   }
   var nameKeepSave=false;
   function showName(keepSave){
     nameKeepSave=!!keepSave;
-    confirmBox.hidden=true;
-    menu.style.display="none";
-    nameBox.hidden=false;
+    showTitlePanel("name");
     $("heroNameErr").textContent="";
     nameInput.value="";
     nameInput.focus();
   }
+  function startNew(){
+    /* はじめから for the picked mode (confirm/name done) */
+    gameMode=titleMode;
+    if(titleMode==="story"){ showName(false); return; }
+    resetSaveState();
+    saveGame();
+    enterGame();
+  }
+  function startContinue(){
+    loadModeSave(titleMode);
+    syncSoundButtons();
+    if(titleMode==="story"&&!state.story.opening&&state.heroName){
+      /* quit during the opening: resume it from the top */
+      $("titleScreen").hidden=true;
+      document.body.classList.remove("title-mode");
+      startOpening();
+    }else if(titleMode==="story"&&!state.story.opening){
+      /* a save without a hero name (e.g. imported): name the
+         hero, keeping the save, and play the opening so the
+         story is never locked out */
+      showName(true);
+    }else enterGame();
+  }
+  function pickMode(mode){
+    if(mode==="test"){
+      titleMode="test";
+      loadModeSave("test");
+      syncSoundButtons();
+      saveGame(); /* freeMode on, as the old title entry did */
+      enterGame();
+      return;
+    }
+    showSub(mode);
+  }
   function pick(action){
+    if(action==="back"){ showTitleMain(); return; }
     if(action==="new"){
-      if(saveExists){ showConfirm(true); return; }
-      showName();
+      if(modeSaveExists(titleMode)){ showConfirm(); return; }
+      startNew();
     }else if(action==="continue"){
-      if(!saveExists) return;
-      if(!state.story.opening&&state.heroName){
-        /* quit during the opening: resume it from the top */
-        $("titleScreen").hidden=true;
-        startOpening();
-      }else if(!state.story.opening){
-        /* save made by test mode before ever starting the
-           story: name the hero (keeping the save) and play
-           the opening, so the story is never locked out */
-        showName(true);
-      }else enterGame();
-    }else if(action==="test"){
-      testSession=true;
-      state.freeMode=true; saveGame(); enterGame();
+      if(!modeSaveExists(titleMode)) return;
+      startContinue();
     }
   }
   nameBox.addEventListener("submit",function(e){
@@ -12001,22 +12199,27 @@ function initTitle(){
       nameInput.focus();
       return;
     }
+    gameMode="story";
     if(!nameKeepSave) resetSaveState();
     state.heroName=name;
     saveGame();
     $("titleScreen").hidden=true;
+    document.body.classList.remove("title-mode");
     startOpening();
   });
   $("heroNameBack").addEventListener("click",function(){
-    showConfirm(false);
+    showSub("story");
   });
   [].forEach.call(document.querySelectorAll(
-      "#titleMenu .title-btn, #titleConfirm .title-btn"),function(btn){
+      "#titleMenu .title-btn, #titleSubMenu .title-btn,"
+      +" #titleConfirm .title-btn"),function(btn){
     btn.addEventListener("click",function(){
       if(btn.disabled) return;
       var c=btn.getAttribute("data-title-confirm");
-      if(c==="yes") showName();
-      else if(c==="no") showConfirm(false);
+      var m=btn.getAttribute("data-mode");
+      if(c==="yes") startNew();
+      else if(c==="no") showSub(titleMode);
+      else if(m) pickMode(m);
       else pick(btn.getAttribute("data-title"));
     });
     btn.addEventListener("mouseenter",function(){
@@ -12030,9 +12233,12 @@ function initTitle(){
     },{passive:true});
   });
   document.addEventListener("keydown",function(e){
-    if(currentPlace!=="title"||storyDlg||!nameBox.hidden) return;
-    if(e.key==="Escape"&&!confirmBox.hidden){
-      showConfirm(false); e.preventDefault(); return;
+    if(currentPlace!=="title"||storyDlg||titlePanel==="name") return;
+    if(e.key==="Escape"&&titlePanel==="confirm"){
+      showSub(titleMode); e.preventDefault(); return;
+    }
+    if(e.key==="Escape"&&titlePanel==="sub"){
+      showTitleMain(); e.preventDefault(); return;
     }
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){
       var btns=activeBtns(), idx=btns.indexOf(selected());
@@ -12050,7 +12256,7 @@ function initTitle(){
       e.preventDefault();
     }
   });
-  showConfirm(false);
+  showTitleMain();
 }
 
 /* ================= init ================= */
