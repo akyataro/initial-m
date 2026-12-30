@@ -1040,13 +1040,13 @@
   </div>
   <div class="story-faces">
     <div class="win story-facebox left" id="storyHeroFace" hidden>
-      <img id="storyHeroImg" src="assets/story/hero-face-normal.png" alt="主人公の顔アップ">
+      <img id="storyHeroImg" src="assets/story/hero-face-normal.png" alt="" style="visibility:hidden">
       <img class="face-overlay" id="storyHeroTalk" src="assets/story/hero-face-talk.png" data-fallback-src="assets/story/顔口パク.png" alt="" aria-hidden="true">
       <img class="face-overlay" id="storyHeroBlink" src="assets/story/hero-face-blink.png" data-fallback-src="assets/story/顔瞬き.png" alt="" aria-hidden="true">
       <span class="face-name" id="storyHeroName"></span>
     </div>
     <div class="win story-facebox right" id="storyEnemyFace" hidden>
-      <img id="storyEnemyImg" src="assets/story/twilight-flat.png" alt="相手の顔アップ">
+      <img id="storyEnemyImg" src="assets/story/twilight-flat.png" alt="" style="visibility:hidden">
       <span class="face-name" id="storyEnemyName"></span>
     </div>
   </div>
@@ -1083,7 +1083,7 @@
       </div>
       <div class="story-row">
         <div class="win story-face">
-          <img id="heroFaceImg" src="assets/story/hero-face-normal.png" alt="主人公の顔アップ">
+          <img id="heroFaceImg" src="assets/story/hero-face-normal.png" alt="" style="visibility:hidden">
           <img class="face-overlay" id="heroFaceTalk" src="assets/story/hero-face-talk.png" data-fallback-src="assets/story/顔口パク.png" alt="" aria-hidden="true">
           <img class="face-overlay" id="heroFaceBlink" src="assets/story/hero-face-blink.png" data-fallback-src="assets/story/顔瞬き.png" alt="" aria-hidden="true">
         </div>
@@ -2640,34 +2640,144 @@ function showPlace(place){
   if(onMenu){ updateWallet(); renderCmdUnlocks(); }
   window.scrollTo(0,0);
 }
-/* Story main screen: if the home / standing / face art cannot
+/* Story main screen: if the home / standing art cannot
    load, drop those windows and fall back to the plain
-   car + area/wallet + commands layout. */
+   car + area/wallet + commands layout. The face window is
+   handled by the face fallback below: it only drops the
+   layout once every candidate name for the face has failed. */
 function initStoryFallback(){
   var menu=$("homeScreen"); if(!menu) return;
-  ["homeBgImg","heroStandImg","heroFaceImg"].forEach(function(id){
+  ["homeBgImg","heroStandImg"].forEach(function(id){
     var img=$(id); if(!img) return;
     function fail(){ menu.classList.add("story-fallback"); }
     img.addEventListener("error",fail);
     if(img.complete&&img.naturalWidth===0) fail();
   });
 }
-/* Face blink / talk overlays: on the GitHub copy these two
-   sprites were uploaded under Japanese file names
-   (顔瞬き.png / 顔口パク.png), so if the English name 404s,
-   retry with the data-fallback-src name. Without this the
-   blink sprite never loads and the face never blinks. */
-function initFaceOverlayFallback(){
-  ["heroFaceBlink","heroFaceTalk"].forEach(function(id){
-    var img=$(id); if(!img) return;
+/* Face images: on the GitHub copy some face sprites were
+   uploaded under Japanese file names (顔瞬き.png /
+   顔口パク.png / 照れ顔.png / ポカン顔.png ...), so if the
+   English name 404s, retry the Japanese names for that
+   expression. This covers every expression of every
+   character (hero / Koji / Twilight), not just blink/talk.
+   A face that cannot load under any name stays hidden
+   (visibility:hidden, empty alt) so neither a broken-image
+   icon nor alt text ever shows in the face window; it
+   reappears as soon as a later expression loads. */
+var FACE_JP_FALLBACK={
+  "hero-face-normal":["真顔","通常顔","主人公顔","顔"],
+  "hero-face-surprise":["驚き顔","驚いた顔","びっくり顔"],
+  "hero-face-sad":["悲しい顔","悲しむ顔","悲しみ顔"],
+  "hero-face-determined":["決意顔","やる気顔","気合い顔"],
+  "hero-face-angry":["怒り顔","怒った顔"],
+  "hero-face-laugh":["笑い顔","笑った顔","大笑い顔"],
+  "hero-face-cry":["泣き顔","泣いた顔"],
+  "hero-face-pokan":["ポカン顔","ぽかん顔"],
+  "hero-face-embarrassed":["照れ顔","照れた顔","恥ずかしがる顔"],
+  "hero-face-happy":["喜ぶ顔","嬉しい顔","喜び顔"],
+  "hero-face-scared":["怖がる顔","怯え顔","怖い顔"],
+  "hero-face-confused":["困り顔","困った顔","混乱顔"],
+  "hero-face-sleepy":["眠い顔","疲れた顔","眠そうな顔"],
+  "hero-face-serious":["真剣顔","真剣な顔"],
+  "hero-face-smug":["ドヤ顔","得意顔"],
+  "hero-face-talk":["顔口パク"],
+  "hero-face-blink":["顔瞬き"],
+  "koji-face":["浩二顔","モヒカンの浩二顔","浩二"],
+  "koji-face-laugh":["浩二笑い顔","浩二笑った顔"],
+  "koji-face-surprise":["浩二驚き顔","浩二驚いた顔"],
+  "koji-face-sad":["浩二悲しい顔","浩二悲しむ顔"],
+  "twilight-flat":["夕闇の貴公子顔","貴公子顔","夕闇の貴公子"],
+  "twilight-grin":["夕闇の貴公子笑い顔","貴公子笑い顔"],
+  "twilight-stunned":["夕闇の貴公子驚き顔","貴公子驚き顔"],
+  "twilight-angry":["夕闇の貴公子怒り顔","貴公子怒り顔"],
+  "twilight-troubled":["夕闇の貴公子困り顔","貴公子困り顔"],
+  "twilight-shout":["夕闇の貴公子叫び顔","貴公子叫び顔"]
+};
+function faceFallbackCandidates(src){
+  var m=String(src||"").match(/^(.*\/)?([^\/]+)\.png$/);
+  if(!m) return [];
+  var dir=m[1]||"", base=m[2];
+  var list=(FACE_JP_FALLBACK[base]||[]).map(function(n){
+    return dir+n+".png";
+  });
+  /* a missing Koji expression still falls back to his
+     normal face (English, then its Japanese names) */
+  if(/^koji-face-(laugh|surprise|sad)$/.test(base)){
+    list.push(dir+"koji-face.png");
+    (FACE_JP_FALLBACK["koji-face"]||[]).forEach(function(n){
+      list.push(dir+n+".png");
+    });
+  }
+  return list;
+}
+function attachFaceFallback(img){
+  if(!img||img.dataset.faceFallbackBound) return;
+  img.dataset.faceFallbackBound="1";
+  img.alt="";
+  if(!img.dataset.facePrimary)
+    img.dataset.facePrimary=img.getAttribute("src")||"";
+  img.addEventListener("load",function(){
+    if(img.naturalWidth>0) img.style.visibility="";
+  });
+  img.addEventListener("error",function(){
+    var primary=img.dataset.facePrimary||"";
+    var cands=[];
     var fb=img.getAttribute("data-fallback-src");
-    if(!fb) return;
-    function retry(){
-      if(img.getAttribute("src")===fb) return;
-      img.src=fb;
+    if(fb&&fb!==primary) cands.push(fb);
+    faceFallbackCandidates(primary).forEach(function(c){
+      if(cands.indexOf(c)<0) cands.push(c);
+    });
+    var cur=img.getAttribute("src")||"";
+    var next=null;
+    if(cur===primary){
+      next=cands.length?cands[0]:null;
+    }else{
+      var i=cands.indexOf(cur);
+      if(i>=0&&i+1<cands.length) next=cands[i+1];
     }
-    img.addEventListener("error",retry);
-    if(img.complete&&img.naturalWidth===0) retry();
+    if(next){ img.src=next; return; }
+    /* no name worked: keep the window clean (no alt text,
+       no broken icon). The menu face also drops the story
+       layout, as before. */
+    img.style.visibility="hidden";
+    if(img.id==="heroFaceImg"){
+      var menu=$("homeScreen");
+      if(menu) menu.classList.add("story-fallback");
+    }
+  });
+  if(img.complete){
+    if(img.naturalWidth>0) img.style.visibility="";
+    else if(img.getAttribute("src"))
+      img.dispatchEvent(new Event("error"));
+  }
+}
+/* Swap a face image to a new expression. No-op when the
+   same expression is already showing (or still loading
+   through its fallback chain), so re-asserting the current
+   face every dialogue page never restarts the chain. */
+function setFaceSrc(img,src){
+  if(!img||!src) return;
+  attachFaceFallback(img);
+  if(img.dataset.facePrimary===src&&img.getAttribute("src"))
+    return;
+  img.dataset.facePrimary=src;
+  img.src=src;
+}
+/* Preload a face, walking the same Japanese-name chain on
+   failure so the fallback file is cached before it shows. */
+function preloadFace(src){
+  var cands=faceFallbackCandidates(src);
+  var im=new Image();
+  im.onerror=function(){
+    if(cands.length) im.src=cands.shift();
+  };
+  im.src=src;
+}
+function initFaceOverlayFallback(){
+  ["heroFaceImg","heroFaceBlink","heroFaceTalk",
+   "storyHeroImg","storyHeroBlink","storyHeroTalk",
+   "storyEnemyImg"].forEach(function(id){
+    attachFaceFallback($(id));
   });
 }
 /* Hero blinking (face window only; the standing sprite
@@ -2776,8 +2886,7 @@ function setHeroFace(expr){
     stopHeroTalk();
     var b=$("heroFaceBlink"); if(b) b.classList.remove("on");
   }
-  var img=$("heroFaceImg");
-  if(img) img.src=HERO_FACE_SRC[expr];
+  setFaceSrc($("heroFaceImg"),HERO_FACE_SRC[expr]);
 }
 function startHeroTalk(){
   if(heroFaceExpr!=="normal"||heroTalkTimer||heroReducedMotion()) return;
@@ -9807,12 +9916,7 @@ var STORY_ENEMY={
            +(/^(laugh|surprise|sad)$/.test(e)?"-"+e:"")+".png"; } }
 };
 function storyFaceFallback(img){
-  var fb=img.getAttribute("data-fallback-src");
-  if(!fb) return;
-  img.addEventListener("error",function(){
-    if(img.getAttribute("src")!==fb) img.src=fb;
-  });
-  if(img.complete&&img.naturalWidth===0) img.src=fb;
+  attachFaceFallback(img);
 }
 /* typewriter pace: ms per character (was 24, now ~1.75x
    slower so lines are easier to follow) */
@@ -9911,7 +10015,7 @@ function startDialogue(messages,opts){
    "hero-face-cry","hero-face-pokan","hero-face-embarrassed",
    "hero-face-happy","hero-face-scared","hero-face-confused",
    "hero-face-sleepy","hero-face-serious"].forEach(function(n){
-    var im=new Image(); im.src="assets/story/"+n+".png";
+    preloadFace("assets/story/"+n+".png");
   });
   showStoryMessage();
 }
@@ -10130,7 +10234,7 @@ function showStoryMessage(){
     heroBox.hidden=true;
   }else{
     heroBox.hidden=false;
-    $("storyHeroImg").src=HERO_FACE_SRC[d.heroExpr];
+    setFaceSrc($("storyHeroImg"),HERO_FACE_SRC[d.heroExpr]);
     $("storyHeroName").textContent=heroDisplayName();
     heroBox.classList.toggle("dimmed",m.w!=="hero");
   }
@@ -10140,12 +10244,8 @@ function showStoryMessage(){
   }else{
     enemyBox.hidden=false;
     var eimg=$("storyEnemyImg");
-    var src=STORY_ENEMY[d.enemyWho].src(d.enemyExpr);
-    if(eimg.getAttribute("src")!==src){
-      eimg.style.visibility="";
-      eimg.src=src;
-    }
-    eimg.alt=d.enemyName+"の顔アップ";
+    setFaceSrc(eimg,STORY_ENEMY[d.enemyWho].src(d.enemyExpr));
+    eimg.alt="";
     $("storyEnemyName").textContent=d.enemyName;
     enemyBox.classList.toggle("dimmed",m.w!==d.enemyWho);
   }
@@ -10252,17 +10352,11 @@ function initDialogue(){
   }
   stageStand.addEventListener("error",standFail);
   if(stageStand.complete&&stageStand.naturalWidth===0) standFail();
-  $("storyEnemyImg").addEventListener("error",function(){
-    /* a missing Koji expression falls back to his normal
-       face; only if that is missing too does the window
-       keep just its name plate */
-    var src=this.getAttribute("src")||"";
-    if(/koji-face-(laugh|surprise|sad)\.png$/.test(src)){
-      this.src="assets/story/koji-face.png";
-      return;
-    }
-    this.style.visibility="hidden";
-  });
+  /* enemy expressions walk the Japanese-name chain (and,
+     for Koji, his normal face) before hiding; see
+     attachFaceFallback */
+  attachFaceFallback($("storyEnemyImg"));
+  attachFaceFallback($("storyHeroImg"));
   $("storyOverlay").addEventListener("click",function(e){
     if(e.target&&e.target.closest
        &&e.target.closest("#storySkip,#storySound")) return;
