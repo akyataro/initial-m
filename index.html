@@ -1772,8 +1772,9 @@ var state = {
   /* destination unlocks (story gating): town is always open;
      the shop opens in the conversation after the Koji
      tutorial battle (「パーツの達人」が行き先として開放),
-     baito after the first shop visit, touge after beating
-     a town rival other than Koji. unlockNew keeps the NEW
+     touge after beating a town rival other than Koji.
+     Baito stays closed in the story until its unlock
+     timing is decided. unlockNew keeps the NEW
      badge until the place is first visited. */
   unlocks:{ shop:false, touge:false, baito:false },
   unlockNew:{ shop:false, touge:false, baito:false },
@@ -2270,7 +2271,7 @@ function applySave(d){
     var townWin=RIVALS.some(function(r){
       return r.mode==="zero"&&r.id!=="koji"&&state.cleared[r.id];
     });
-    state.unlocks={ shop:kojiDone, touge:townWin, baito:kojiDone };
+    state.unlocks={ shop:kojiDone, touge:townWin, baito:false };
     state.unlockNew={ shop:false, touge:false, baito:false };
   }
   /* derive the newer story flags for older saves: an open
@@ -2278,20 +2279,20 @@ function applySave(d){
      happened, and an owned aero part means the first shop
      visit is done. A save caught between buying the aero
      part and the closing dialogue (shopFirst false, aero
-     owned) is completed here too, baito included, so it
-     can never soft-lock. */
+     owned) is completed here too, so it can never
+     soft-lock. */
   if(state.story.kojiAfter===null)
     state.story.kojiAfter=!!state.unlocks.shop;
   if(state.story.shopFirst===null)
     state.story.shopFirst=ownedLv("aero")>=1;
   if(state.story.kojiAfter&&!state.story.shopFirst
-     &&ownedLv("aero")>=1){
+     &&ownedLv("aero")>=1)
     state.story.shopFirst=true;
-    if(!state.unlocks.baito){
-      state.unlocks.baito=true;
-      state.unlockNew.baito=true;
-    }
-  }
+  /* baito stays closed in the story until its unlock
+     timing is decided; clear any flag an earlier build
+     already set (test mode still shows everything) */
+  state.unlocks.baito=false;
+  state.unlockNew.baito=false;
   state.freeMode=!!d.freeMode;
   var bd=d.baitoDaily||{};
   state.baitoDaily={ date:/^\d{4}-\d{2}-\d{2}$/.test(bd.date||"")?bd.date:"",
@@ -2842,9 +2843,10 @@ function showBaito(id){
 /* ---- destination unlocks (story gating) ----
    After the opening only 街に行く shows. The conversation
    after the Koji tutorial battle opens 店に行く
-   (「パーツの達人」が行き先として開放されました), the
-   first shop visit opens バイトに行く, and beating a town
-   rival other than Koji opens 峠に行く (see showResult).
+   (「パーツの達人」が行き先として開放されました), and
+   beating a town rival other than Koji opens 峠に行く
+   (see showResult). バイトに行く stays closed in the
+   story for now -- its unlock timing is not decided yet.
    Test mode (title テストモード, or the shop toggle) shows
    everything. A newly opened place carries a NEW badge
    until it is first visited; both the unlock and the badge
@@ -4956,8 +4958,8 @@ function showResult(rival, win, rankText, linesHtml, pre){
   /* destination unlocks: beating a town rival other than
      Koji opens 峠. The shop does NOT open here any more --
      it opens in the conversation after the Koji tutorial
-     battle (「パーツの達人」が行き先として開放されました),
-     and baito after the first shop visit. Test sessions
+     battle (「パーツの達人」が行き先として開放されました).
+     Baito does not open in the story yet. Test sessions
      never write story progress. */
   var unlockedNow=[];
   if(!testSession){
@@ -10192,15 +10194,15 @@ var STORY_SHOP_MEET=[
   DL("hero","えと、\nとりあえずエアロパーツを一つで・・・",["pokan",""]),
   DL("tatsuto","エアロパーツじゃとーーーー！","surprise")
 ];
-/* after buying the aero part, back to the conversation;
-   baito opens here (the hero now needs money for the next
-   parts), announced like the shop was */
+/* after buying the aero part, back to the conversation.
+   Baito does NOT open here: its unlock timing is still to
+   be decided, so the story leaves it closed for now
+   (test mode still shows everything). */
 var STORY_SHOP_AFTER=[
   DL("tatsuto","工賃はサービスしといてやるよ！","grin"),
   DL("tatsuto","まずはこのパーツを行動で試してみるんじゃなーーー！\n分かったらさっさと行けぃーーー！",
      ["angry","angry"]),
-  DL("hero","購入画面とそれ以外とのギャップえぐいなこのじいさん","pokan"),
-  DL("nar","バイトが行き先として開放されました","","","unlock:baito")
+  DL("hero","購入画面とそれ以外とのギャップえぐいなこのじいさん","pokan")
 ];
 /* --- Koji tutorial, wording matched to the real controls:
    touch to start the lights, keep the ball in the green
@@ -10369,7 +10371,6 @@ function finishShopStoryPurchase(){
     layout:"normal",
     onEnd:function(){
       state.story.shopFirst=true;
-      unlockDest("baito");
       saveGame();
       /* back to the normal shop, all parts on sale, with
          自宅へ / 街へ in the header */
@@ -10818,7 +10819,6 @@ function showStoryMessage(){
       var place=cue.slice(7);
       unlockDest(place);
       if(place==="shop") state.story.kojiAfter=true;
-      if(place==="baito") state.story.shopFirst=true;
       saveGame(); renderCmdUnlocks();
     }
   });
