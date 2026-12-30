@@ -651,6 +651,53 @@
   @media (prefers-reduced-motion:reduce){
     .result.show .result-card,.result.show .verdict,.result.show .rewardline{animation:none}
   }
+
+  /* ---- baito (part-time minigames) ---- */
+  #menuScreen .cmd-menu{ display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; }
+  .baito-cap-note{ margin:2px 0 0; font-size:12px; color:var(--sub); }
+  .baito-head{ max-width:430px; margin:0 auto 4px; }
+  .baito-game{ width:min(96vw,430px); margin:0 auto; }
+  .baito-sub{ font-size:12.5px; color:var(--sub); margin:6px 0 8px; text-align:center; }
+  .baito-game [data-bid="hud"]{ display:flex; justify-content:space-between;
+    align-items:center; gap:6px; margin-bottom:6px; font-size:13px; }
+  .baito-game .pill{ background:#1c2233; border:1px solid #33415e;
+    border-radius:999px; padding:4px 10px; white-space:nowrap; }
+  .baito-game .pill b{ color:#ffd84d; }
+  .baito-game [data-bid="tierRow"],
+  .baito-game [data-bid="ctrlRow"],
+  .baito-game [data-bid="boxRow"]{ display:flex; gap:6px; margin-bottom:6px; }
+  .baito-game button{ cursor:pointer; border-radius:10px; border:2px solid #33415e;
+    background:#1c2233; color:#dbe6f5; padding:9px 6px; font-size:14px;
+    font-weight:700; flex:1; min-height:44px; }
+  .baito-game button.on{ background:#ffd84d; color:#222; border-color:#ffd84d; }
+  .baito-game [data-bid="boxRow"] button{ padding:16px 4px; font-size:19px; border-width:3px; }
+  .baito-game [data-bid="box0"]{ border-color:#d93a2b; }
+  .baito-game [data-bid="box1"]{ border-color:#2e7dc9; }
+  .baito-game [data-bid="box2"]{ border-color:#57c86b; }
+  .baito-game [data-bid="box3"]{ border-color:#8b4fc9; }
+  .baito-game [data-bid="box4"]{ border-color:#f07d18; }
+  .baito-game canvas{ width:100%; height:auto; display:block;
+    border:3px solid #33415e; border-radius:14px;
+    touch-action:none; user-select:none; -webkit-user-select:none; }
+  #baito-newspaper canvas{ background:#a8d8f5; }
+  #baito-pit canvas{ background:#2a3040; }
+  #baito-post canvas{ background:#f3e9d2; }
+  .baito-game [data-bid="startBtn"]{ background:#ffd84d; color:#222;
+    border-color:#ffd84d; font-size:17px; padding:13px 6px; }
+  .baito-game [data-bid="msg"]{ min-height:22px; text-align:center; font-size:15px;
+    font-weight:700; color:#ffd84d; margin:6px 0 2px; }
+  .baito-game [data-bid="result"]{ display:none; background:#1c2233;
+    border:2px solid #ffd84d; border-radius:14px; padding:14px;
+    margin-top:10px; text-align:center; }
+  .baito-game [data-bid="result"] .rank{ font-size:52px; font-weight:900;
+    color:#ffd84d; line-height:1; }
+  .baito-game [data-bid="result"] .pay{ font-size:26px; font-weight:900; margin:6px 0; }
+  .baito-game [data-bid="result"] .detail{ font-size:13px; color:#b9c8de; line-height:1.7; }
+  .baito-game [data-bid="again"]{ margin-top:10px; background:#ffd84d; color:#222;
+    border-color:#ffd84d; width:100%; }
+  .baito-game .baito-back-main{ margin-top:8px; width:100%; }
+  .baito-game .note{ font-size:11px; color:#7d8ea9; margin-top:10px;
+    line-height:1.6; text-align:center; }
 </style>
 </head>
 <body class="menu-mode">
@@ -697,10 +744,18 @@
       <!-- prompt doubles as the dialogue line in story scenes;
            setHeroFace() for expressions, showHeroLine() for dialogue -->
       <p class="story-prompt dot" id="menuPrompt">どこに行きますか？</p>
-      <nav class="cmd-menu" aria-label="コマンド">
+      <nav class="cmd-menu" id="mainCmds" aria-label="コマンド">
         <button class="cmd-btn sel" type="button" data-go="shop" aria-label="店に行く（パーツ購入・チューン）">店に行く</button>
         <button class="cmd-btn" type="button" data-go="town" aria-label="街に行く（ドラッグレース）">街に行く</button>
         <button class="cmd-btn" type="button" data-go="touge" aria-label="峠に行く（峠アタック）">峠に行く</button>
+        <button class="cmd-btn" type="button" data-go="baito" aria-label="バイトに行く（お金稼ぎミニゲーム）">バイトに行く</button>
+      </nav>
+      <p class="baito-cap-note" id="baitoCapNote" hidden></p>
+      <nav class="cmd-menu" id="baitoCmds" aria-label="バイトの選択" style="display:none">
+        <button class="cmd-btn" type="button" data-baito="newspaper">新聞配達</button>
+        <button class="cmd-btn" type="button" data-baito="pit">ピット作業</button>
+        <button class="cmd-btn" type="button" data-baito="post">郵便仕分け</button>
+        <button class="cmd-btn" type="button" data-go="menu">戻る</button>
       </nav>
     </div>
     </div>
@@ -802,6 +857,109 @@
       <p class="future">中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>初代インサイト（赤）</b>。富谷エリアを制覇したら並ぶ予定です。</p>
     </section>
     </div>
+  </div>
+
+  <!-- ===== BAITO (part-time minigames) ===== -->
+  <div id="baitoScreen" style="display:none">
+    <div class="screen-head baito-head">
+      <button class="back-btn" type="button" id="baitoBackBtn">◀ 戻る</button>
+      <span class="place-title dot" id="baitoTitle">バイト</span>
+    </div>
+    <section class="baito-game" id="baito-newspaper" aria-label="新聞配達バイト" style="display:none">
+      <p class="baito-sub">単価を選んで配達開始。長押しで力をためて、離してポストへ投げよう（40秒）</p>
+  <div data-bid="tierRow">
+    <button type="button" data-bid="tier0" class="on">通常単価<br><small>ゆっくり ×1</small></button>
+    <button type="button" data-bid="tier1">高単価<br><small>速い ×1.3</small></button>
+    <button type="button" data-bid="tier2">超高単価<br><small>爆速 ×1.6</small></button>
+  </div>
+  <div data-bid="hud">
+    <span class="pill">残り <b data-bid="time">40</b>秒</span>
+    <span class="pill">配達 <b data-bid="deliv">0</b>件</span>
+    <span class="pill">所持金 <b data-bid="wallet">0円</b></span>
+  </div>
+  <canvas data-bid="cv" role="img" aria-label="新聞配達バイトのゲーム画面" width="430" height="520"></canvas>
+  <div data-bid="msg">長押しで力をためて、離すと投げるよ</div>
+  <div data-bid="ctrlRow">
+    <button type="button" data-bid="startBtn">スタート</button>
+    <button type="button" data-bid="quitBtn" style="display:none">やめる</button>
+    <button type="button" data-bid="restartBtn" style="display:none">やり直す</button>
+  </div>
+  <div data-bid="result">
+    <div class="rank" data-bid="rank">S</div>
+    <div class="pay" data-bid="pay">+0円</div>
+    <div class="detail" data-bid="detail"></div>
+    <button type="button" data-bid="again">もう一回配達する</button>
+    <button type="button" data-bid="backBtn" class="baito-back-main">メインに戻る</button>
+  </div>
+  <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで）。<br>
+  狙いはポストだけ。金色ポストは3倍、追い抜いていく犬の前に投げるとボーナス。上空の燕にくわえさせてもボーナス。<br>
+  新聞を地面に落とすと連続ボーナスが消え、給料から差し引かれます。</div>
+    </section>
+    <section class="baito-game" id="baito-pit" aria-label="ピット作業バイト" style="display:none">
+      <p class="baito-sub">表示される矢印の方向にスワイプしてタイヤ交換。最後はトルクを決めよう</p>
+  <div data-bid="tierRow">
+    <button type="button" data-bid="tier0" class="on">通常単価<br><small>36秒・ナット1.7秒 ×1</small></button>
+    <button type="button" data-bid="tier1">高単価<br><small>32秒・ナット1.4秒 ×1.3</small></button>
+    <button type="button" data-bid="tier2">超高単価<br><small>28秒・ナット1.1秒 ×1.6</small></button>
+  </div>
+  <div data-bid="hud">
+    <span class="pill">残り <b data-bid="time">40</b>秒</span>
+    <span class="pill">交換 <b data-bid="cars">0</b>台</span>
+    <span class="pill">所持金 <b data-bid="wallet">0円</b></span>
+  </div>
+  <canvas data-bid="cv" role="img" aria-label="ピット作業バイトのゲーム画面" width="430" height="520"></canvas>
+  <div data-bid="msg">光るナットをタップ！</div>
+  <div data-bid="ctrlRow">
+    <button type="button" data-bid="startBtn">スタート</button>
+    <button type="button" data-bid="quitBtn" style="display:none">やめる</button>
+    <button type="button" data-bid="restartBtn" style="display:none">やり直す</button>
+  </div>
+  <div data-bid="result">
+    <div class="rank" data-bid="rank">S</div>
+    <div class="pay" data-bid="pay">+0円</div>
+    <div class="detail" data-bid="detail"></div>
+    <button type="button" data-bid="again">もう一回作業する</button>
+    <button type="button" data-bid="backBtn" class="baito-back-main">メインに戻る</button>
+  </div>
+  <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで）。<br>
+  ナットは矢印の方向にスワイプ。サビナットは2回、金色ナットは3〜5回矢印が出ます。間違えると連続が消えて給料から引かれます。ナット1つごとに制限時間があり、過ぎると罰金です。</div>
+    </section>
+    <section class="baito-game" id="baito-post" aria-label="郵便仕分けバイト" style="display:none">
+      <p class="baito-sub">流れてくるハガキを、ルール通りの箱へ仕分けよう</p>
+  <div data-bid="tierRow">
+    <button type="button" data-bid="tier0" class="on">通常単価<br><small>3択・40秒 ×1</small></button>
+    <button type="button" data-bid="tier1">高単価<br><small>4択・40秒 ×1.3</small></button>
+    <button type="button" data-bid="tier2">超高単価<br><small>5択・40秒 ×1.6</small></button>
+  </div>
+  <div data-bid="hud">
+    <span class="pill">残り <b data-bid="time">40</b>秒</span>
+    <span class="pill">仕分け <b data-bid="sorted">0</b>枚</span>
+    <span class="pill">所持金 <b data-bid="wallet">0円</b></span>
+  </div>
+  <canvas data-bid="cv" role="img" aria-label="郵便仕分けバイトのゲーム画面" width="430" height="430"></canvas>
+  <div data-bid="msg">ルールを見て箱をタップ！</div>
+  <div data-bid="ctrlRow">
+    <button type="button" data-bid="startBtn">スタート</button>
+    <button type="button" data-bid="quitBtn" style="display:none">やめる</button>
+    <button type="button" data-bid="restartBtn" style="display:none">やり直す</button>
+  </div>
+  <div data-bid="boxRow">
+    <button type="button" data-bid="box0">A</button>
+    <button type="button" data-bid="box1">B</button>
+    <button type="button" data-bid="box2">C</button>
+    <button type="button" data-bid="box3">D</button>
+    <button type="button" data-bid="box4">E</button>
+  </div>
+  <div data-bid="result">
+    <div class="rank" data-bid="rank">S</div>
+    <div class="pay" data-bid="pay">+0円</div>
+    <div class="detail" data-bid="detail"></div>
+    <button type="button" data-bid="again">もう一回仕分ける</button>
+    <button type="button" data-bid="backBtn" class="baito-back-main">メインに戻る</button>
+  </div>
+  <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで）。<br>
+  ルールは途中で変わります。金色ハガキはボーナス。間違えると給料から引かれます。</div>
+    </section>
   </div>
 
   <!-- ===== RACE ===== -->
@@ -1028,6 +1186,7 @@ function courseLabel(rival){
 var state = {
   carId:"sonica", areaId:"tomiya",
   cleared:{}, wallet:0, owned:{}, claimedIncome:{}, freeMode:false,
+  baitoDaily:{ date:"", total:0 },
   tune:{ ecu:0, turbo:0, muffler:0, tire:0, susp:0, brake:0,
          gear:0, aero:0, nitroLv:0, flywheel:0, clutch:0, light:0, nitro:"mid" },
   sound:true
@@ -1425,6 +1584,7 @@ function saveData(){
     wallet:state.wallet, owned:state.owned,
     tune:state.tune, cleared:state.cleared,
     claimedIncome:state.claimedIncome, freeMode:state.freeMode,
+    baitoDaily:state.baitoDaily,
     sound:state.sound };
 }
 function saveGame(){
@@ -1447,6 +1607,9 @@ function applySave(d){
   state.carId=CARS[d.carId]?d.carId:"sonica";
   state.areaId=AREAS[d.areaId]?d.areaId:"tomiya";
   state.freeMode=!!d.freeMode;
+  var bd=d.baitoDaily||{};
+  state.baitoDaily={ date:/^\d{4}-\d{2}-\d{2}$/.test(bd.date||"")?bd.date:"",
+                     total:Math.max(0,Math.floor(+bd.total||0)) };
   state.sound=d.sound!==false;
   if(!state.freeMode) PARTS.forEach(function(part){
     state.tune[part.id]=Math.min(state.tune[part.id],ownedLv(part.id));
@@ -1460,6 +1623,32 @@ function loadSave(){
   }catch(e){}
 }
 loadSave();
+
+/* ================= baito (part-time minigames) =================
+   Health-linked rates: one run pays roughly up to 2,500 yen at
+   the normal tier, and all baito together pay at most 6,000 yen
+   per day. The daily total lives in the save so the cap holds
+   across reloads; awardBaitoPay is the only place baito pay
+   reaches the wallet, and each minigame calls it exactly once
+   from its finish(). */
+var BAITO_DAILY_CAP=6000;
+function baitoTodayTotal(){
+  return state.baitoDaily.date===dateStr(new Date())
+    ? state.baitoDaily.total : 0;
+}
+function baitoRemaining(){
+  return Math.max(0,BAITO_DAILY_CAP-baitoTodayTotal());
+}
+function baitoWallet(){ return state.wallet; }
+function awardBaitoPay(pay){
+  pay=Math.max(0,Math.floor(pay)||0);
+  var paid=Math.min(pay,baitoRemaining());
+  state.baitoDaily={ date:dateStr(new Date()),
+                     total:baitoTodayTotal()+paid };
+  state.wallet+=paid;
+  saveGame(); updateWallet();
+  return { paid:paid, capped:paid<pay, todayTotal:state.baitoDaily.total };
+}
 
 function activitySteps(minutes){
   var m=Math.max(0,+minutes||0);
@@ -1851,17 +2040,63 @@ document.addEventListener("click",function(e){
 
 /* ================= home ================= */
 var currentPlace="menu", rivalMode="zero";
+var BAITO_TITLES={ newspaper:"新聞配達バイト", pit:"ピット作業バイト",
+                   post:"郵便仕分けバイト" };
+var baitoGames=null, activeBaito=null;
+function initBaitoGames(){
+  if(baitoGames) return;
+  baitoGames={
+    newspaper:initBaitoNewspaper($("baito-newspaper")),
+    pit:initBaitoPit($("baito-pit")),
+    post:initBaitoPost($("baito-post"))
+  };
+}
+function showBaito(id){
+  initBaitoGames();
+  if(activeBaito&&activeBaito!==id) baitoGames[activeBaito].close();
+  activeBaito=id;
+  currentPlace="baitoGame";
+  $("homeScreen").style.display="none";
+  $("baitoScreen").style.display="block";
+  document.body.classList.remove("menu-mode");
+  Object.keys(BAITO_TITLES).forEach(function(k){
+    $("baito-"+k).style.display=k===id?"block":"none";
+  });
+  $("baitoTitle").textContent=BAITO_TITLES[id];
+  baitoGames[id].open();
+  window.scrollTo(0,0);
+}
 function showPlace(place){
+  if(activeBaito&&baitoGames) baitoGames[activeBaito].close();
+  activeBaito=null;
   currentPlace=place;
   if(place==="town") rivalMode="zero";
   if(place==="touge") rivalMode="touge";
-  $("menuScreen").style.display=place==="menu"?"":"none";
-  document.body.classList.toggle("menu-mode",place==="menu");
+  var onMenu=place==="menu"||place==="baito";
+  $("homeScreen").style.display="";
+  $("baitoScreen").style.display="none";
+  $("menuScreen").style.display=onMenu?"":"none";
+  document.body.classList.toggle("menu-mode",onMenu);
   $("shopScreen").style.display=place==="shop"?"block":"none";
   $("rivalScreen").style.display=(place==="town"||place==="touge")?"block":"none";
+  /* the bottom window doubles as the baito picker */
+  $("mainCmds").style.display=place==="baito"?"none":"";
+  $("baitoCmds").style.display=place==="baito"?"":"none";
+  var capNote=$("baitoCapNote");
+  if(place==="baito"){
+    $("menuPrompt").textContent="どのバイトに行きますか？";
+    capNote.hidden=false;
+    capNote.textContent="本日のバイト収入 "+yen(baitoTodayTotal())
+      +"／上限"+yen(BAITO_DAILY_CAP)
+      +(baitoRemaining()<=0?"（今日はもう給料が出ません）"
+                            :"（あと"+yen(baitoRemaining())+"稼げます）");
+  }else if(place==="menu"){
+    $("menuPrompt").textContent="どこに行きますか？";
+    capNote.hidden=true;
+  }
   if(place==="shop"){ oyajiFlash=null; renderParts(); renderTendency(); }
   if(place==="town"||place==="touge") renderHome();
-  if(place==="menu") updateWallet();
+  if(onMenu) updateWallet();
   window.scrollTo(0,0);
 }
 /* Story main screen: if the home / standing / face art cannot
@@ -2052,6 +2287,15 @@ function bindNav(){
       showPlace(this.getAttribute("data-go"));
     });
   }
+  var baitoBtns=document.querySelectorAll("[data-baito]");
+  for(var bi=0;bi<baitoBtns.length;bi++){
+    baitoBtns[bi].addEventListener("click",function(){
+      showBaito(this.getAttribute("data-baito"));
+    });
+  }
+  $("baitoBackBtn").addEventListener("click",function(){
+    showPlace("baito");
+  });
   /* ▶ cursor follows hover / focus / arrow keys on the menu */
   var cmds=document.querySelectorAll(".cmd-btn");
   function selectCmd(el){
@@ -2067,10 +2311,12 @@ function bindNav(){
   document.addEventListener("keydown",function(e){
     if(race||$("infoOverlay").classList.contains("show")
        ||$("buyOverlay").classList.contains("show")) return;
+    if(e.key==="Escape"&&currentPlace==="baitoGame"){ showPlace("baito"); return; }
     if(e.key==="Escape"&&currentPlace!=="menu"){ showPlace("menu"); return; }
-    if(currentPlace!=="menu") return;
+    if(currentPlace!=="menu"&&currentPlace!=="baito") return;
     if(e.key!=="ArrowDown"&&e.key!=="ArrowUp") return;
-    var cmds=document.querySelectorAll(".cmd-btn");
+    var cmds=[].filter.call(document.querySelectorAll(".cmd-btn"),
+      function(el){ return el.offsetParent!==null; });
     var idx=-1;
     for(var j=0;j<cmds.length;j++) if(cmds[j]===document.activeElement) idx=j;
     idx=e.key==="ArrowDown"?(idx+1)%cmds.length:(idx-1+cmds.length)%cmds.length;
@@ -7181,6 +7427,1472 @@ function drawNeedleGauge(R){
   ctx.fillStyle=needleC;
   ctx.beginPath(); ctx.moveTo(x-12,ny-6); ctx.lineTo(x-4,ny); ctx.lineTo(x-12,ny+6);
   ctx.closePath(); ctx.fill();
+}
+
+/* ---- 新聞配達バイト (ported as-is from newspaper-baito-v8.html; ids are scoped
+   to this section via the document shim, pay is awarded
+   through awardBaitoPay) ---- */
+function initBaitoNewspaper(root){
+  var document={ getElementById:function(id){
+    return root.querySelector('[data-bid="'+id+'"]'); } };
+  var baitoActive=false;
+"use strict";
+var cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+var W=430,H=520,GROUND=432,BIKE_X=76,THROW_X=94,THROW_Y=326;
+var wallet=0, linked=true, state=null, lastT=0, selectedTier=0;
+var TIERS=[{name:"通常単価",speed:90,multi:1},
+           {name:"高単価",speed:125,multi:1.3},
+           {name:"超高単価",speed:165,multi:1.6}];
+var HOUSE_COLORS=["#f6e3c5","#f9d5d3","#d7ecd9","#d3e4f9","#efe0f5","#fdf3c9"];
+var ROOF_COLORS=["#b5524a","#5b7fa6","#6a9a6b","#8a6bb5","#c47f42"];
+
+function newHouse(x){
+  return { x:x, w:128, color:HOUSE_COLORS[Math.floor(Math.random()*HOUSE_COLORS.length)],
+           roof:ROOF_COLORS[Math.floor(Math.random()*ROOF_COLORS.length)],
+           golden:Math.random()<0.12, delivered:false, flag:0 };
+}
+function newGame(){
+  state={ time:40, started:false, done:false, scroll:0, speed:TIERS[selectedTier].speed, tier:selectedTier,
+          houses:[newHouse(300),newHouse(505)], papers:[], sparks:[], pops:[],
+          charging:false, chargeT:0, power:0, cool:0, throwAnim:0,
+          delivered:0, throws:0, combo:0, maxCombo:0, points:0,
+          dropped:0, dogBonus:0, dog:null, dogT:7, dogSeen:false,
+          swallowBonus:0, swallow:null, swallowT:14, swallowSeen:false };
+  document.getElementById("result").style.display="none";
+  msg(TIERS[selectedTier].name+"で配達！長押しでためて離そう");
+  updateHud();
+}
+function msg(t){ document.getElementById("msg").textContent=t; }
+function updateHud(){
+  document.getElementById("time").textContent=Math.max(0,Math.ceil(state.time));
+  document.getElementById("deliv").textContent=state.delivered;
+  document.getElementById("wallet").textContent=wallet.toLocaleString("ja-JP")+"円";
+}
+function mailbox(h){ return {x:h.x+14,y:352,w:42,h:40}; }
+
+function throwPaper(){
+  var p=state.power;
+  state.papers.push({ x:THROW_X,y:THROW_Y,
+    vx:135+p*180, vy:-(260+p*340), rot:0, vr:9+Math.random()*4,
+    resolved:false, landed:0 });
+  state.throws++; state.cool=0; state.throwAnim=0.35;
+  if(!state.started){ msg("スタートを押してね"); return; }
+}
+function deliver(h,x,y){
+  h.delivered=true; h.flag=1;
+  state.delivered++;
+  state.combo++; state.maxCombo=Math.max(state.maxCombo,state.combo);
+  var base=h.golden?300:100;
+  var comboBonus=Math.min(100,(state.combo-1)*20);
+  var pts=base+comboBonus;
+  state.points+=pts;
+  state.pops.push({x:x,y:y-18,
+    text:"+"+pts+(h.golden?" ボーナス！":"")+(comboBonus?" 連続+"+comboBonus:""),life:1,
+    color:h.golden?"#ffd84d":"#ffffff"});
+  for(var i=0;i<8;i++)
+    state.sparks.push({x:x,y:y,vx:(Math.random()-0.5)*160,vy:-40-Math.random()*120,life:0.7});
+  if(state.combo===5) msg("5連続配達！その調子！");
+  else if(state.combo===10) msg("10連続！配達のプロだ！");
+  else if(h.golden) msg("金色ポスト、ボーナス3倍！");
+  updateHud();
+}
+function penaltyUnit(){
+  return Math.round((linked?50:150)*TIERS[state.tier].multi/10)*10;
+}
+function dogCatch(dg,p){
+  p.resolved=true; p.landed=99;
+  dg.caught=true; state.dogBonus++;
+  state.combo++; state.maxCombo=Math.max(state.maxCombo,state.combo);
+  var comboBonus=Math.min(100,(state.combo-1)*20);
+  var pts=300+comboBonus;
+  state.points+=pts;
+  state.pops.push({x:dg.x+16,y:dg.y-64,
+    text:"犬ボーナス +"+pts+(comboBonus?" 連続+"+comboBonus:""),life:1.2,color:"#ffd84d"});
+  for(var i=0;i<8;i++)
+    state.sparks.push({x:dg.x+28,y:dg.y-26,vx:(Math.random()-0.5)*150,
+                       vy:-50-Math.random()*110,life:0.7});
+  msg("犬が喜んでる！ボーナス！");
+}
+function swallowCatch(sw,p){
+  p.resolved=true; p.landed=99;
+  sw.caught=true; state.swallowBonus++;
+  state.combo++; state.maxCombo=Math.max(state.maxCombo,state.combo);
+  var comboBonus=Math.min(100,(state.combo-1)*20);
+  var pts=500+comboBonus;
+  state.points+=pts;
+  state.pops.push({x:sw.x,y:sw.y-30,
+    text:"燕ボーナス +"+pts+(comboBonus?" 連続+"+comboBonus:""),life:1.2,color:"#ffd84d"});
+  for(var i=0;i<8;i++)
+    state.sparks.push({x:sw.x-14,y:sw.y+4,vx:(Math.random()-0.5)*150,
+                       vy:-30-Math.random()*100,life:0.7});
+  msg("燕がくわえて飛んでいった！ボーナス！");
+}
+function dropPaper(p){
+  if(p.resolved||p.droppedCounted) return;
+  p.droppedCounted=true;
+  state.dropped++;
+  if(state.combo>=4) msg(state.combo+"連続で途切れた…");
+  state.combo=0;
+  state.pops.push({x:Math.min(W-50,Math.max(50,p.x)),y:GROUND-26,
+    text:"落とした -"+penaltyUnit()+"円",life:1,color:"#ff8a7a"});
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  var s=state;
+  if(s.started && !s.done){
+    s.time-=dt;
+    s.speed=TIERS[s.tier].speed+(40-Math.max(0,s.time))*0.75; /* tier speed, gradually faster */
+    if(s.time<=0){ s.time=0; finish(); }
+    updateHud();
+  }
+  if(s.done||!s.started) return;
+  s.scroll+=s.speed*dt;
+  s.cool=Math.max(0,s.cool-dt);
+  s.throwAnim=Math.max(0,s.throwAnim-dt);
+  if(s.charging){
+    s.chargeT+=dt;
+    var ph=(s.chargeT%1.6)/1.6;
+    s.power=ph<0.5?ph*2:2-ph*2; /* ping-pong */
+  }
+  /* houses */
+  s.houses.forEach(function(h){ h.x-=s.speed*dt; });
+  s.houses=s.houses.filter(function(h){ return h.x+h.w>-20; });
+  var last=s.houses[s.houses.length-1];
+  if(!last || last.x < W+40)
+    s.houses.push(newHouse((last?last.x+last.w:300)+62+Math.random()*46));
+  /* bonus dog overtakes from behind, running the same way as the throws */
+  s.dogT-=dt;
+  if(!s.dog && s.dogT<=0 && s.started && !s.done){
+    s.dog={x:-52,y:GROUND-16,caught:false};
+    s.dogT=12+Math.random()*4;
+    if(!s.dogSeen){ s.dogSeen=true; msg("犬が追い抜いてきた！前に投げてあげるとボーナス"); }
+  }
+  if(s.dog){ s.dog.x+=118*dt; if(s.dog.x>W+70) s.dog=null; }
+  /* bonus swallow flies in from the front, up in the sky */
+  s.swallowT-=dt;
+  if(!s.swallow && s.swallowT<=0 && s.started && !s.done && !s.dog){
+    s.swallow={x:W+40,y:162+Math.random()*30,baseY:0,caught:false,t:0};
+    s.swallow.baseY=s.swallow.y;
+    s.swallowT=15+Math.random()*5;
+    if(!s.swallowSeen){ s.swallowSeen=true; msg("燕だ！高く投げてくわえさせるとボーナス"); }
+  }
+  if(s.swallow){
+    var sw=s.swallow; sw.t+=dt;
+    sw.x-=148*dt;
+    sw.y=sw.baseY+Math.sin(sw.t*3.2)*13-(sw.caught?sw.t*22:0);
+    if(sw.x<-60) s.swallow=null;
+  }
+  /* papers */
+  s.papers.forEach(function(p){
+    if(p.landed>0){ p.landed+=dt; p.x-=s.speed*dt; return; }
+    p.vy+=900*dt;
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.rot+=p.vr*dt;
+    if(!p.resolved){
+      if(s.swallow && !s.swallow.caught){
+        var sdx=p.x-(s.swallow.x-16), sdy=p.y-(s.swallow.y+4);
+        if(sdx*sdx+sdy*sdy<32*32){ swallowCatch(s.swallow,p); return; }
+      }
+      if(s.dog && !s.dog.caught){
+        var ddx=p.x-(s.dog.x+30), ddy=p.y-(s.dog.y-26);
+        if(ddx*ddx+ddy*ddy<36*36){ dogCatch(s.dog,p); return; }
+      }
+      for(var i=0;i<s.houses.length;i++){
+        var h=s.houses[i]; if(h.delivered) continue;
+        var mb=mailbox(h);
+        if(p.x>mb.x-4&&p.x<mb.x+mb.w+4&&p.y>mb.y-6&&p.y<mb.y+mb.h){
+          p.resolved=true; p.landed=99; p.x=mb.x+mb.w/2; p.y=mb.y+8;
+          deliver(h,p.x,p.y); return;
+        }
+      }
+    }
+    if(p.y>=GROUND-4){
+      p.y=GROUND-4;
+      dropPaper(p);
+      if(Math.abs(p.vy)>190){ p.vy*=-0.32; p.vx*=0.55; }
+      else p.landed=0.001;
+    }
+    if(p.x>W+40){ dropPaper(p); p.landed=99; }
+  });
+  s.papers=s.papers.filter(function(p){ return p.landed<1.4; });
+  s.sparks=s.sparks.filter(function(sp){
+    sp.x+=sp.vx*dt; sp.y+=sp.vy*dt; sp.vy+=420*dt; sp.life-=dt; return sp.life>0;
+  });
+  s.pops=s.pops.filter(function(p){ p.y-=34*dt; p.life-=dt*0.8; return p.life>0; });
+}
+
+/* ---------- drawing ---------- */
+function drawHouse(h){
+  var base=GROUND-18;
+  ctx.fillStyle=h.color; ctx.fillRect(h.x,base-118,h.w,118);
+  ctx.strokeStyle="rgba(0,0,0,.18)"; ctx.lineWidth=2; ctx.strokeRect(h.x,base-118,h.w,118);
+  ctx.fillStyle=h.roof;
+  ctx.beginPath();
+  ctx.moveTo(h.x-8,base-118); ctx.lineTo(h.x+h.w/2,base-162); ctx.lineTo(h.x+h.w+8,base-118);
+  ctx.closePath(); ctx.fill();
+  /* windows + door */
+  ctx.fillStyle="#bfe6ff";
+  ctx.fillRect(h.x+16,base-100,30,30); ctx.fillRect(h.x+82,base-100,30,30);
+  ctx.strokeStyle="#7d8ea9"; ctx.strokeRect(h.x+16,base-100,30,30); ctx.strokeRect(h.x+82,base-100,30,30);
+  ctx.fillStyle="#8a5a3b"; ctx.fillRect(h.x+86,base-58,30,58);
+  ctx.fillStyle="#ffd84d"; ctx.beginPath(); ctx.arc(h.x+110,base-30,3,0,7); ctx.fill();
+  /* mailbox */
+  var mb=mailbox(h);
+  ctx.fillStyle="#6b4a2f"; ctx.fillRect(mb.x+mb.w/2-3,mb.y+mb.h,6,GROUND-18-(mb.y+mb.h));
+  ctx.fillStyle=h.golden?"#f5b921":"#d93a2b";
+  ctx.beginPath(); ctx.roundRect(mb.x,mb.y,mb.w,mb.h,7); ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.25)"; ctx.stroke();
+  ctx.fillStyle="#222"; ctx.fillRect(mb.x+7,mb.y+9,mb.w-14,6); /* slot */
+  if(h.delivered){
+    ctx.fillStyle="#fff"; ctx.fillRect(mb.x+12,mb.y-9,18,12);
+    ctx.strokeStyle="#999"; ctx.strokeRect(mb.x+12,mb.y-9,18,12);
+    ctx.fillStyle="#57c86b"; ctx.font="bold 17px sans-serif";
+    ctx.fillText("✓",mb.x+mb.w/2,mb.y+34);
+  }
+}
+function drawBike(t){
+  var x=BIKE_X,y=GROUND-24;
+  ctx.strokeStyle="#26324a"; ctx.lineWidth=4; ctx.lineCap="round";
+  [-30,32].forEach(function(o){
+    ctx.beginPath(); ctx.arc(x+o,y,21,0,7); ctx.stroke();
+    ctx.lineWidth=2;
+    for(var i=0;i<3;i++){
+      var a=state.scroll*0.045+i*2.09;
+      ctx.beginPath();
+      ctx.moveTo(x+o+Math.cos(a)*19,y+Math.sin(a)*19);
+      ctx.lineTo(x+o-Math.cos(a)*19,y-Math.sin(a)*19);
+      ctx.stroke();
+    }
+    ctx.lineWidth=4;
+  });
+  ctx.strokeStyle="#2e7dc9";
+  ctx.beginPath();
+  ctx.moveTo(x-30,y); ctx.lineTo(x-2,y-30); ctx.lineTo(x+32,y);
+  ctx.moveTo(x-2,y-30); ctx.lineTo(x+24,y-34); ctx.lineTo(x+32,y);
+  ctx.moveTo(x-2,y-30); ctx.lineTo(x-8,y-44);
+  ctx.stroke();
+  /* rider */
+  var bob=Math.sin(t*9)*2, hipX=x-6, hipY=y-58+bob, shX=x+10, shY=y-86+bob;
+  ctx.strokeStyle="#33415e"; ctx.lineWidth=7;
+  var pa=state.scroll*0.045;
+  ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(x+Math.cos(pa)*13,y-6+Math.sin(pa)*13); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(x-Math.cos(pa)*13,y-6-Math.sin(pa)*13); ctx.stroke();
+  ctx.strokeStyle="#e8574a"; ctx.lineWidth=10;
+  ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(shX,shY); ctx.stroke();
+  /* arm: throws forward briefly */
+  var armA=state.throwAnim>0?-0.5:-2.5+ (state.charging?state.power*0.9:0);
+  ctx.strokeStyle="#f2c49b"; ctx.lineWidth=6;
+  ctx.beginPath(); ctx.moveTo(shX,shY);
+  ctx.lineTo(shX+Math.cos(armA)*26,shY+Math.sin(armA)*26+14); ctx.stroke();
+  /* head + cap */
+  ctx.fillStyle="#f2c49b"; ctx.beginPath(); ctx.arc(shX+6,shY-14,11,0,7); ctx.fill();
+  ctx.fillStyle="#2e7dc9";
+  ctx.beginPath(); ctx.arc(shX+6,shY-17,11,Math.PI,0); ctx.fill();
+  ctx.fillRect(shX+12,shY-19,13,4);
+  /* newspaper stack on rear */
+  ctx.fillStyle="#fff"; ctx.fillRect(x-46,y-46,24,16);
+  ctx.strokeStyle="#999"; ctx.lineWidth=1.5; ctx.strokeRect(x-46,y-46,24,16);
+  ctx.strokeStyle="#bbb";
+  ctx.beginPath(); ctx.moveTo(x-42,y-40); ctx.lineTo(x-26,y-40);
+  ctx.moveTo(x-42,y-35); ctx.lineTo(x-26,y-35); ctx.stroke();
+}
+function draw(t){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#8fd0f7"); g.addColorStop(0.66,"#dff3ff");
+  g.addColorStop(0.67,"#9aa7b5"); g.addColorStop(1,"#6e7a88");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  /* sun, clouds, mountains */
+  ctx.fillStyle="#ffd84d"; ctx.beginPath(); ctx.arc(382,52,24,0,7); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.9)";
+  for(var i=0;i<4;i++){
+    var cx=((i*150 - state.scroll*0.12)%560+560)%560-60;
+    ctx.beginPath(); ctx.ellipse(cx,46+i*22,38,12,0,0,7); ctx.fill();
+  }
+  ctx.fillStyle="#8fb8a8";
+  ctx.beginPath(); ctx.moveTo(0,300);
+  for(var mx=0;mx<=W;mx+=54)
+    ctx.lineTo(mx,300-46-Math.abs(Math.sin((mx+state.scroll*0.25)*0.012))*58);
+  ctx.lineTo(W,300); ctx.closePath(); ctx.fill();
+  if(state.combo>=2){
+    ctx.fillStyle="#ff8a3d"; ctx.font="bold 22px sans-serif"; ctx.textAlign="right";
+    ctx.fillText(state.combo+" 連続！",W-14,34);
+  }
+  if(state.swallow){
+    var sw2=state.swallow;
+    ctx.save(); ctx.translate(sw2.x,sw2.y);
+    if(!sw2.caught){
+      ctx.strokeStyle="rgba(255,216,77,"+(0.6+0.4*Math.sin(t*7))+")"; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.arc(-16,4,20+Math.sin(t*7)*3,0,7); ctx.stroke();
+    }
+    ctx.strokeStyle="#22304f"; ctx.lineWidth=4; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(16,0); ctx.lineTo(34,-8);
+    ctx.moveTo(16,2); ctx.lineTo(34,10); ctx.stroke();
+    ctx.fillStyle="#2c4470";
+    ctx.beginPath(); ctx.moveTo(0,-2);
+    ctx.lineTo(14,-26-Math.sin(t*24)*13); ctx.lineTo(20,-2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-2,3);
+    ctx.lineTo(10,20+Math.cos(t*24)*9); ctx.lineTo(16,3); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#22304f";
+    ctx.beginPath(); ctx.ellipse(0,0,21,9,-0.08,0,7); ctx.fill();
+    ctx.fillStyle="#ffffff";
+    ctx.beginPath(); ctx.ellipse(-3,4,15,5.5,-0.08,0,7); ctx.fill();
+    ctx.fillStyle="#22304f";
+    ctx.beginPath(); ctx.arc(-19,-3,8.5,0,7); ctx.fill();
+    ctx.fillStyle="#d93a2b";
+    ctx.beginPath(); ctx.arc(-22,2,4.5,0,7); ctx.fill();
+    ctx.fillStyle="#f5b921";
+    ctx.beginPath(); ctx.moveTo(-27,-3); ctx.lineTo(-36,-1); ctx.lineTo(-27,1);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(-21,-5,1.8,0,7); ctx.fill();
+    if(sw2.caught){
+      ctx.fillStyle="#fff"; ctx.save(); ctx.translate(-34,9); ctx.rotate(0.35);
+      ctx.fillRect(-11,-7,22,14); ctx.strokeStyle="#999"; ctx.lineWidth=1.5;
+      ctx.strokeRect(-11,-7,22,14); ctx.restore();
+    }
+    ctx.restore();
+  }
+  /* houses + ground */
+  ctx.fillStyle="#7fae6e"; ctx.fillRect(0,GROUND-18,W,18);
+  state.houses.forEach(drawHouse);
+  ctx.fillStyle="#5d6875"; ctx.fillRect(0,GROUND,W,H-GROUND);
+  ctx.fillStyle="#f7f7f7";
+  for(var d=0;d<8;d++){
+    var dx=((d*76 - state.scroll)%608+608)%608-40;
+    ctx.fillRect(dx,GROUND+34,42,6);
+  }
+  if(state.dog){
+    var dg=state.dog, run=Math.sin(t*18)*5;
+    var hop=dg.caught?Math.abs(Math.sin(t*10))*10:0;
+    ctx.save(); ctx.translate(dg.x,dg.y-hop);
+    ctx.fillStyle="#a9744f";
+    ctx.beginPath(); ctx.ellipse(0,-14,24,13,0,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(24,-24,11,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(19,-32,5,9,-0.5,0,7); ctx.fill();
+    ctx.fillStyle="#d93a2b"; /* red bandana = bonus dog */
+    ctx.beginPath(); ctx.moveTo(16,-30); ctx.lineTo(4,-22);
+    ctx.lineTo(18,-16); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="#a9744f"; ctx.lineWidth=5; ctx.lineCap="round";
+    [[-14,run],[14,-run]].forEach(function(o){
+      ctx.beginPath(); ctx.moveTo(o[0],-6); ctx.lineTo(o[0]+o[1],8); ctx.stroke();
+    });
+    ctx.beginPath(); ctx.moveTo(-22,-20);
+    ctx.lineTo(-34,-34+(dg.caught?Math.sin(t*22)*6:run*0.4)); ctx.stroke();
+    if(dg.caught){
+      ctx.fillStyle="#fff"; ctx.save(); ctx.translate(38,-18); ctx.rotate(-0.4);
+      ctx.fillRect(-11,-7,22,14); ctx.strokeStyle="#999"; ctx.lineWidth=1.5;
+      ctx.strokeRect(-11,-7,22,14); ctx.restore();
+      ctx.fillStyle="#ff7aa8"; ctx.font="bold 16px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("♥",24,-48+Math.sin(t*8)*3);
+    }else{
+      /* pulsing target ring at the mouth + speech bubble */
+      ctx.strokeStyle="rgba(255,216,77,"+(0.65+0.35*Math.sin(t*7))+")"; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.arc(30,-26,17+Math.sin(t*7)*3,0,7); ctx.stroke();
+      ctx.fillStyle="rgba(255,255,255,.95)";
+      ctx.beginPath(); ctx.roundRect(-28,-76,86,24,10); ctx.fill();
+      ctx.fillStyle="#26324a"; ctx.font="bold 13px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("ちょうだい！",15,-59);
+    }
+    ctx.restore();
+  }
+  drawBike(t);
+  /* trajectory preview while charging */
+  if(state.charging && !state.done){
+    var px=THROW_X,py=THROW_Y,pvx=135+state.power*180,pvy=-(260+state.power*340);
+    ctx.fillStyle="rgba(255,255,255,.9)";
+    for(var k=0;k<20;k++){
+      var dt2=0.07;
+      pvy+=900*dt2; px+=pvx*dt2; py+=pvy*dt2;
+      if(py>GROUND) break;
+      ctx.globalAlpha=Math.max(0.12,0.95-k*0.045);
+      ctx.beginPath(); ctx.arc(px,py,Math.max(1.6,4.4-k*0.16),0,7); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    /* power gauge */
+    ctx.fillStyle="rgba(16,19,28,.55)";
+    ctx.beginPath(); ctx.roundRect(120,H-42,220,20,9); ctx.fill();
+    ctx.fillStyle=state.power>0.82?"#ff5a4a":state.power>0.55?"#ffb03a":"#57c86b";
+    ctx.beginPath(); ctx.roundRect(124,H-38,212*state.power,12,6); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.font="bold 12px sans-serif"; ctx.textAlign="right";
+    ctx.fillText("力",112,H-27);
+  }
+  /* papers */
+  state.papers.forEach(function(p){
+    if(p.landed>=99) return;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+    ctx.fillStyle="#fff"; ctx.fillRect(-13,-8,26,16);
+    ctx.strokeStyle="#999"; ctx.lineWidth=1.5; ctx.strokeRect(-13,-8,26,16);
+    ctx.strokeStyle="#bbb";
+    ctx.beginPath(); ctx.moveTo(-9,-3); ctx.lineTo(9,-3);
+    ctx.moveTo(-9,2); ctx.lineTo(9,2); ctx.stroke();
+    ctx.restore();
+  });
+  state.sparks.forEach(function(sp){
+    ctx.fillStyle="rgba(255,216,77,"+Math.max(0,sp.life)+")";
+    ctx.beginPath(); ctx.arc(sp.x,sp.y,3.4,0,7); ctx.fill();
+  });
+  state.pops.forEach(function(p){
+    ctx.globalAlpha=Math.max(0,p.life);
+    ctx.fillStyle=p.color; ctx.font="bold 17px sans-serif"; ctx.textAlign="center";
+    ctx.strokeStyle="rgba(0,0,0,.45)"; ctx.lineWidth=3;
+    ctx.strokeText(p.text,p.x,p.y); ctx.fillText(p.text,p.x,p.y);
+    ctx.globalAlpha=1;
+  });
+}
+function tick(tms){
+  if(!baitoActive) return;
+  requestAnimationFrame(tick);
+  var dt=Math.min(0.05,(tms-lastT)/1000||0); lastT=tms;
+  update(dt);
+  draw(tms/1000);
+}
+
+/* ---------- input / result ---------- */
+cv.addEventListener("pointerdown",function(e){
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  if(state.done||state.cool>0||state.charging) return;
+  state.charging=true; state.chargeT=0; state.power=0;
+});
+function release(e){
+  if(!state.charging) return;
+  state.charging=false;
+  if(!state.done) throwPaper();
+}
+cv.addEventListener("pointerup",release);
+cv.addEventListener("pointercancel",release);
+
+
+function syncCtrl(){
+  var playing=state.started&&!state.done;
+  document.getElementById("startBtn").style.display=playing?"none":"";
+  document.getElementById("quitBtn").style.display=playing?"":"none";
+  document.getElementById("restartBtn").style.display=playing?"":"none";
+}
+function startGame(){
+  if(state.done) newGame();
+  state.started=true;
+  syncCtrl();
+}
+function quitGame(){ newGame(); syncCtrl(); msg("やめたよ。スタートで開始"); }
+function restartGame(){ newGame(); state.started=true; syncCtrl(); }
+document.getElementById("startBtn").addEventListener("click",startGame);
+document.getElementById("quitBtn").addEventListener("click",quitGame);
+document.getElementById("restartBtn").addEventListener("click",restartGame);
+
+function finish(){
+  if(state.done) return;
+  state.done=true;
+  syncCtrl(); state.charging=false;
+  var s=Math.min(100,Math.round(state.points/30));
+  var rank=s>=90?"S":s>=78?"A":s>=62?"B":s>=45?"C":"D";
+  var pay=linked?(300+2200*s/100):(500+5000*s/100);
+  pay*=TIERS[state.tier].multi;
+  pay=Math.round(pay/50)*50;
+  if(s<45) pay=Math.round(pay*0.35/50)*50;
+  var penalty=state.dropped*penaltyUnit();
+  pay=Math.max(0,pay-penalty);
+  var award=awardBaitoPay(pay);
+  wallet=baitoWallet();
+  var acc=state.throws?Math.round(state.delivered/state.throws*100):0;
+  document.getElementById("rank").textContent=rank;
+  document.getElementById("pay").textContent="給料 +"+award.paid.toLocaleString("ja-JP")+"円";
+  document.getElementById("detail").innerHTML=
+    TIERS[state.tier].name+"（給料 ×"+TIERS[state.tier].multi+"）<br>配達 "+state.delivered+"件・犬ボーナス "+state.dogBonus+"回・燕ボーナス "+state.swallowBonus+"回／ 最大 "+state.maxCombo+"連続<br>落とした新聞 "+state.dropped+"部（-"+penalty.toLocaleString("ja-JP")+"円）<br>"+
+    "投げた新聞 "+state.throws+"部・命中率 "+acc+"% ／ "+state.points+"点<br>"+
+    (rank==="S"?"「配達のプロだ！」チップ込み":rank==="A"?"「助かるよ、ありがとう」":
+     rank==="B"?"「まあ、こんなもんか」":rank==="C"?"「何軒か届いてないよ…」":"「新聞、どこ行ったの…？」")+
+    "<br>"+(award.capped?"本日のバイト上限6,000円のため、本来の給料"+pay.toLocaleString("ja-JP")+"円から減額されています":"本日のバイト収入 合計"+award.todayTotal.toLocaleString("ja-JP")+"円／上限6,000円");
+  document.getElementById("result").style.display="block";
+  msg("配達お疲れさま！");
+  updateHud();
+}
+document.getElementById("again").addEventListener("click",restartGame);
+function setTier(i){
+  if(state.started && !state.done){ msg("単価は配達前に選んでね"); return; }
+  selectedTier=i;
+  [0,1,2].forEach(function(k){
+    document.getElementById("tier"+k).className=k===i?"on":"";
+  });
+  newGame();
+}
+[0,1,2].forEach(function(k){
+  document.getElementById("tier"+k).addEventListener("click",function(){ setTier(k); });
+});
+
+newGame();
+syncCtrl();
+document.getElementById("backBtn").addEventListener("click",function(){ showPlace("menu"); });
+
+  return {
+    open:function(){
+      wallet=baitoWallet();
+      newGame(); syncCtrl(); updateHud();
+      if(baitoRemaining()<=0) msg("本日の上限6,000円に達しているよ（給料は出ない）");
+      if(!baitoActive){ baitoActive=true; lastT=0; requestAnimationFrame(tick); }
+    },
+    close:function(){ baitoActive=false; newGame(); syncCtrl(); }
+  };
+}
+/* ---- ピット作業バイト (ported as-is from pit-baito-v9.html; ids are scoped
+   to this section via the document shim, pay is awarded
+   through awardBaitoPay) ---- */
+function initBaitoPit(root){
+  var document={ getElementById:function(id){
+    return root.querySelector('[data-bid="'+id+'"]'); } };
+  var baitoActive=false;
+"use strict";
+var cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+var W=430,H=520,WHEEL={x:252,y:314,r:158};
+var wallet=0, linked=true, selectedTier=0, state=null, lastT=0;
+var TIERS=[{name:"通常単価",rot:2.6,gauge:1.1,multi:1,time:36,missMul:2,nutTime:1.7},
+           {name:"高単価",rot:3.4,gauge:1.45,multi:1.3,time:32,missMul:3.2,nutTime:1.4},
+           {name:"超高単価",rot:4.3,gauge:1.8,multi:1.6,time:28,missMul:4.5,nutTime:1.1}];
+var DIRS=[{x:1,y:0},{x:-1,y:0},{x:0,y:-1},{x:0,y:1}]; /* right left up down */
+var CAR_COLORS=["#2e7dc9","#d93a2b","#f5b921","#57c86b","#8a6bb5","#e8ecf2"];
+var RIM_COLORS=["#cfd8e3","#7d8ea9","#8a94a6","#e8ecf2"];
+
+function shuffled(n){
+  var a=[]; for(var i=0;i<n;i++) a.push(i);
+  for(var j=n-1;j>0;j--){ var k=Math.floor(Math.random()*(j+1)),t=a[j]; a[j]=a[k]; a[k]=t; }
+  return a;
+}
+function newCar(){
+  var picks=shuffled(5), rusty=[picks[0],picks[1]], golden=picks[2];
+  return { color:CAR_COLORS[Math.floor(Math.random()*CAR_COLORS.length)],
+           rim:RIM_COLORS[Math.floor(Math.random()*RIM_COLORS.length)],
+           spokes:5+Math.floor(Math.random()*2),
+           order:shuffled(5), step:0, rusty:rusty, golden:golden,
+           nutHp:[1,1,1,1,1], done:[false,false,false,false,false] };
+}
+function newGame(){
+  var car=newCar(); car.rusty.forEach(function(i){ car.nutHp[i]=2; });
+  car.nutHp[car.golden]=3+Math.floor(Math.random()*3);
+  state={ time:TIERS[selectedTier].time, started:false, done:false, tier:selectedTier,
+          phase:"remove", phaseT:0, car:car, angle:-Math.PI/2,
+          wheelOff:0, carOff:0, cars:0, perfects:0, wrong:0,
+          combo:0, maxCombo:0, points:0, sparks:[], pops:[], flying:[],
+          wrench:null, wrenchT:0, shake:0, gaugeT:0, swipe:null,
+          arrowDir:Math.floor(Math.random()*4), swipeDone:false,
+          nutTimer:2, nutLimit:2, timeouts:0 };
+  document.getElementById("result").style.display="none";
+  resetNutTimer();
+  msg("矢印の方向にスワイプして外そう！");
+  updateHud();
+}
+function msg(t){ document.getElementById("msg").textContent=t; }
+function updateHud(){
+  document.getElementById("time").textContent=Math.max(0,Math.ceil(state.time));
+  document.getElementById("cars").textContent=state.cars;
+  document.getElementById("wallet").textContent=wallet.toLocaleString("ja-JP")+"円";
+}
+function nutPos(i){
+  var a=state.angle+i*Math.PI*2/5;
+  return { x:WHEEL.x+state.carOff+Math.cos(a)*55, y:WHEEL.y+Math.sin(a)*55 };
+}
+function newArrow(){
+  var d;
+  do{ d=Math.floor(Math.random()*4); }while(d===state.arrowDir);
+  state.arrowDir=d;
+}
+function resetNutTimer(){
+  var car=state.car, target=car.order[Math.min(car.step,4)];
+  var hits=car.nutHp[target]||1;
+  state.nutLimit=TIERS[state.tier].nutTime+0.7*(hits-1);
+  state.nutTimer=state.nutLimit;
+}
+function missPayUnit(){
+  return Math.round((linked?100:300)*TIERS[state.tier].missMul/10)*10;
+}
+function addPoints(base,x,y,label,color){
+  state.combo++; state.maxCombo=Math.max(state.maxCombo,state.combo);
+  var comboBonus=Math.min(50,(state.combo-1)*5);
+  var pts=base+comboBonus;
+  state.points+=pts;
+  state.pops.push({x:x,y:y-24,text:"+"+pts+(label?" "+label:""),life:0.9,
+                   color:color||"#ffffff"});
+}
+function burst(x,y,n,color){
+  for(var i=0;i<n;i++)
+    state.sparks.push({x:x,y:y,vx:(Math.random()-0.5)*260,vy:-30-Math.random()*170,
+                       life:0.45,color:color||"#ffd84d"});
+}
+
+function tapNut(i,x,y){
+  var s=state, car=s.car;
+  s.wrench={x:x,y:y}; s.wrenchT=0.22;
+  if(i!==car.order[car.step]){
+    s.wrong++; s.combo=0; s.shake=0.25; s.points=Math.max(0,s.points-50);
+    s.pops.push({x:x,y:y-26,text:"ミス -50",life:0.9,color:"#ff8a7a"});
+    msg("違う方向だ！矢印の方向にスワイプ");
+    burst(x,y,5,"#ff8a7a");
+    return;
+  }
+  if(car.nutHp[i]>1){
+    car.nutHp[i]--;
+    burst(x,y,10,i===car.golden?"#ffd84d":"#c47f42");
+    addPoints(20,x,y,"あと"+car.nutHp[i]+"回",i===car.golden?"#ffd84d":"#ffb03a");
+    s.shake=0.12;
+    newArrow();
+    return;
+  }
+  car.done[i]=true; car.step++;
+  var isGolden=(i===car.golden);
+  if(s.phase==="remove"){
+    s.flying.push({x:x,y:y,vx:120+Math.random()*140,vy:-260-Math.random()*120,
+                   rot:0,vr:12,golden:isGolden});
+  }
+  burst(x,y,isGolden?14:8,isGolden?"#ffd84d":"#ffe9a8");
+  newArrow();
+  addPoints(isGolden?170:20,x,y,isGolden?"金ナット！":"",isGolden?"#ffd84d":"#ffffff");
+  if(car.step<5) resetNutTimer();
+  if(car.step>=5){
+    if(s.phase==="remove"){
+      s.phase="swapOut"; s.phaseT=0;
+      msg("タイヤを外して新しいのと交換！");
+    }else if(s.phase==="install"){
+      s.phase="torque"; s.phaseT=0; s.gaugeT=0;
+      msg("仕上げトルク！緑でタップ！");
+    }
+  }
+}
+function tapTorque(){
+  var s=state;
+  var ph=(s.gaugeT*TIERS[s.tier].gauge)%1;
+  var pos=ph<0.5?ph*2:2-ph*2; /* 0..1 ping-pong, centre 0.5 */
+  var d=Math.abs(pos-0.5);
+  var label,base,color;
+  if(d<0.035){ label="パーフェクトトルク！"; base=220; color="#ffd84d"; s.perfects++; }
+  else if(d<0.11){ label="いいトルク！"; base=120; color="#8dffb0"; }
+  else { label="トルク不足…"; base=30; color="#ff8a7a"; s.combo=0; }
+  if(base>30) addPoints(base,WHEEL.x,WHEEL.y-130,label,color);
+  else s.pops.push({x:WHEEL.x,y:WHEEL.y-154,text:label+" +"+base,life:1,color:color}), s.points+=base;
+  burst(WHEEL.x,WHEEL.y,base>100?18:6,color);
+  s.cars++;
+  s.points+=300;
+  s.pops.push({x:WHEEL.x,y:WHEEL.y+150,text:"交換完了 +300",life:1.1,color:"#ffffff"});
+  s.phase="exit"; s.phaseT=0;
+  msg("交換完了！次の車が来るよ");
+  updateHud();
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  var s=state;
+  if(s.started && !s.done){
+    s.time-=dt;
+    if(s.time<=0){ s.time=0; finish(); }
+    updateHud();
+  }
+  if(s.done||!s.started) return;
+  s.shake=Math.max(0,s.shake-dt);
+  s.wrenchT=Math.max(0,s.wrenchT-dt);
+  if(s.phase==="remove"||s.phase==="install")
+    s.angle+=TIERS[s.tier].rot*dt;
+  if(s.phase==="torque") s.gaugeT+=dt;
+  if(s.started&&(s.phase==="remove"||s.phase==="install")){
+    s.nutTimer-=dt;
+    if(s.nutTimer<=0){
+      s.timeouts++; s.combo=0; s.shake=0.3;
+      s.points=Math.max(0,s.points-30);
+      var tp=nutPos(s.car.order[s.car.step]);
+      s.pops.push({x:tp.x,y:tp.y-34,text:"時間切れ 罰金 -"+missPayUnit()+"円",
+                   life:1.1,color:"#ff8a7a"});
+      msg("時間切れ！罰金だよ");
+      burst(tp.x,tp.y,7,"#ff8a7a");
+      newArrow(); resetNutTimer();
+    }
+  }
+  s.phaseT+=dt;
+  if(s.phase==="swapOut"){
+    s.wheelOff=Math.min(300,s.phaseT*640);
+    if(s.phaseT>0.47){ s.phase="swapIn"; s.phaseT=0; s.wheelOff=300; }
+  }else if(s.phase==="swapIn"){
+    s.wheelOff=Math.max(0,300-s.phaseT*640);
+    if(s.phaseT>0.47){
+      s.phase="install"; s.phaseT=0; s.wheelOff=0;
+      var car=s.car;
+      car.order=shuffled(5); car.step=0;
+      car.done=[false,false,false,false,false];
+      car.nutHp=[1,1,1,1,1];
+      car.nutHp[car.golden]=3+Math.floor(Math.random()*3);
+      newArrow(); resetNutTimer();
+      msg("新しいタイヤ！矢印の方向にスワイプして締めよう！");
+    }
+  }else if(s.phase==="exit"){
+    s.carOff=-s.phaseT*760;
+    if(s.phaseT>0.58){
+      var nc=newCar(); nc.rusty.forEach(function(i){ nc.nutHp[i]=2; });
+      nc.nutHp[nc.golden]=3+Math.floor(Math.random()*3);
+      s.car=nc; s.phase="enter"; s.phaseT=0; s.carOff=430;
+    }
+  }else if(s.phase==="enter"){
+    s.carOff=Math.max(0,430-s.phaseT*760);
+    if(s.phaseT>0.58){ s.phase="remove"; s.phaseT=0; s.carOff=0; resetNutTimer();
+      msg("次の車！矢印の方向にスワイプして外そう！"); }
+  }
+  s.flying=s.flying.filter(function(f){
+    f.x+=f.vx*dt; f.y+=f.vy*dt; f.vy+=950*dt; f.rot+=f.vr*dt;
+    return f.y<H+30;
+  });
+  s.sparks=s.sparks.filter(function(sp){
+    sp.x+=sp.vx*dt; sp.y+=sp.vy*dt; sp.vy+=520*dt; sp.life-=dt; return sp.life>0;
+  });
+  s.pops=s.pops.filter(function(p){ p.y-=36*dt; p.life-=dt; return p.life>0; });
+}
+
+/* ---------- drawing ---------- */
+function drawWheel(cx,cy,angle,car,alpha){
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.fillStyle="#1c1f26";
+  ctx.beginPath(); ctx.arc(cx,cy,WHEEL.r,0,7); ctx.fill();
+  ctx.strokeStyle="#333a48"; ctx.lineWidth=7;
+  ctx.beginPath(); ctx.arc(cx,cy,WHEEL.r-8,0,7); ctx.stroke();
+  /* tread marks */
+  ctx.strokeStyle="#2c333f"; ctx.lineWidth=6;
+  for(var i=0;i<18;i++){
+    var a=angle*0.4+i*Math.PI/9;
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(a)*(WHEEL.r-16),cy+Math.sin(a)*(WHEEL.r-16));
+    ctx.lineTo(cx+Math.cos(a)*(WHEEL.r-3),cy+Math.sin(a)*(WHEEL.r-3));
+    ctx.stroke();
+  }
+  ctx.fillStyle=car.rim;
+  ctx.beginPath(); ctx.arc(cx,cy,101,0,7); ctx.fill();
+  ctx.fillStyle="#232833";
+  for(var j=0;j<car.spokes;j++){
+    var sa=angle+j*Math.PI*2/car.spokes;
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(sa);
+    ctx.beginPath(); ctx.roundRect(25,-17,72,34,11); ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle=car.rim;
+  ctx.beginPath(); ctx.arc(cx,cy,37,0,7); ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.25)"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(cx,cy,37,0,7); ctx.stroke();
+  ctx.restore();
+}
+function drawNut(x,y,car,i,t){
+  var s=state, target=(s.phase==="remove"||s.phase==="install")&&
+                       car.order[car.step]===i&&!car.done[i];
+  if(car.done[i] && s.phase==="remove") return;
+  if(target){
+    ctx.strokeStyle="rgba(255,216,77,"+(0.65+0.35*Math.sin(t*9))+")"; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(x,y,24+Math.sin(t*9)*3,0,7); ctx.stroke();
+  }
+  if(i===car.golden&&!car.done[i]){
+    var pulse=0.75+0.25*Math.sin(t*8);
+    var gg=ctx.createRadialGradient(x,y,4,x,y,46*pulse);
+    gg.addColorStop(0,"rgba(255,240,170,.95)");
+    gg.addColorStop(0.45,"rgba(255,205,60,.55)");
+    gg.addColorStop(1,"rgba(255,180,0,0)");
+    ctx.fillStyle=gg;
+    ctx.beginPath(); ctx.arc(x,y,46*pulse,0,7); ctx.fill();
+    ctx.strokeStyle="rgba(255,216,77,.85)"; ctx.lineWidth=3; ctx.lineCap="round";
+    for(var ray=0;ray<8;ray++){
+      var ra=t*2.6+ray*Math.PI/4;
+      var r1=24+Math.sin(t*8+ray)*3, r2=r1+13;
+      ctx.beginPath();
+      ctx.moveTo(x+Math.cos(ra)*r1,y+Math.sin(ra)*r1);
+      ctx.lineTo(x+Math.cos(ra)*r2,y+Math.sin(ra)*r2);
+      ctx.stroke();
+    }
+    ctx.fillStyle="#fff6c9";
+    for(var sp2=0;sp2<4;sp2++){
+      var sa2=t*3.4+sp2*1.7, sd=30+Math.sin(t*6+sp2*2.1)*7;
+      var sx=x+Math.cos(sa2)*sd, sy=y+Math.sin(sa2)*sd;
+      ctx.beginPath();
+      ctx.moveTo(sx,sy-6); ctx.lineTo(sx+2,sy-2); ctx.lineTo(sx+6,sy);
+      ctx.lineTo(sx+2,sy+2); ctx.lineTo(sx,sy+6); ctx.lineTo(sx-2,sy+2);
+      ctx.lineTo(sx-6,sy); ctx.lineTo(sx-2,sy-2);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  var loose=(s.phase==="install"&&!car.done[i]);
+  var r=loose?19:17;
+  ctx.save(); ctx.translate(x,y); ctx.rotate(s.angle+i);
+  ctx.fillStyle=i===car.golden?"#f5b921":(car.rusty.indexOf(i)>=0&&s.phase==="remove"?"#9a5a33":"#d7dee9");
+  ctx.strokeStyle="rgba(0,0,0,.4)"; ctx.lineWidth=2;
+  ctx.beginPath();
+  for(var k=0;k<6;k++){
+    var a=k*Math.PI/3;
+    if(k===0) ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);
+    else ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+  }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle="rgba(0,0,0,.35)";
+  ctx.beginPath(); ctx.arc(0,0,5.5,0,7); ctx.fill();
+  if(car.rusty.indexOf(i)>=0&&s.phase==="remove"&&car.nutHp[i]===1){
+    ctx.strokeStyle="#3a2413"; ctx.lineWidth=2.4;
+    ctx.beginPath(); ctx.moveTo(-9,-8); ctx.lineTo(-2,0); ctx.lineTo(6,7); ctx.stroke();
+  }
+  ctx.restore();
+  if(target){
+    var frac=Math.max(0,s.nutTimer/s.nutLimit);
+    ctx.strokeStyle=frac<0.3?"#ff5a4a":frac<0.6?"#ffb03a":"#57c86b";
+    ctx.lineWidth=5; ctx.lineCap="round";
+    ctx.beginPath();
+    ctx.arc(x,y,29,-Math.PI/2,-Math.PI/2+frac*Math.PI*2);
+    ctx.stroke();
+    var dir=DIRS[s.arrowDir];
+    var bob=Math.sin(t*7)*5;
+    var ax=x+dir.x*(44+bob), ay=y+dir.y*(44+bob);
+    ctx.save(); ctx.translate(ax,ay); ctx.rotate(Math.atan2(dir.y,dir.x));
+    ctx.fillStyle="#ffd84d"; ctx.strokeStyle="rgba(0,0,0,.55)"; ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(20,0); ctx.lineTo(2,-13); ctx.lineTo(2,-5); ctx.lineTo(-18,-5);
+    ctx.lineTo(-18,5); ctx.lineTo(2,5); ctx.lineTo(2,13);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    if(car.nutHp[i]>1){
+      ctx.fillStyle="#fff"; ctx.font="bold 15px sans-serif"; ctx.textAlign="center";
+      ctx.strokeStyle="rgba(0,0,0,.6)"; ctx.lineWidth=3;
+      var left="あと"+car.nutHp[i]+"回";
+      ctx.strokeText(left,x,y-34); ctx.fillText(left,x,y-34);
+    }
+  }
+  if(car.done[i]&&s.phase!=="remove"){
+    ctx.fillStyle="#57c86b"; ctx.font="bold 15px sans-serif"; ctx.textAlign="center";
+    ctx.fillText("✓",x+15,y-13);
+  }
+}
+function draw(t){
+  var s=state, car=s.car;
+  var shakeX=s.shake>0?(Math.random()-0.5)*10*s.shake*4:0;
+  ctx.save(); ctx.translate(shakeX,0);
+  /* garage */
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#39415a"); g.addColorStop(0.72,"#2a3040"); g.addColorStop(0.73,"#565f6e"); g.addColorStop(1,"#454e5c");
+  ctx.fillStyle=g; ctx.fillRect(-12,0,W+24,H);
+  ctx.strokeStyle="rgba(255,255,255,.13)"; ctx.lineWidth=3;
+  for(var i=0;i<7;i++){ ctx.beginPath(); ctx.moveTo(0,58+i*42); ctx.lineTo(W,58+i*42); ctx.stroke(); }
+  ctx.fillStyle="#ffd84d"; ctx.fillRect(118,14,194,40);
+  ctx.fillStyle="#222"; ctx.font="bold 25px sans-serif"; ctx.textAlign="center";
+  ctx.fillText("ピット作業",215,42);
+  if(s.combo>=3){
+    ctx.fillStyle="#ff8a3d"; ctx.font="bold 21px sans-serif"; ctx.textAlign="right";
+    ctx.fillText(s.combo+" 連続！",W-12,80);
+  }
+  /* car body + fender */
+  var cx=WHEEL.x+s.carOff;
+  ctx.fillStyle=car.color;
+  ctx.beginPath();
+  ctx.moveTo(cx-215,150); ctx.lineTo(cx+215,150); ctx.lineTo(cx+215,318);
+  ctx.arc(cx,WHEEL.y,179,0,Math.PI,true);
+  ctx.lineTo(cx-215,318); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.28)"; ctx.fillRect(cx-215,150,430,12);
+  ctx.fillStyle="rgba(0,0,0,.22)"; ctx.fillRect(cx-215,286,430,10);
+  /* jack stand */
+  ctx.fillStyle="#d93a2b";
+  ctx.beginPath(); ctx.moveTo(cx-168,438); ctx.lineTo(cx-146,352); ctx.lineTo(cx-124,438);
+  ctx.closePath(); ctx.fill();
+  ctx.fillRect(cx-178,438,68,10);
+  /* hub behind wheel */
+  ctx.fillStyle="#454e5c";
+  ctx.beginPath(); ctx.arc(cx,WHEEL.y,34,0,7); ctx.fill();
+  /* wheel (slides during swap) */
+  var swapAlpha=(s.phase==="swapOut"||s.phase==="swapIn")?0.96:1;
+  drawWheel(cx+s.wheelOff,WHEEL.y,s.angle,car,swapAlpha);
+  /* nuts */
+  if(s.phase==="remove"||s.phase==="install"||s.phase==="torque"||s.phase==="exit"||s.phase==="enter"){
+    for(var n=0;n<5;n++){
+      var p=nutPos(n);
+      if(s.phase==="enter"&&s.carOff>60) continue;
+      drawNut(p.x,p.y,car,n,t);
+    }
+  }
+  /* phase label + progress pips */
+  var label=s.phase==="remove"?"外せ！":s.phase==="install"?"締めろ！":
+            s.phase==="torque"?"トルク！":s.phase==="exit"?"完了！":"交換中…";
+  ctx.fillStyle="rgba(16,19,28,.6)";
+  ctx.beginPath(); ctx.roundRect(12,66,104,38,10); ctx.fill();
+  ctx.fillStyle="#fff"; ctx.font="bold 21px sans-serif"; ctx.textAlign="center";
+  ctx.fillText(label,64,92);
+  if(s.phase==="remove"||s.phase==="install"){
+    for(var d=0;d<5;d++){
+      ctx.fillStyle=d<car.step?"#57c86b":"rgba(255,255,255,.35)";
+      ctx.beginPath(); ctx.arc(30+d*22,122,7,0,7); ctx.fill();
+    }
+  }
+  /* impact driver only (no person: scale read wrong against the tyre) */
+  (function(){
+    var tx=92, ty=438+Math.sin(t*2.4)*3, ang=-0.32;
+    if(s.wrenchT>0&&s.wrench){
+      tx=s.wrench.x-64; ty=s.wrench.y+30;
+      ang=Math.atan2(s.wrench.y-ty,s.wrench.x-tx);
+      tx+=(Math.random()-0.5)*5; ty+=(Math.random()-0.5)*5; /* vibration */
+    }
+    ctx.save(); ctx.translate(tx,ty); ctx.rotate(ang);
+    ctx.fillStyle="#39415a";
+    ctx.beginPath(); ctx.roundRect(-46,-19,74,38,11); ctx.fill();
+    ctx.fillStyle="#2e7dc9"; ctx.fillRect(-46,-19,20,38);
+    ctx.fillStyle="#232833";
+    ctx.beginPath(); ctx.roundRect(28,-11,24,22,5); ctx.fill();
+    ctx.fillStyle="#d7dee9"; ctx.fillRect(52,-4,26,8); /* bit */
+    ctx.fillStyle="#d93a2b"; ctx.fillRect(44,-8,10,16);
+    ctx.fillStyle="#232833";
+    ctx.save(); ctx.rotate(0.28);
+    ctx.beginPath(); ctx.roundRect(-30,12,24,46,8); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle="#161a22";
+    ctx.beginPath(); ctx.roundRect(-38,52,42,17,5); ctx.fill(); /* battery */
+    ctx.fillStyle="#ffd84d"; ctx.fillRect(-34,57,10,7);
+    ctx.restore();
+  })();
+  /* flying nuts */
+  s.flying.forEach(function(f){
+    ctx.save(); ctx.translate(f.x,f.y); ctx.rotate(f.rot);
+    ctx.fillStyle=f.golden?"#f5b921":"#d7dee9";
+    ctx.beginPath();
+    for(var k=0;k<6;k++){
+      var a=k*Math.PI/3;
+      if(k===0) ctx.moveTo(Math.cos(a)*14,Math.sin(a)*14);
+      else ctx.lineTo(Math.cos(a)*14,Math.sin(a)*14);
+    }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  });
+  /* torque gauge */
+  if(s.phase==="torque"&&!s.done){
+    var gx=55,gw=320,gy=H-58;
+    ctx.fillStyle="rgba(16,19,28,.65)";
+    ctx.beginPath(); ctx.roundRect(gx-14,gy-16,gw+28,48,11); ctx.fill();
+    ctx.fillStyle="#454e5c"; ctx.fillRect(gx,gy,gw,16);
+    ctx.fillStyle="#57c86b"; ctx.fillRect(gx+gw*0.39,gy,gw*0.22,16);
+    ctx.fillStyle="#ffd84d"; ctx.fillRect(gx+gw*0.465,gy,gw*0.07,16);
+    var ph=(s.gaugeT*TIERS[s.tier].gauge)%1;
+    var pos=ph<0.5?ph*2:2-ph*2;
+    ctx.fillStyle="#fff";
+    ctx.beginPath();
+    ctx.moveTo(gx+gw*pos,gy-9); ctx.lineTo(gx+gw*pos-8,gy-22); ctx.lineTo(gx+gw*pos+8,gy-22);
+    ctx.closePath(); ctx.fill();
+    ctx.fillRect(gx+gw*pos-2,gy-8,4,28);
+  }
+  s.sparks.forEach(function(sp){
+    ctx.globalAlpha=Math.max(0,sp.life*2);
+    ctx.fillStyle=sp.color;
+    ctx.beginPath(); ctx.arc(sp.x,sp.y,3.2,0,7); ctx.fill();
+    ctx.globalAlpha=1;
+  });
+  s.pops.forEach(function(p){
+    ctx.globalAlpha=Math.max(0,Math.min(1,p.life));
+    ctx.fillStyle=p.color; ctx.font="bold 17px sans-serif"; ctx.textAlign="center";
+    ctx.strokeStyle="rgba(0,0,0,.5)"; ctx.lineWidth=3;
+    ctx.strokeText(p.text,p.x,p.y); ctx.fillText(p.text,p.x,p.y);
+    ctx.globalAlpha=1;
+  });
+  ctx.restore();
+}
+function tick(tms){
+  if(!baitoActive) return;
+  requestAnimationFrame(tick);
+  var dt=Math.min(0.05,(tms-lastT)/1000||0); lastT=tms;
+  update(dt);
+  draw(tms/1000);
+}
+
+/* ---------- input / result ---------- */
+cv.addEventListener("pointerdown",function(e){
+  e.preventDefault();
+  if(state.done) return;
+  var r=cv.getBoundingClientRect();
+  var x=(e.clientX-r.left)*W/r.width, y=(e.clientY-r.top)*H/r.height;
+  if(!state.started){ msg("スタートを押してね"); return; }
+  if(state.phase==="torque"){ tapTorque(); return; }
+  state.swipe={x:x,y:y};
+  state.swipeDone=false;
+});
+cv.addEventListener("pointermove",function(e){
+  if(!state.swipe||state.swipeDone||state.done) return;
+  if(state.phase!=="remove"&&state.phase!=="install") return;
+  var r=cv.getBoundingClientRect();
+  var x=(e.clientX-r.left)*W/r.width, y=(e.clientY-r.top)*H/r.height;
+  var dx=x-state.swipe.x, dy=y-state.swipe.y;
+  if(Math.hypot(dx,dy)<26) return;
+  state.swipeDone=true;
+  /* generous direction judgement: dominant axis wins */
+  var dir=Math.abs(dx)>Math.abs(dy)?(dx>0?0:1):(dy<0?2:3);
+  var car=state.car, target=car.order[car.step];
+  var p=nutPos(target);
+  if(dir===state.arrowDir){
+    tapNut(target,p.x,p.y);
+  }else{
+    state.wrench={x:p.x,y:p.y}; state.wrenchT=0.22;
+    state.wrong++; state.combo=0; state.shake=0.25;
+    state.points=Math.max(0,state.points-50);
+    state.pops.push({x:p.x,y:p.y-30,text:"方向ミス -50",life:0.9,color:"#ff8a7a"});
+    msg("違う方向だ！矢印の方向にスワイプ");
+    burst(p.x,p.y,5,"#ff8a7a");
+  }
+});
+function endSwipe(){
+  if(state.swipe&&!state.swipeDone&&state.started&&!state.done&&
+     (state.phase==="remove"||state.phase==="install"))
+    msg("タップじゃなく、矢印の方向にスワイプ！");
+  state.swipe=null; state.swipeDone=false;
+}
+cv.addEventListener("pointerup",endSwipe);
+cv.addEventListener("pointercancel",endSwipe);
+
+function syncCtrl(){
+  var playing=state.started&&!state.done;
+  document.getElementById("startBtn").style.display=playing?"none":"";
+  document.getElementById("quitBtn").style.display=playing?"":"none";
+  document.getElementById("restartBtn").style.display=playing?"":"none";
+}
+function startGame(){
+  if(state.done) newGame();
+  state.started=true;
+  syncCtrl();
+}
+function quitGame(){ newGame(); syncCtrl(); msg("やめたよ。スタートで開始"); }
+function restartGame(){ newGame(); state.started=true; syncCtrl(); }
+document.getElementById("startBtn").addEventListener("click",startGame);
+document.getElementById("quitBtn").addEventListener("click",quitGame);
+document.getElementById("restartBtn").addEventListener("click",restartGame);
+
+function finish(){
+  if(state.done) return;
+  state.done=true;
+  syncCtrl();
+  var s=Math.min(100,Math.round(state.points/32));
+  var rank=s>=90?"S":s>=78?"A":s>=62?"B":s>=45?"C":"D";
+  var pay=linked?(300+2200*s/100):(500+5000*s/100);
+  pay*=TIERS[state.tier].multi;
+  pay=Math.round(pay/50)*50;
+  if(s<45) pay=Math.round(pay*0.35/50)*50;
+  var penalty=(state.wrong+state.timeouts)*missPayUnit();
+  pay=Math.max(0,pay-penalty);
+  var award=awardBaitoPay(pay);
+  wallet=baitoWallet();
+  document.getElementById("rank").textContent=rank;
+  document.getElementById("pay").textContent="給料 +"+award.paid.toLocaleString("ja-JP")+"円";
+  document.getElementById("detail").innerHTML=
+    TIERS[state.tier].name+"（給料 ×"+TIERS[state.tier].multi+"）<br>"+
+    "タイヤ交換 "+state.cars+"台・パーフェクトトルク "+state.perfects+"回<br>"+
+    "最大 "+state.maxCombo+"連続・ミス "+state.wrong+"回・時間切れ "+state.timeouts+"回（-"+penalty.toLocaleString("ja-JP")+"円）／ "+state.points+"点<br>"+
+    (rank==="S"?"「ピット作業のプロだ！」チップ込み":rank==="A"?"「速いね、助かるよ」":
+     rank==="B"?"「まあ、こんなもんか」":rank==="C"?"「もう少し速く頼むよ…」":"「タイヤ、ちゃんと付いてる…？」")+
+    "<br>"+(award.capped?"本日のバイト上限6,000円のため、本来の給料"+pay.toLocaleString("ja-JP")+"円から減額されています":"本日のバイト収入 合計"+award.todayTotal.toLocaleString("ja-JP")+"円／上限6,000円");
+  document.getElementById("result").style.display="block";
+  msg("作業お疲れさま！");
+  updateHud();
+}
+document.getElementById("again").addEventListener("click",restartGame);
+function setTier(i){
+  if(state.started&&!state.done){ msg("単価は作業前に選んでね"); return; }
+  selectedTier=i;
+  [0,1,2].forEach(function(k){
+    document.getElementById("tier"+k).className=k===i?"on":"";
+  });
+  newGame();
+}
+[0,1,2].forEach(function(k){
+  document.getElementById("tier"+k).addEventListener("click",function(){ setTier(k); });
+});
+
+newGame();
+syncCtrl();
+document.getElementById("backBtn").addEventListener("click",function(){ showPlace("menu"); });
+
+  return {
+    open:function(){
+      wallet=baitoWallet();
+      newGame(); syncCtrl(); updateHud();
+      if(baitoRemaining()<=0) msg("本日の上限6,000円に達しているよ（給料は出ない）");
+      if(!baitoActive){ baitoActive=true; lastT=0; requestAnimationFrame(tick); }
+    },
+    close:function(){ baitoActive=false; newGame(); syncCtrl(); }
+  };
+}
+/* ---- 郵便仕分けバイト (ported as-is from post-baito-v5.html; ids are scoped
+   to this section via the document shim, pay is awarded
+   through awardBaitoPay) ---- */
+function initBaitoPost(root){
+  var document={ getElementById:function(id){
+    return root.querySelector('[data-bid="'+id+'"]'); } };
+  var baitoActive=false;
+"use strict";
+var cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+var W=430,H=430,BELT_Y=252;
+var wallet=0, linked=true, selectedTier=0, state=null, lastT=0;
+var TIERS=[{name:"通常単価",speed:96,spawn:1.18,ruleEvery:9.5,multi:1,time:40,missMul:1,options:3},
+           {name:"高単価",speed:96,spawn:1.18,ruleEvery:9.5,multi:1.3,time:40,missMul:2,options:4},
+           {name:"超高単価",speed:96,spawn:1.18,ruleEvery:9.5,multi:1.6,time:40,missMul:3.2,options:5}];
+var COLORS=["#d93a2b","#2e7dc9","#3da35d","#8b4fc9","#f07d18"];
+var RULES=[
+  {key:"color", title:"切手の色で分けよう", labels:["赤","青","緑","紫","橙"]},
+  {key:"shape", title:"切手の形で分けよう", labels:["●","■","★","▲","◆"]},
+  {key:"dest",  title:"宛先で分けよう",     labels:["仙台","富谷","古川","石巻","塩竈"]}
+];
+function newCard(x){
+  var n=TIERS[selectedTier].options;
+  return { x:x, color:Math.floor(Math.random()*n),
+           shape:Math.floor(Math.random()*n),
+           dest:Math.floor(Math.random()*n),
+           golden:Math.random()<0.1, state:"belt", anim:0, box:0, wrongOnce:false };
+}
+function newGame(){
+  state={ time:TIERS[selectedTier].time, started:false, done:false, tier:selectedTier,
+          cards:[newCard(120),newCard(8)], spawnT:1.0, scroll:0,
+          rule:0, ruleT:TIERS[selectedTier].ruleEvery, ruleFlash:0,
+          sorted:0, wrong:0, missed:0, combo:0, maxCombo:0, points:0,
+          pops:[], sparks:[], boxBounce:[0,0,0,0,0] };
+  document.getElementById("result").style.display="none";
+  updateBoxLabels();
+  msg("スタートを押して開始。ルール："+RULES[0].title);
+  updateHud();
+}
+function msg(t){ document.getElementById("msg").textContent=t; }
+function updateHud(){
+  document.getElementById("time").textContent=Math.max(0,Math.ceil(state.time));
+  document.getElementById("sorted").textContent=state.sorted;
+  document.getElementById("wallet").textContent=wallet.toLocaleString("ja-JP")+"円";
+}
+function updateBoxLabels(){
+  var rule=RULES[state.rule];
+  for(var i=0;i<5;i++){
+    var btn=document.getElementById("box"+i);
+    btn.style.display=i<TIERS[state.tier].options?"":"none";
+    var label;
+    if(rule.key==="color")
+      label='<span style="color:'+COLORS[i]+';font-size:34px;line-height:1">●</span>';
+    else if(rule.key==="shape")
+      label='<span style="color:#ffffff;font-size:32px;line-height:1">'+["●","■","★","▲","◆"][i]+'</span>';
+    else
+      label='<span style="color:#ffffff;font-size:24px;line-height:1.2">'+rule.labels[i]+'</span>';
+    btn.innerHTML=label;
+  }
+}
+function targetCard(){
+  var best=null;
+  state.cards.forEach(function(c){
+    if(c.state==="belt"&&(!best||c.x>best.x)) best=c;
+  });
+  return best;
+}
+function missPayUnit(){
+  return Math.round((linked?100:300)*TIERS[state.tier].missMul/10)*10;
+}
+function burst(x,y,n,color){
+  for(var i=0;i<n;i++)
+    state.sparks.push({x:x,y:y,vx:(Math.random()-0.5)*240,vy:-40-Math.random()*150,
+                       life:0.5,color:color||"#ffd84d"});
+}
+function sortInto(box){
+  var s=state;
+  if(s.done) return;
+  if(!s.started){ msg("スタートを押してね"); return; }
+  var card=targetCard();
+  if(!card) return;
+  var rule=RULES[s.rule];
+  if(card[rule.key]===box){
+    card.state="fly"; card.box=box; card.anim=0;
+    card.fromX=card.x; card.fromY=BELT_Y-58;
+    s.sorted++;
+    s.combo++; s.maxCombo=Math.max(s.maxCombo,s.combo);
+    var base=card.golden&&!card.wrongOnce?300:100;
+    var comboBonus=Math.min(100,(s.combo-1)*10);
+    var pts=base+comboBonus;
+    s.points+=pts;
+    s.pops.push({x:card.x,y:BELT_Y-128,
+      text:"+"+pts+(base===300?" 金ハガキ！":"")+(comboBonus?" 連続+"+comboBonus:""),
+      life:0.95,color:base===300?"#f5b921":"#26324a"});
+    burst(card.x,BELT_Y-58,base===300?16:7,base===300?"#ffd84d":"#8dffb0");
+    if(s.combo===8) msg("8連続！仕分けのプロだ！");
+    updateHud();
+  }else{
+    card.wrongOnce=true;
+    s.wrong++; s.combo=0; s.shake=0.25;
+    s.points=Math.max(0,s.points-50);
+    s.pops.push({x:card.x,y:BELT_Y-128,text:"違う箱！ -50",life:0.95,color:"#d93a2b"});
+    msg("違う箱だ！ルールは「"+rule.title+"」");
+    burst(card.x,BELT_Y-58,5,"#ff8a7a");
+  }
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  var s=state, tier=TIERS[s.tier];
+  if(s.started&&!s.done){
+    s.time-=dt;
+    s.ruleT-=dt;
+    if(s.ruleT<=0){
+      s.rule=(s.rule+1)%RULES.length;
+      s.ruleT=tier.ruleEvery;
+      s.ruleFlash=1.1;
+      updateBoxLabels();
+      msg("ルール変更！"+RULES[s.rule].title);
+    }
+    if(s.time<=0){ s.time=0; finish(); }
+    updateHud();
+  }
+  if(s.done||!s.started) return;
+  s.scroll+=tier.speed*dt;
+  s.ruleFlash=Math.max(0,s.ruleFlash-dt);
+  s.shake=Math.max(0,(s.shake||0)-dt);
+  s.boxBounce=s.boxBounce.map(function(b){ return Math.max(0,b-dt*3); });
+  if(s.started){
+    s.spawnT-=dt;
+    if(s.spawnT<=0){ s.spawnT=tier.spawn; s.cards.push(newCard(-70)); }
+  }
+  s.cards.forEach(function(c){
+    if(c.state==="belt"){
+      c.x+=tier.speed*dt;
+      if(c.x>W+64){
+        c.state="gone"; s.missed++; s.combo=0;
+        s.pops.push({x:W-58,y:BELT_Y-120,text:"流れた！",life:1,color:"#d93a2b"});
+        msg("ハガキが流れちゃった…");
+      }
+    }else if(c.state==="fly"){
+      c.anim+=dt*3.4;
+      if(c.anim>=1){ c.state="gone"; s.boxBounce[c.box]=1; }
+    }
+  });
+  s.cards=s.cards.filter(function(c){ return c.state!=="gone"; });
+  s.sparks=s.sparks.filter(function(sp){
+    sp.x+=sp.vx*dt; sp.y+=sp.vy*dt; sp.vy+=480*dt; sp.life-=dt; return sp.life>0;
+  });
+  s.pops=s.pops.filter(function(p){ p.y-=34*dt; p.life-=dt; return p.life>0; });
+}
+
+/* ---------- drawing ---------- */
+function drawStamp(c,x,y){
+  ctx.fillStyle="#fff";
+  ctx.fillRect(x,y,34,40);
+  ctx.strokeStyle="#c9b896"; ctx.lineWidth=1.5;
+  ctx.setLineDash([3,3]); ctx.strokeRect(x,y,34,40); ctx.setLineDash([]);
+  ctx.fillStyle=COLORS[c.color];
+  var cx=x+17,cy=y+20;
+  if(c.shape===0){ ctx.beginPath(); ctx.arc(cx,cy,11,0,7); ctx.fill(); }
+  else if(c.shape===1){ ctx.fillRect(cx-10,cy-10,20,20); }
+  else if(c.shape===3){
+    ctx.beginPath();
+    ctx.moveTo(cx,cy-12); ctx.lineTo(cx+12,cy+10); ctx.lineTo(cx-12,cy+10);
+    ctx.closePath(); ctx.fill();
+  }
+  else if(c.shape===4){
+    ctx.beginPath();
+    ctx.moveTo(cx,cy-13); ctx.lineTo(cx+11,cy); ctx.lineTo(cx,cy+13); ctx.lineTo(cx-11,cy);
+    ctx.closePath(); ctx.fill();
+  }
+  else{
+    ctx.beginPath();
+    for(var i=0;i<10;i++){
+      var a=-Math.PI/2+i*Math.PI/5, r=i%2?5.5:12;
+      var px=cx+Math.cos(a)*r, py=cy+Math.sin(a)*r;
+      if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+}
+function drawCard(c,x,y,scale,alpha){
+  ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale); ctx.globalAlpha=alpha;
+  if(c.golden){
+    var gg=ctx.createRadialGradient(0,0,6,0,0,74);
+    gg.addColorStop(0,"rgba(255,240,170,.95)");
+    gg.addColorStop(0.55,"rgba(255,205,60,.5)");
+    gg.addColorStop(1,"rgba(255,180,0,0)");
+    ctx.fillStyle=gg;
+    ctx.beginPath(); ctx.arc(0,0,74,0,7); ctx.fill();
+  }
+  ctx.fillStyle=c.golden?"#fff3c4":"#fffdf4";
+  ctx.strokeStyle=c.golden?"#f5b921":"#c9b896"; ctx.lineWidth=c.golden?3.5:2;
+  ctx.beginPath(); ctx.roundRect(-52,-62,104,124,7); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle="#d93a2b"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(-52,-38); ctx.lineTo(52,-38); ctx.stroke();
+  drawStamp(c,10,-56);
+  /* postmark */
+  ctx.strokeStyle="rgba(60,70,90,.55)"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(2,-34,15,0,7); ctx.stroke();
+  ctx.fillStyle="#26324a"; ctx.font="bold 21px sans-serif"; ctx.textAlign="left";
+  ctx.fillText(RULES[2].labels[c.dest]+(c.dest===2?"":"市"),-44,-2);
+  ctx.strokeStyle="#b9c8de"; ctx.lineWidth=3; ctx.lineCap="round";
+  [-44,-44,-44].forEach(function(lx,i){
+    ctx.beginPath(); ctx.moveTo(lx,16+i*17); ctx.lineTo(lx+66-(i===2?24:0),16+i*17); ctx.stroke();
+  });
+  ctx.restore();
+}
+function draw(t){
+  var s=state;
+  var shakeX=s.shake>0?(Math.random()-0.5)*9*s.shake*4:0;
+  ctx.save(); ctx.translate(shakeX,0);
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#fdf6e0"); g.addColorStop(0.62,"#f3e9d2"); g.addColorStop(1,"#e2d3ae");
+  ctx.fillStyle=g; ctx.fillRect(-12,0,W+24,H);
+  /* post office sign */
+  ctx.fillStyle="#d93a2b";
+  ctx.beginPath(); ctx.arc(42,44,27,0,7); ctx.fill();
+  ctx.fillStyle="#fff"; ctx.font="bold 30px sans-serif"; ctx.textAlign="center";
+  ctx.fillText("〒",42,56);
+  ctx.fillStyle="#26324a"; ctx.font="bold 24px sans-serif"; ctx.textAlign="left";
+  ctx.fillText("郵便仕分け",80,54);
+  if(s.combo>=3){
+    ctx.fillStyle="#ff8a3d"; ctx.font="bold 20px sans-serif"; ctx.textAlign="right";
+    ctx.fillText(s.combo+" 連続！",W-12,52);
+  }
+  /* rule banner */
+  var flash=s.ruleFlash>0&&Math.floor(t*7)%2===0;
+  ctx.fillStyle=flash?"#ffd84d":"#26324a";
+  ctx.beginPath(); ctx.roundRect(52,72,326,42,11); ctx.fill();
+  ctx.fillStyle=flash?"#26324a":"#ffd84d";
+  ctx.font="bold 21px sans-serif"; ctx.textAlign="center";
+  ctx.fillText(RULES[s.rule].title,215,100);
+  /* rule time bar */
+  ctx.fillStyle="rgba(38,50,74,.25)"; ctx.fillRect(52,120,326,6);
+  ctx.fillStyle="#d93a2b";
+  ctx.fillRect(52,120,326*Math.max(0,s.ruleT/TIERS[s.tier].ruleEvery),6);
+  /* conveyor */
+  ctx.fillStyle="#454e5c"; ctx.fillRect(-12,BELT_Y,W+24,34);
+  ctx.fillStyle="#39415a"; ctx.fillRect(-12,BELT_Y,W+24,9);
+  for(var i=0;i<11;i++){
+    var rx=((i*46-s.scroll)%506+506)%506-30;
+    ctx.fillStyle="#7d8ea9";
+    ctx.beginPath(); ctx.arc(rx,BELT_Y+21,8,0,7); ctx.fill();
+    ctx.fillStyle="#454e5c";
+    ctx.beginPath(); ctx.arc(rx,BELT_Y+21,3,0,7); ctx.fill();
+  }
+  ctx.fillStyle="#8a94a6"; ctx.fillRect(0,BELT_Y+34,16,64); ctx.fillRect(W-16,BELT_Y+34,16,64);
+  /* cards */
+  var target=targetCard();
+  s.cards.forEach(function(c){
+    if(c.state==="belt"){
+      if(c===target){
+        ctx.strokeStyle="rgba(255,180,0,"+(0.65+0.35*Math.sin(t*8))+")"; ctx.lineWidth=4;
+        ctx.beginPath(); ctx.roundRect(c.x-58,BELT_Y-128,116,132,10); ctx.stroke();
+        ctx.fillStyle="#f5b921";
+        var ay=BELT_Y-146+Math.sin(t*8)*4;
+        ctx.beginPath(); ctx.moveTo(c.x,ay+14); ctx.lineTo(c.x-11,ay-4); ctx.lineTo(c.x+11,ay-4);
+        ctx.closePath(); ctx.fill();
+      }
+      drawCard(c,c.x,BELT_Y-62,1,1);
+    }else if(c.state==="fly"){
+      var cnt=TIERS[s.tier].options;
+      var bw=(W-28-(cnt-1)*10)/cnt;
+      var bx=14+c.box*(bw+10)+bw/2, by=392;
+      var k=c.anim;
+      var fx=c.fromX+(bx-c.fromX)*k;
+      var fy=c.fromY+(by-c.fromY)*k-Math.sin(k*Math.PI)*56;
+      drawCard(c,fx,fy,1-k*0.55,1-k*0.25);
+    }
+  });
+  /* boxes */
+  var count=TIERS[s.tier].options;
+  var boxW=(W-28-(count-1)*10)/count;
+  for(var b=0;b<count;b++){
+    var bx2=14+b*(boxW+10), bounce=Math.sin(s.boxBounce[b]*Math.PI)*7;
+    ctx.fillStyle=["#f6d5d3","#d3e4f9","#d7ecd9","#e7dcf7","#fbe3cf"][b];
+    ctx.strokeStyle=["#d93a2b","#2e7dc9","#3da35d","#8b4fc9","#f07d18"][b]; ctx.lineWidth=3.5;
+    ctx.beginPath(); ctx.roundRect(bx2,330-bounce,boxW,82,9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle="#26324a"; ctx.fillRect(bx2+boxW*0.16,344-bounce,boxW*0.68,9);
+    ctx.textAlign="center";
+    var rule2=RULES[s.rule];
+    if(rule2.key==="color"){
+      ctx.fillStyle=COLORS[b];
+      ctx.beginPath(); ctx.arc(bx2+boxW/2,384-bounce,17,0,7); ctx.fill();
+    }else if(rule2.key==="shape"){
+      ctx.fillStyle="#26324a"; ctx.font="bold 34px sans-serif";
+      ctx.fillText(["●","■","★","▲","◆"][b],bx2+boxW/2,396-bounce);
+    }else{
+      ctx.fillStyle="#26324a"; ctx.font="bold 25px sans-serif";
+      ctx.fillText(rule2.labels[b],bx2+boxW/2,393-bounce);
+    }
+  }
+  s.sparks.forEach(function(sp){
+    ctx.globalAlpha=Math.max(0,sp.life*2);
+    ctx.fillStyle=sp.color;
+    ctx.beginPath(); ctx.arc(sp.x,sp.y,3.2,0,7); ctx.fill();
+    ctx.globalAlpha=1;
+  });
+  s.pops.forEach(function(p){
+    ctx.globalAlpha=Math.max(0,Math.min(1,p.life));
+    ctx.fillStyle=p.color; ctx.font="bold 16px sans-serif"; ctx.textAlign="center";
+    ctx.strokeStyle="rgba(255,255,255,.8)"; ctx.lineWidth=3;
+    ctx.strokeText(p.text,p.x,p.y); ctx.fillText(p.text,p.x,p.y);
+    ctx.globalAlpha=1;
+  });
+  ctx.restore();
+}
+function tick(tms){
+  if(!baitoActive) return;
+  requestAnimationFrame(tick);
+  var dt=Math.min(0.05,(tms-lastT)/1000||0); lastT=tms;
+  update(dt);
+  draw(tms/1000);
+}
+
+/* ---------- input / result ---------- */
+[0,1,2,3,4].forEach(function(b){
+  document.getElementById("box"+b).addEventListener("click",function(){ sortInto(b); });
+});
+
+function syncCtrl(){
+  var playing=state.started&&!state.done;
+  document.getElementById("startBtn").style.display=playing?"none":"";
+  document.getElementById("quitBtn").style.display=playing?"":"none";
+  document.getElementById("restartBtn").style.display=playing?"":"none";
+}
+function startGame(){
+  if(state.done) newGame();
+  state.started=true;
+  syncCtrl();
+}
+function quitGame(){ newGame(); syncCtrl(); msg("やめたよ。スタートで開始"); }
+function restartGame(){ newGame(); state.started=true; syncCtrl(); }
+document.getElementById("startBtn").addEventListener("click",startGame);
+document.getElementById("quitBtn").addEventListener("click",quitGame);
+document.getElementById("restartBtn").addEventListener("click",restartGame);
+
+function finish(){
+  if(state.done) return;
+  state.done=true;
+  syncCtrl();
+  var s=Math.min(100,Math.round(state.points/30));
+  var rank=s>=90?"S":s>=78?"A":s>=62?"B":s>=45?"C":"D";
+  var pay=linked?(300+2200*s/100):(500+5000*s/100);
+  pay*=TIERS[state.tier].multi;
+  pay=Math.round(pay/50)*50;
+  if(s<45) pay=Math.round(pay*0.35/50)*50;
+  var penalty=(state.wrong+state.missed)*missPayUnit();
+  pay=Math.max(0,pay-penalty);
+  var award=awardBaitoPay(pay);
+  wallet=baitoWallet();
+  document.getElementById("rank").textContent=rank;
+  document.getElementById("pay").textContent="給料 +"+award.paid.toLocaleString("ja-JP")+"円";
+  document.getElementById("detail").innerHTML=
+    TIERS[state.tier].name+"（給料 ×"+TIERS[state.tier].multi+"）<br>"+
+    "仕分け "+state.sorted+"枚・最大 "+state.maxCombo+"連続<br>"+
+    "間違い "+state.wrong+"回・流れた "+state.missed+"枚（-"+penalty.toLocaleString("ja-JP")+"円）／ "+state.points+"点<br>"+
+    (rank==="S"?"「仕分けのプロだ！」チップ込み":rank==="A"?"「速いね、助かるよ」":
+     rank==="B"?"「まあ、こんなもんか」":rank==="C"?"「もう少し正確に頼むよ…」":"「ハガキ、どこ行ったの…？」")+
+    "<br>"+(award.capped?"本日のバイト上限6,000円のため、本来の給料"+pay.toLocaleString("ja-JP")+"円から減額されています":"本日のバイト収入 合計"+award.todayTotal.toLocaleString("ja-JP")+"円／上限6,000円");
+  document.getElementById("result").style.display="block";
+  msg("仕分けお疲れさま！");
+  updateHud();
+}
+document.getElementById("again").addEventListener("click",restartGame);
+function setTier(i){
+  if(state.started&&!state.done){ msg("単価は作業前に選んでね"); return; }
+  selectedTier=i;
+  [0,1,2].forEach(function(k){
+    document.getElementById("tier"+k).className=k===i?"on":"";
+  });
+  newGame();
+}
+[0,1,2].forEach(function(k){
+  document.getElementById("tier"+k).addEventListener("click",function(){ setTier(k); });
+});
+
+newGame();
+syncCtrl();
+document.getElementById("backBtn").addEventListener("click",function(){ showPlace("menu"); });
+
+  return {
+    open:function(){
+      wallet=baitoWallet();
+      newGame(); syncCtrl(); updateHud();
+      if(baitoRemaining()<=0) msg("本日の上限6,000円に達しているよ（給料は出ない）");
+      if(!baitoActive){ baitoActive=true; lastT=0; requestAnimationFrame(tick); }
+    },
+    close:function(){ baitoActive=false; newGame(); syncCtrl(); }
+  };
 }
 
 /* ================= init ================= */
