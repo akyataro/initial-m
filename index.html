@@ -530,6 +530,14 @@
   .car-wrap[data-car-id="mito"] .caliper{ top:77.8%; height:9.5%; }
   .car-wrap[data-car-id="mito"] .caliper.rear{ left:9.3%; }
   .car-wrap[data-car-id="mito"] .caliper.front{ left:74.6%; }
+  /* Panda: same body box as the MiTo (x=34..596 in the
+     630x288 side sprite) but smaller wheels at x=128/489,
+     y=240 -- calipers at the disc edges, a touch lower */
+  .car-wrap[data-car-id="panda"] img.car-sprite.side{
+    width:112.1%; margin-left:-6.05%; }
+  .car-wrap[data-car-id="panda"] .caliper{ top:79.3%; height:8.5%; }
+  .car-wrap[data-car-id="panda"] .caliper.rear{ left:13.7%; }
+  .car-wrap[data-car-id="panda"] .caliper.front{ left:78.0%; }
 
   /* ---- command menu / place screens (ゼロヨンチャンプ風) ---- */
   .cmd-menu{ margin-top:14px; background:#05070f; border:3px solid #fff;
@@ -2116,6 +2124,19 @@ var RIVALS = [
    cap only at ~970-1190m, goal speed 227/243/260/277km/h
    -- never pinned at the cap; last-type nitro peaks
    ~288km/h briefly, then decays to ~276km/h at the goal.
+   Panda (6th car) stock ~255km/h, full tune ~305km/h, price
+   5,500,000 yen; a full-tune MiTo lands around the Panda's
+   middle (all-Lv2 Panda: accel index ~490, top ~288km/h vs
+   full MiTo ~500 / 285km/h). Simulated 2026-12-31 on the
+   1200m course, perfect and good shifts, nitro off and all
+   three types: every stage is faster than the same-stage
+   MiTo in both disciplines (drag perfect ~22.9/21.5/20.1/
+   18.8s vs MiTo ~24.9/23.2/21.6/20.2s; touge top 158/161/
+   163/166km/h vs 154/157/160/163km/h), 8th engages at
+   ~845-931m, 95% of cap only at ~960-1040m, goal speed
+   247/263/279/297km/h -- never pinned at the cap; last-type
+   nitro peaks ~308km/h briefly, then decays to ~296km/h at
+   the goal.
    tuneScale/topScale damp how much of the
    parts' raw gain the stronger base car keeps, so the same
    12 parts never explode the numbers on later cars.
@@ -2198,9 +2219,23 @@ var CARS={
        Insight and S-FR): the story shop shows 近日公開 and
        cannot sell it; connect mode sells it from the start
        and test mode can always test-buy and drive it. */
+    unlock:function(){ return false; } },
+  panda:{ maker:"フィアット", name:"パンダ", grade:"（青・後期型）",
+    price:5500000,
+    perf:{ topStockKmh:255, topScale:0.852, powerBase:1.90,
+           accelBase:1.95, tuneScale:0.41, tougeStockKmh:158 },
+    radarBase:{ grip:62, stable:42, oper:50 },
+    sprite:{ dir:"assets/car/panda/", file:"panda", suffix:"",
+      side:{ w:630, h:288, bodyX:34, bodyW:562, bodyH:242,
+             wheels:[[128,240],[489,240]], rimR:28, discR:23 },
+      rear:{ w:460, h:448, bodyY:24, bodyH:424 } },
+    /* Unlock timing is NOT decided yet (same as the Charade,
+       Insight, S-FR and MiTo): the story shop shows 近日公開
+       and cannot sell it; connect mode sells it from the
+       start and test mode can always test-buy and drive it. */
     unlock:function(){ return false; } }
 };
-var CAR_ORDER=["sonica","charade","insight","sfr","mito"];
+var CAR_ORDER=["sonica","charade","insight","sfr","mito","panda"];
 function currentCar(){ return CARS[state.carId]||CARS.sonica; }
 function carFullName(car){ return car.maker+" "+car.name+car.grade; }
 function freshTune(){
@@ -2381,7 +2416,8 @@ var state = {
   cars:{ sonica:freshCarState(true), charade:freshCarState(false),
          insight:freshCarState(false),
          sfr:freshCarState(false),
-         mito:freshCarState(false) },
+         mito:freshCarState(false),
+         panda:freshCarState(false) },
   owned:{}, tune:freshTune(),
   sound:true
 };
@@ -2579,8 +2615,8 @@ function computeTune(t,carId){
     power: power,
     accelMult: accelMult,
     topMult: topMult,
-    topCapKmh: 148*1.015*topMult, /* Sonica 150/185; Charade 175/210; Insight 195/235; S-FR 215/260; MiTo 235/285 */
-    accelIndex: power*accelMult*100, /* stock: Sonica 100, Charade ~150, Insight ~201, S-FR ~258, MiTo ~315 */
+    topCapKmh: 148*1.015*topMult, /* Sonica 150/185; Charade 175/210; Insight 195/235; S-FR 215/260; MiTo 235/285; Panda 255/305 */
+    accelIndex: power*accelMult*100, /* stock: Sonica 100, Charade ~150, Insight ~201, S-FR ~258, MiTo ~315, Panda ~370 */
     aeroPen: aeroPen, tirePen: tirePen, brakePen: brakePen,
     /* shift gauge: ease = needle surge through the zones,
        durScale = time per gear, zoneAdj narrows/widens zones */
@@ -2621,7 +2657,7 @@ function computeTune(t,carId){
     spotBoostPer: 0.028 + 0.004*brake,
     needleShake: 2.0*Math.max(0,aero-susp)+1.2*lightNet,
     /* touge top speed: own-stock ratio for display, absolute
-       km/h for the race (stock: Sonica 126, Charade 136, Insight 143, S-FR 149, MiTo 154) */
+       km/h for the race (stock: Sonica 126, Charade 136, Insight 143, S-FR 149, MiTo 154, Panda 158) */
     tougeMaxMult: 1+(0.006*ecu+0.010*turbo+0.004*muffler
                    +0.008*aero-0.003*tirePen+0.012*light)*perf.tuneScale,
     tougeMaxKmh: perf.tougeStockKmh*(1+(0.006*ecu+0.010*turbo
@@ -2925,7 +2961,8 @@ function freshState(mode){
                charade:freshCarState(false),
                insight:freshCarState(false),
                sfr:freshCarState(false),
-               mito:freshCarState(false) };
+               mito:freshCarState(false),
+               panda:freshCarState(false) };
   syncCarAlias();
   tatsutoFlash=null;
   shopStoryPurchase=false;
@@ -4650,8 +4687,9 @@ $("buyConfirm").addEventListener("click",function(){
    ~175km/h, full tune ~210km/h), the Insight the third
    (2,500,000 yen, stock ~195km/h, full ~235km/h) and the
    S-FR the fourth (3,500,000 yen, stock ~215km/h, full
-   ~260km/h) and the MiTo the fifth (4,500,000 yen, stock
-   ~235km/h, full ~285km/h). Their
+   ~260km/h), the MiTo the fifth (4,500,000 yen, stock
+   ~235km/h, full ~285km/h) and the Panda the sixth
+   (5,500,000 yen, stock ~255km/h, full ~305km/h). Their
    story unlock timing is
    not decided, so in the story the card only says 近日公開;
    test mode can test-buy it for free and drive it, but a
@@ -5132,7 +5170,7 @@ var SPRITES={};
    same variant, then the Sonica's old flat path. */
 function spriteFallbacks(src){
   var m=String(src).match(
-    /^assets\/car\/(sonica|charade|insight|sfr|mito)\/(.+)$/);
+    /^assets\/car\/(sonica|charade|insight|sfr|mito|panda)\/(.+)$/);
   if(!m) return [];
   var car=m[1], file=m[2], out=[];
   var old=file.replace(/-m\d\.png$/,".png");
@@ -5141,7 +5179,7 @@ function spriteFallbacks(src){
     out.push("assets/car/"+car+"/"+old);
   }
   if(car!=="sonica"){
-    var sonica=old.replace(/^(charade|insight|sfr|mito)/,"sonica");
+    var sonica=old.replace(/^(charade|insight|sfr|mito|panda)/,"sonica");
     if(!/-v2\.png$/.test(sonica))
       sonica=sonica.replace(/\.png$/,"-v2.png");
     out.push("assets/car/sonica/"+sonica,"assets/"+sonica);
