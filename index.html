@@ -521,6 +521,15 @@
      side sprite (body 70..630), calipers at the disc edges */
   .car-wrap[data-car-id="sfr"] .caliper.rear{ left:13.9%; }
   .car-wrap[data-car-id="sfr"] .caliper.front{ left:79.6%; }
+  /* MiTo: body sits at x=34..596 in the 630x288 side sprite
+     (not 70..630 like the others), so the side image shifts
+     less; wheels at x=113/480, y=238, big rims -- calipers
+     sit higher */
+  .car-wrap[data-car-id="mito"] img.car-sprite.side{
+    width:112.1%; margin-left:-6.05%; }
+  .car-wrap[data-car-id="mito"] .caliper{ top:77.8%; height:9.5%; }
+  .car-wrap[data-car-id="mito"] .caliper.rear{ left:9.3%; }
+  .car-wrap[data-car-id="mito"] .caliper.front{ left:74.6%; }
 
   /* ---- command menu / place screens (ゼロヨンチャンプ風) ---- */
   .cmd-menu{ margin-top:14px; background:#05070f; border:3px solid #fff;
@@ -1572,7 +1581,7 @@
       <h2><span id="rivalTitle">ライバル</span><button class="plus-btn" type="button" data-info="rivals" aria-label="ライバルの詳しい説明">＋</button></h2>
       <p class="note" id="rivalNote">リトライは無制限、報酬は初回クリアのみ。</p>
       <div class="rivals" id="rivalList"></div>
-      <p class="future" id="futureLine">中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>インサイト（赤・初代）</b>／<b>S-FR（黄・コンセプト）</b>。いずれも店で近日公開予定です。</p>
+      <p class="future" id="futureLine">中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>インサイト（赤・初代）</b>／<b>S-FR（黄・コンセプト）</b>／<b>アルファロメオ ミト（パールホワイト）</b>。いずれも店で近日公開予定です。</p>
     </section>
     </div>
   </div>
@@ -1918,6 +1927,18 @@ var RIVALS = [
    course: stock/Lv1/Lv2/full all engage 8th before the goal
    and reach 95% of cap only at ~1040-1120m, goal speed
    206/220/236/252km/h -- never pinned at the cap.
+   MiTo (5th car) stock ~235km/h, full tune ~285km/h, price
+   4,500,000 yen; a full-tune S-FR lands around the MiTo's
+   middle (all-Lv2 MiTo: accel index ~430 = full S-FR ~433,
+   top ~268km/h). Simulated 2026-12-31 on the 1200m course,
+   perfect and good shifts, nitro off and all three types:
+   every stage is faster than the same-stage S-FR in both
+   disciplines (drag perfect ~25.0/23.3/21.8/20.3s vs S-FR
+   ~27.4/25.5/23.8/22.2s; touge top 154/157/160/163km/h vs
+   149/152/155/158km/h), 8th engages at ~840-930m, 95% of
+   cap only at ~970-1190m, goal speed 227/243/260/277km/h
+   -- never pinned at the cap; last-type nitro peaks
+   ~288km/h briefly, then decays to ~276km/h at the goal.
    tuneScale/topScale damp how much of the
    parts' raw gain the stronger base car keeps, so the same
    12 parts never explode the numbers on later cars.
@@ -1986,9 +2007,23 @@ var CARS={
     /* Unlock timing is NOT decided yet (same as the Charade
        and Insight): the story shop shows 近日公開 and cannot
        sell it; test mode can always test-buy and drive it. */
+    unlock:function(){ return false; } },
+  mito:{ maker:"アルファロメオ", name:"ミト", grade:"（パールホワイト）",
+    price:4500000,
+    perf:{ topStockKmh:235, topScale:0.925, powerBase:1.76,
+           accelBase:1.79, tuneScale:0.46, tougeStockKmh:154 },
+    radarBase:{ grip:60, stable:44, oper:48 },
+    sprite:{ dir:"assets/car/mito/", file:"mito", suffix:"",
+      side:{ w:630, h:288, bodyX:34, bodyW:562, bodyH:234,
+             wheels:[[113,238],[480,238]], rimR:38, discR:33 },
+      rear:{ w:460, h:448, bodyY:65, bodyH:383 } },
+    /* Unlock timing is NOT decided yet (same as the Charade,
+       Insight and S-FR): the story shop shows 近日公開 and
+       cannot sell it; connect mode sells it from the start
+       and test mode can always test-buy and drive it. */
     unlock:function(){ return false; } }
 };
-var CAR_ORDER=["sonica","charade","insight","sfr"];
+var CAR_ORDER=["sonica","charade","insight","sfr","mito"];
 function currentCar(){ return CARS[state.carId]||CARS.sonica; }
 function carFullName(car){ return car.maker+" "+car.name+car.grade; }
 function freshTune(){
@@ -2168,7 +2203,8 @@ var state = {
      car's objects via syncCarAlias() right below */
   cars:{ sonica:freshCarState(true), charade:freshCarState(false),
          insight:freshCarState(false),
-         sfr:freshCarState(false) },
+         sfr:freshCarState(false),
+         mito:freshCarState(false) },
   owned:{}, tune:freshTune(),
   sound:true
 };
@@ -2366,8 +2402,8 @@ function computeTune(t,carId){
     power: power,
     accelMult: accelMult,
     topMult: topMult,
-    topCapKmh: 148*1.015*topMult, /* Sonica 150/185; Charade 175/210; Insight 195/235; S-FR 215/260 */
-    accelIndex: power*accelMult*100, /* stock: Sonica 100, Charade ~150, Insight ~201, S-FR ~258 */
+    topCapKmh: 148*1.015*topMult, /* Sonica 150/185; Charade 175/210; Insight 195/235; S-FR 215/260; MiTo 235/285 */
+    accelIndex: power*accelMult*100, /* stock: Sonica 100, Charade ~150, Insight ~201, S-FR ~258, MiTo ~315 */
     aeroPen: aeroPen, tirePen: tirePen, brakePen: brakePen,
     /* shift gauge: ease = needle surge through the zones,
        durScale = time per gear, zoneAdj narrows/widens zones */
@@ -2408,7 +2444,7 @@ function computeTune(t,carId){
     spotBoostPer: 0.028 + 0.004*brake,
     needleShake: 2.0*Math.max(0,aero-susp)+1.2*lightNet,
     /* touge top speed: own-stock ratio for display, absolute
-       km/h for the race (stock: Sonica 126, Charade 136, Insight 143, S-FR 149) */
+       km/h for the race (stock: Sonica 126, Charade 136, Insight 143, S-FR 149, MiTo 154) */
     tougeMaxMult: 1+(0.006*ecu+0.010*turbo+0.004*muffler
                    +0.008*aero-0.003*tirePen+0.012*light)*perf.tuneScale,
     tougeMaxKmh: perf.tougeStockKmh*(1+(0.006*ecu+0.010*turbo
@@ -2495,8 +2531,9 @@ function carSpec(id){
    means within 0.07s of before; stock Sonica + nitro Lv1
    mid type 39.76s vs 39.67s before, so rival staging holds.
    Full-tune peaks: last type exceeds the cap (Sonica
-   189>185, Charade 214>210, Insight 238>235, S-FR 262>260
-   km/h), then settles ~10km/h below the peak within ~4s. */
+   189>185, Charade 214>210, Insight 238>235, S-FR 262>260,
+   MiTo 288>285 km/h), then settles ~10km/h below the peak
+   within ~4s. */
 var NITRO_TYPES={
   front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:2.80, dur:2.4, decay:3.0,
           sweep:1.10, perfHalf:0.041, greatHalf:0.105, goodHalf:0.19, niceHalf:0.28,
@@ -2710,7 +2747,8 @@ function freshState(mode){
   state.cars={ sonica:freshCarState(true),
                charade:freshCarState(false),
                insight:freshCarState(false),
-               sfr:freshCarState(false) };
+               sfr:freshCarState(false),
+               mito:freshCarState(false) };
   syncCarAlias();
   tatsutoFlash=null;
   shopStoryPurchase=false;
@@ -3124,7 +3162,7 @@ var INFO_STATIC={
   howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速く、<b>ど真ん中を糸で通すようにキープ</b>するとさらに伸びる。はみ出すと失速する。画面下の<b>ハンドリングパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。中心に近いほど<b>GOOD→GREAT→PERFECT</b>と判定が上がり、区間出口の<b>ブースト</b>が細かく強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
   garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。お金の稼ぎ方はモードで違います。コネクトモードではVenu 3の歩数・睡眠・活動で稼いだお給料（起動時に明細が出ます）だけです（バイトもライバルの賞金もありません。勝つと撃破バッジとエリア解放が進みます）。ストーリーモードではバイトとライバル報酬だけです。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。テストモードでは、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（店画面上部のスイッチでOFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>"
-    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。ストーリーモードでは解放タイミングがまだ未定なので、いずれも近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。</p>" },
+    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。5台目の<b>アルファロメオ ミト（パールホワイト）</b>は価格450万円、純正最高速235km/h前後・フルチューン285km/h前後で、S-FRのフルチューンがミトの中間くらいの性能です。ストーリーモードでは解放タイミングがまだ未定なので、いずれも近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。カードには顔・車・自分の車とのレーダーチャート比較・ざっくり勝率・この車で倒した回数が表示されます。</p>"
     +"<p>勝率はいまの車と装備でふつうに走った場合の目安です。判定を細かく決めれば、勝率の低い格上にも勝てます。コネクトモードでは賞金はなく、初撃破で撃破バッジが付き、エリアの全員を倒すと次のエリアが開きます（ストーリー／テストでは初回報酬があります）。</p>" },
   areas:{ title:"エリア拡大", body:"<p>コネクトモードは<b>富谷市</b>から始まります。エリアのライバルを<b>全員</b>倒すと、次の宮城の市区町村エリアが解放されます（大和町・大衡村→仙台市泉区→利府町・松島町→大崎市→塩竈市・多賀城市→仙台市中心部→石巻市→隣県方面）。</p>"
@@ -4229,7 +4267,7 @@ function renderHome(){
     ? "コネクトモードのお金は<b>歩数・睡眠・アクティビティのお給料のみ</b>。車は店で最初から購入できます（車の解放はエリア解放とは別です）。"
     : gameMode==="test"
     ? "テストモードでは全ての車を無料でテスト購入・乗り換えできます。"
-    : "中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>インサイト（赤・初代）</b>／<b>S-FR（黄・コンセプト）</b>。いずれも店で近日公開予定です。";
+    : "中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>インサイト（赤・初代）</b>／<b>S-FR（黄・コンセプト）</b>／<b>アルファロメオ ミト（パールホワイト）</b>。いずれも店で近日公開予定です。";
   var html="";
   var list=RIVALS.filter(function(r){
     return r.mode===rivalMode&&(r.area||"tomiya")===state.areaId;
@@ -4432,7 +4470,8 @@ $("buyConfirm").addEventListener("click",function(){
    ~175km/h, full tune ~210km/h), the Insight the third
    (2,500,000 yen, stock ~195km/h, full ~235km/h) and the
    S-FR the fourth (3,500,000 yen, stock ~215km/h, full
-   ~260km/h). Their
+   ~260km/h) and the MiTo the fifth (4,500,000 yen, stock
+   ~235km/h, full ~285km/h). Their
    story unlock timing is
    not decided, so in the story the card only says 近日公開;
    test mode can test-buy it for free and drive it, but a
@@ -4913,7 +4952,7 @@ var SPRITES={};
    same variant, then the Sonica's old flat path. */
 function spriteFallbacks(src){
   var m=String(src).match(
-    /^assets\/car\/(sonica|charade|insight|sfr)\/(.+)$/);
+    /^assets\/car\/(sonica|charade|insight|sfr|mito)\/(.+)$/);
   if(!m) return [];
   var car=m[1], file=m[2], out=[];
   var old=file.replace(/-m\d\.png$/,".png");
@@ -4922,7 +4961,7 @@ function spriteFallbacks(src){
     out.push("assets/car/"+car+"/"+old);
   }
   if(car!=="sonica"){
-    var sonica=old.replace(/^(charade|insight|sfr)/,"sonica");
+    var sonica=old.replace(/^(charade|insight|sfr|mito)/,"sonica");
     if(!/-v2\.png$/.test(sonica))
       sonica=sonica.replace(/\.png$/,"-v2.png");
     out.push("assets/car/sonica/"+sonica,"assets/"+sonica);
