@@ -1236,8 +1236,16 @@
 
   /* ---- baito (part-time minigames) ---- */
   #menuScreen .cmd-menu{ display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; }
-  .baito-cap-note{ margin:2px 0 0; font-size:12px; color:var(--sub); }
+  .baito-cap-note{ margin:2px 0 0; font-size:11px; color:var(--sub); }
+  /* baito picker: four jobs + back = three rows, so the
+     bottom window grows a little (the centre window
+     shrinks) and the buttons tighten to keep 戻る on screen */
+  body.baito-pick .story-bottom{ flex-basis:35%; }
+  #baitoCmds .cmd-btn{ min-height:38px; min-height:max(38px,6.8cqw);
+    font-size:13.5px; font-size:3.55cqw; white-space:nowrap; }
   .baito-head{ max-width:430px; margin:0 auto 4px; }
+  .baito-head .place-title{ font-size:clamp(17px,4.6vw,24px);
+    white-space:nowrap; }
   .baito-game{ width:min(96vw,430px); margin:0 auto; }
   .baito-sub{ font-size:12.5px; color:var(--sub); margin:6px 0 8px; text-align:center; }
   .baito-game [data-bid="hud"]{ display:flex; justify-content:space-between;
@@ -1280,6 +1288,134 @@
   .baito-game .baito-back-main{ margin-top:8px; width:100%; }
   .baito-game .note{ font-size:11px; color:#7d8ea9; margin-top:10px;
     line-height:1.6; text-align:center; }
+  /* burger shop baito (DOM stage, ported from burger-baito-v22) */
+  #baito-burger [data-bid="hud"]{ flex-wrap:wrap; justify-content:center; }
+  #baito-burger [data-bid="ctrlRow"]{ margin-top:8px; }
+  #baito-burger .bg-stage{ position:relative; height:600px; margin-top:2px;
+    border:3px solid #33415e; border-radius:14px; overflow:hidden;
+    background:linear-gradient(#ffe9c9 0 58%,#c96f3b 58% 62%,#8a4b2a 62%);
+    color:#26324a; user-select:none; -webkit-user-select:none; }
+  #baito-burger .bg-sign{ position:absolute; top:12px; left:50%;
+    transform:translateX(-50%); background:#d93a2b; color:#fff;
+    font-weight:bold; padding:7px 18px; border-radius:999px;
+    font-size:18px; white-space:nowrap; }
+  #baito-burger .bg-customer{ position:absolute; top:48px; left:0; right:0;
+    text-align:center; }
+  #baito-burger .bg-queue{ display:flex; flex-direction:column-reverse;
+    align-items:flex-end; justify-content:flex-start; height:196px;
+    width:100%; margin:0 auto; }
+  #baito-burger .bg-person{ display:flex; flex-direction:column;
+    align-items:center; margin:1px auto 0; opacity:.85; }
+  /* queue people are a touch smaller than the prototype so
+     all five fit under the sign instead of behind it */
+  #baito-burger .bg-person .head{ width:13px; height:13px; border-radius:50%;
+    background:#f2c79b; border:2px solid rgba(0,0,0,.15);
+    position:relative; overflow:hidden; }
+  #baito-burger .bg-person .hair{ position:absolute; top:-3px; left:-2px;
+    right:-2px; height:7px; border-radius:50%; background:#5a4632; }
+  #baito-burger .bg-person .eye{ position:absolute; top:7px; width:2px;
+    height:2px; border-radius:50%; background:#26324a; }
+  #baito-burger .bg-person .eye.l{ left:3px; }
+  #baito-burger .bg-person .eye.r{ right:3px; }
+  #baito-burger .bg-person .mouth{ position:absolute; left:50%; bottom:2px;
+    width:5px; height:3px; transform:translateX(-50%);
+    border-bottom:2px solid #26324a; border-radius:50%; }
+  #baito-burger .bg-person.front{ opacity:1; }
+  #baito-burger .bg-person.front .head{ width:30px; height:30px; }
+  #baito-burger .bg-person.front .hair{ height:12px; top:-4px; }
+  #baito-burger .bg-person.front .eye{ top:14px; width:3px; height:4px; }
+  #baito-burger .bg-person.front .eye.l{ left:7px; }
+  #baito-burger .bg-person.front .eye.r{ right:7px; }
+  #baito-burger .bg-person.front .mouth{ width:10px; height:6px; bottom:4px; }
+  #baito-burger .bg-person.happy .mouth{ border-bottom:3px solid #c94f2b;
+    height:8px; }
+  #baito-burger .bg-person.angry .head{ background:#ffb3a3; }
+  #baito-burger .bg-person.angry .mouth{ border-bottom:0;
+    border-top:3px solid #a1261a; border-radius:50%; }
+  #baito-burger .bg-person .body{ width:24px; height:16px;
+    border-radius:14px 14px 4px 4px; margin-top:2px; }
+  #baito-burger .bg-person.front .body{ width:38px; height:30px; }
+  #baito-burger .bg-leaver{ position:absolute; z-index:4;
+    pointer-events:none; margin:0; }
+  #baito-burger .bg-leaver.happy{ animation:bg-leave-happy 1.7s ease-in-out forwards; }
+  #baito-burger .bg-leaver.angry{ animation:bg-leave-angry 1.7s ease-in-out forwards; }
+  @keyframes bg-leave-happy{ 0%{ transform:translateX(0); }
+    100%{ transform:translateX(200px); opacity:0; } }
+  @keyframes bg-leave-angry{ 8%{ transform:translateX(-6px); }
+    16%{ transform:translateX(6px); } 24%{ transform:translateX(-6px); }
+    32%{ transform:translateX(0); }
+    100%{ transform:translateX(-190px); opacity:0; } }
+  #baito-burger .bg-bubble{ background:#fff; border-radius:16px;
+    padding:8px 14px; margin:2px auto 0; width:220px;
+    box-shadow:0 3px 8px rgba(0,0,0,.2); }
+  #baito-burger .bg-patience-wrap{ height:12px; background:#e8dcc8;
+    border-radius:99px; overflow:hidden; }
+  #baito-burger [data-bid="patience"]{ height:100%; background:#3fbf5a;
+    width:100%; }
+  /* msg sits over the white bar bubble, so it carries its
+     own dark pill to stay readable */
+  #baito-burger [data-bid="msg"]{ position:absolute; top:236px; left:50%;
+    transform:translateX(-50%); margin:0; min-height:0; text-align:center;
+    font-weight:bold; color:#fff; font-size:16px; white-space:nowrap;
+    background:rgba(38,50,74,.72); border-radius:999px;
+    padding:3px 16px; z-index:3; }
+  #baito-burger .bg-menu{ position:absolute; left:58px; right:58px;
+    bottom:12px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  @media (max-width:430px){
+    #baito-burger .bg-menu{ left:34px; right:34px; }
+  }
+  #baito-burger .bg-item{ background:#fff; border-radius:14px;
+    aspect-ratio:1; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; padding:2px; text-align:center;
+    box-shadow:0 3px 0 rgba(0,0,0,.25); cursor:pointer;
+    border:4px solid transparent; touch-action:manipulation; }
+  #baito-burger .bg-item .icon{ font-size:42px; line-height:1.05; }
+  #baito-burger .bg-item .name{ font-weight:bold; font-size:13px; }
+  #baito-burger .bg-item.flash{ background:#ffd84d; border-color:#ff9d00;
+    transform:scale(1.1); box-shadow:0 0 22px 6px rgba(255,180,0,.75); }
+  #baito-burger .bg-item.picked{ background:#8dff9e; border-color:#1e9e43;
+    box-shadow:0 0 16px 4px rgba(46,204,90,.65);
+    animation:bg-tap-pop .18s ease-out; }
+  @keyframes bg-tap-pop{ 40%{ transform:scale(1.12); } }
+  #baito-burger .bg-item:active{ transform:translateY(2px); }
+  #baito-burger .bg-item.bad{ animation:bg-shake .25s; background:#ff5b4d;
+    border-color:#c81e12; color:#fff; }
+  #baito-burger .bg-item.good{ background:#d9ffd9; }
+  @keyframes bg-shake{ 25%{ transform:translateX(-5px); }
+    75%{ transform:translateX(5px); } }
+  #baito-burger .bg-mark{ position:absolute; top:26px; left:50%;
+    transform:translateX(-50%); width:210px; height:210px; display:none;
+    align-items:center; justify-content:center; pointer-events:none;
+    z-index:5; filter:drop-shadow(0 3px 6px rgba(0,0,0,.35)); }
+  #baito-burger .bg-bigface{ position:absolute; top:64px; right:16px;
+    font-size:104px; line-height:1; display:none; z-index:6;
+    filter:drop-shadow(0 4px 8px rgba(0,0,0,.35)); }
+  #baito-burger .bg-bigface.show{ display:block;
+    animation:bg-face-pop .45s ease-out; }
+  @keyframes bg-face-pop{ 0%{ transform:scale(.3) rotate(-10deg); }
+    60%{ transform:scale(1.2) rotate(4deg); }
+    100%{ transform:scale(1); } }
+  #baito-burger .bg-banner{ position:absolute; top:210px; left:0; right:0;
+    text-align:center; font-size:54px; font-weight:900; font-style:italic;
+    letter-spacing:1px; pointer-events:none; z-index:6; opacity:0;
+    color:#ffd84d;
+    text-shadow:3px 3px 0 #d93a2b,-2px -2px 0 #26324a,0 6px 16px rgba(0,0,0,.4); }
+  #baito-burger .bg-banner.show{ animation:bg-banner-pop .8s ease-out; }
+  @keyframes bg-banner-pop{ 0%{ opacity:0; transform:scale(.3) rotate(-6deg); }
+    25%{ opacity:1; transform:scale(1.25) rotate(2deg); }
+    55%{ transform:scale(1); }
+    100%{ opacity:0; transform:scale(1.05) translateY(-16px); } }
+  #baito-burger .bg-spark{ position:absolute; width:10px; height:10px;
+    border-radius:2px; pointer-events:none; z-index:6; }
+  #baito-burger .bg-pop{ position:absolute; font-weight:bold; color:#26324a;
+    background:#ffd84d; border-radius:99px; padding:3px 10px;
+    transform:translateX(-50%); pointer-events:none; z-index:6; }
+  @media (prefers-reduced-motion: reduce){
+    #baito-burger .bg-leaver.happy, #baito-burger .bg-leaver.angry,
+    #baito-burger .bg-bigface.show, #baito-burger .bg-banner.show,
+    #baito-burger .bg-item.picked, #baito-burger .bg-item.bad{
+      animation:none; }
+  }
 </style>
 </head>
 <body class="menu-mode title-mode">
@@ -1463,6 +1599,7 @@
         <button class="cmd-btn" type="button" data-baito="newspaper">新聞配達</button>
         <button class="cmd-btn" type="button" data-baito="pit">ピット作業</button>
         <button class="cmd-btn" type="button" data-baito="post">郵便仕分け</button>
+        <button class="cmd-btn" type="button" data-baito="burger">バーガーショップ販売</button>
         <button class="cmd-btn" type="button" data-go="menu">戻る</button>
       </nav>
     </div>
@@ -1686,6 +1823,46 @@
   </div>
   <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで）。<br>
   ルールは途中で変わります。金色ハガキはボーナス。間違えると給料から引かれます。</div>
+    </section>
+    <section class="baito-game" id="baito-burger" aria-label="バーガーショップ販売バイト" style="display:none">
+      <p class="baito-sub">1つずつ光る順番を覚えて、その順にタップしよう</p>
+  <div data-bid="tierRow">
+    <button type="button" data-bid="tier0" class="on">通常単価<br><small>4品・40秒 ×1</small></button>
+    <button type="button" data-bid="tier1">高単価<br><small>5品・36秒 ×1.3</small></button>
+    <button type="button" data-bid="tier2">超高単価<br><small>5品・32秒 ×1.6</small></button>
+  </div>
+  <div data-bid="hud">
+    <span class="pill">残り <b data-bid="time">40.0</b>秒</span>
+    <span class="pill">接客 <b data-bid="served">0</b>人</span>
+    <span class="pill">連続 <b data-bid="combo">0</b></span>
+    <span class="pill">所持金 <b data-bid="wallet">0円</b></span>
+  </div>
+  <div class="bg-stage" data-bid="stage" role="img" aria-label="バーガーショップ販売バイトのゲーム画面">
+    <div class="bg-sign">🍔 バーガーショップ</div>
+    <div class="bg-customer">
+      <div class="bg-queue" data-bid="queue"></div>
+      <div class="bg-bubble"><div class="bg-patience-wrap"><div data-bid="patience"></div></div></div>
+    </div>
+    <div data-bid="msg">スタートを押してね</div>
+    <div class="bg-menu" data-bid="menu"></div>
+    <div class="bg-mark" data-bid="mark"></div>
+    <div class="bg-bigface" data-bid="bigface"></div>
+    <div class="bg-banner" data-bid="banner"></div>
+  </div>
+  <div data-bid="ctrlRow">
+    <button type="button" data-bid="startBtn">スタート</button>
+    <button type="button" data-bid="quitBtn" style="display:none">やめる</button>
+    <button type="button" data-bid="restartBtn" style="display:none">やり直す</button>
+  </div>
+  <div data-bid="result">
+    <div class="rank" data-bid="rank">S</div>
+    <div class="pay" data-bid="pay">+0円</div>
+    <div class="detail" data-bid="detail"></div>
+    <button type="button" data-bid="again">もう一回接客する</button>
+    <button type="button" data-bid="backBtn" class="baito-back-main">メインに戻る</button>
+  </div>
+  <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで）。<br>
+  メニューは3×3の9種類。お客が指定したメニューが1つずつ順番に光るので、覚えて光った順番通りにタップ。合っていれば接客完了。間違えたらその時点でそのお客の対応は終了で減点。バーは制限時間全体を表します。高単価ほど品数が増えて光る時間が短くなります。</div>
     </section>
   </div>
 
@@ -3452,14 +3629,16 @@ document.addEventListener("click",function(e){
 /* ================= home ================= */
 var currentPlace="title", rivalMode="zero";
 var BAITO_TITLES={ newspaper:"新聞配達バイト", pit:"ピット作業バイト",
-                   post:"郵便仕分けバイト" };
+                   post:"郵便仕分けバイト",
+                   burger:"バーガーショップ販売バイト" };
 var baitoGames=null, activeBaito=null;
 function initBaitoGames(){
   if(baitoGames) return;
   baitoGames={
     newspaper:initBaitoNewspaper($("baito-newspaper")),
     pit:initBaitoPit($("baito-pit")),
-    post:initBaitoPost($("baito-post"))
+    post:initBaitoPost($("baito-post")),
+    burger:initBaitoBurger($("baito-burger"))
   };
 }
 function showBaito(id){
@@ -3470,7 +3649,7 @@ function showBaito(id){
   currentPlace="baitoGame";
   $("homeScreen").style.display="none";
   $("baitoScreen").style.display="block";
-  document.body.classList.remove("menu-mode");
+  document.body.classList.remove("menu-mode","baito-pick");
   Object.keys(BAITO_TITLES).forEach(function(k){
     $("baito-"+k).style.display=k===id?"block":"none";
   });
@@ -3585,6 +3764,7 @@ function showPlace(place){
   $("baitoScreen").style.display="none";
   $("menuScreen").style.display=onMenu?"":"none";
   document.body.classList.toggle("menu-mode",onMenu);
+  document.body.classList.toggle("baito-pick",place==="baito");
   $("shopScreen").style.display=place==="shop"?"block":"none";
   $("rivalScreen").style.display=(place==="town"||place==="touge")?"block":"none";
   /* the bottom window doubles as the baito picker */
@@ -11546,6 +11726,331 @@ document.getElementById("backBtn").addEventListener("click",function(){ showPlac
   };
 }
 
+/* ---- バーガーショップ販売バイト (ported as-is from
+   burger-baito-v22.html; ids are scoped to this section,
+   pay is awarded through awardBaitoPay) ---- */
+function initBaitoBurger(root){
+  var baitoActive=false;
+  function el(id){ return root.querySelector('[data-bid="'+id+'"]'); }
+  var wallet=0, linked=true, selectedTier=0, state=null, lastT=0;
+  var ITEMS=[
+   {id:"burger",icon:"🍔",name:"バーガー"},
+   {id:"cheese",icon:"🧀",name:"チーズ"},
+   {id:"fries",icon:"🍟",name:"ポテト"},
+   {id:"drink",icon:"🥤",name:"ドリンク"},
+   {id:"nugget",icon:"🍗",name:"ナゲット"},
+   {id:"salad",icon:"🥗",name:"サラダ"},
+   {id:"soft",icon:"🍦",name:"ソフト"},
+   {id:"pie",icon:"🥧",name:"パイ"},
+   {id:"coffee",icon:"☕",name:"コーヒー"}
+  ];
+  var SHIRTS=["#3a7bd5","#d93a2b","#3fbf5a","#ffb02e","#8e5bd6","#ff7bac","#2bb3a3","#5a6b84"];
+  var TIERS=[
+   {name:"通常単価",patience:6,flash:0.24,count:4,multi:1,time:40,missMul:1},
+   {name:"高単価",patience:6,flash:0.21,count:5,multi:1.3,time:36,missMul:2},
+   {name:"超高単価",patience:6,flash:0.19,count:5,multi:1.6,time:32,missMul:3.2}
+  ];
+  function msg(t){ el("msg").textContent=t; }
+  function newState(){
+    return {tier:selectedTier,started:false,done:false,
+      time:TIERS[selectedTier].time,
+      order:[],progress:0,patience:0,phase:"flash",flashStep:0,
+      flashIdx:-1,flashOn:false,flashT:0,served:0,wrong:0,left:0,
+      combo:0,maxCombo:0,points:0,queue:[]};
+  }
+  function clearItemStates(){
+    Array.prototype.forEach.call(root.querySelectorAll(".bg-item"),function(e){
+      e.classList.remove("flash","picked","good","bad");
+    });
+  }
+  function renderQueue(){
+    el("queue").innerHTML=state.queue.map(function(c,idx){
+      return '<span class="bg-person'+(idx===0?" front":"")+'"><span class="head"><span class="hair"></span>'+
+        '<span class="eye l"></span><span class="eye r"></span><span class="mouth"></span></span>'+
+        '<span class="body" style="background:'+c+'"></span></span>';
+    }).join("");
+  }
+  function nextCustomer(delay){
+    var s=state;
+    var pool=[0,1,2,3,4,5,6,7,8], order=[];
+    for(var k=0;k<TIERS[s.tier].count;k++){
+      order.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+    }
+    s.order=order; s.progress=0;
+    s.phase="flash"; s.flashStep=0; s.flashIdx=-1; s.flashOn=false;
+    s.flashT=delay||0.18;
+    s.patience=TIERS[s.tier].patience;
+    if(!s.queue||s.queue.length<5){
+      s.queue=[];
+      for(var q=0;q<5;q++)
+        s.queue.push(SHIRTS[Math.floor(Math.random()*SHIRTS.length)]);
+    }else{
+      s.queue.shift();
+      s.queue.push(SHIRTS[Math.floor(Math.random()*SHIRTS.length)]);
+    }
+    clearItemStates();
+    renderQueue();
+    if(s.started) msg("よく見てね…");
+  }
+  function renderMenu(){
+    el("menu").innerHTML=ITEMS.map(function(it,i){
+      return '<div class="bg-item" data-i="'+i+'"><div class="icon">'+it.icon+
+        '</div><div class="name">'+it.name+"</div></div>";
+    }).join("");
+    Array.prototype.forEach.call(root.querySelectorAll(".bg-item"),function(e){
+      e.addEventListener("pointerdown",function(){ tapItem(+e.dataset.i,e); });
+    });
+  }
+  var markTimer=null;
+  function showMark(ch,color){
+    var m=el("mark");
+    m.innerHTML=ch==="○"
+      ? '<svg width="210" height="210" viewBox="0 0 210 210"><circle cx="105" cy="105" r="78" fill="none" stroke="'+color+'" stroke-width="34"/></svg>'
+      : '<svg width="210" height="210" viewBox="0 0 210 210"><path d="M40 40 L170 170 M170 40 L40 170" stroke="'+color+'" stroke-width="38" stroke-linecap="round"/></svg>';
+    m.style.display="flex";
+    clearTimeout(markTimer);
+    markTimer=setTimeout(hideMark,400);
+  }
+  function hideMark(){
+    el("mark").style.display="none";
+    el("bigface").classList.remove("show");
+  }
+  function showFace(f){
+    var b=el("bigface");
+    b.textContent=f;
+    b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+  }
+  function showBanner(combo){
+    var words=[[12,"LEGEND!!"],[8,"MIRACLE!"],[5,"GREAT!"],[3,"COOL!"]];
+    var w=null;
+    for(var i=0;i<words.length;i++){
+      if(combo>=words[i][0]){ w=words[i][1]; break; }
+    }
+    if(!w) return;
+    var b=el("banner");
+    b.textContent=w+" "+combo+"連続";
+    b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+    var colors=["#ffd84d","#ff5b8f","#3ac6ff","#7dff6a","#ff8a3a"];
+    for(var k=0;k<26;k++){
+      var sp=document.createElement("div"); sp.className="bg-spark";
+      sp.style.background=colors[k%colors.length];
+      sp.style.left=(30+Math.random()*40)+"%"; sp.style.top="230px";
+      el("stage").appendChild(sp);
+      (function(e){
+        var vx=(Math.random()-0.5)*260, vy=-(60+Math.random()*180),
+            x=0,y=0,t=0;
+        var iv=setInterval(function(){
+          t+=0.03; x+=vx*0.03; y+=vy*0.03; vy+=520*0.03;
+          e.style.transform="translate("+x+"px,"+y+"px) rotate("+(t*540)+"deg)";
+          e.style.opacity=1-t/0.85;
+          if(t>0.85){ clearInterval(iv); e.remove(); }
+        },30);
+      })(sp);
+    }
+  }
+  function leaveCustomer(kind){
+    var fp=root.querySelector(".bg-person.front");
+    if(!fp) return;
+    var clone=fp.cloneNode(true);
+    clone.className="bg-person front bg-leaver "+kind;
+    var sr=el("stage").getBoundingClientRect(),
+        fr=fp.getBoundingClientRect();
+    clone.style.left=(fr.left-sr.left)+"px";
+    clone.style.top=(fr.top-sr.top)+"px";
+    clone.style.width=fr.width+"px";
+    el("stage").appendChild(clone);
+    setTimeout(function(){ clone.remove(); },1750);
+  }
+  function pop(text){
+    var d=document.createElement("div");
+    d.className="bg-pop"; d.textContent=text;
+    d.style.left="50%"; d.style.top="214px";
+    el("stage").appendChild(d);
+    var y=214;
+    var iv=setInterval(function(){
+      y-=2; d.style.top=y+"px"; d.style.opacity=(y-150)/64;
+      if(y<155){ clearInterval(iv); d.remove(); }
+    },16);
+  }
+  function tapItem(i,e){
+    var s=state;
+    if(s.done) return;
+    if(!s.started){ msg("スタートを押してね"); return; }
+    if(s.phase!=="input"){ msg("まだ光ってるよ、覚えてね"); return; }
+    if(i===s.order[s.progress]){
+      s.progress++;
+      e.classList.add("picked");
+      if(s.progress>=s.order.length){
+        var speedBonus=30;
+        s.combo++; s.maxCombo=Math.max(s.maxCombo,s.combo);
+        var pts=100+speedBonus+Math.min(80,(s.combo-1)*8);
+        s.points+=pts; s.served++;
+        pop("接客完了 +"+pts); showBanner(s.combo);
+        msg(s.combo>=8?"記憶力すごい！ "+s.combo+"連続！"
+                      :"はい、お待たせしました！");
+        showMark("○","#1e9e43"); leaveCustomer("happy"); showFace("😄");
+        s.phase="ok"; s.flashT=0.7;
+      }
+    }else{
+      s.wrong++; s.combo=0;
+      s.points=Math.max(0,s.points-70);
+      e.classList.add("bad");
+      msg("順番が違う！ 次のお客へ");
+      showMark("×","#d93a2b"); leaveCustomer("angry"); showFace("😡");
+      s.phase="ng"; s.flashT=0.7;
+    }
+    updateHud();
+  }
+  function updateHud(){
+    var s=state;
+    el("time").textContent=Math.max(0,s.time).toFixed(1);
+    el("served").textContent=s.served;
+    el("combo").textContent=s.combo;
+    el("wallet").textContent=wallet.toLocaleString("ja-JP")+"円";
+    var p=Math.max(0,s.time/TIERS[s.tier].time*100);
+    el("patience").style.width=p+"%";
+    el("patience").style.background=
+      p<30?"#d93a2b":(p<60?"#ffb02e":"#3fbf5a");
+  }
+  function update(dt){
+    var s=state;
+    if(!s.started||s.done) return;
+    s.time-=dt;
+    if(s.phase==="ok"||s.phase==="ng"){
+      s.flashT-=dt;
+      if(s.flashT<=0){ hideMark(); nextCustomer(0.25); }
+    }else if(s.phase==="flash"){
+      s.flashT-=dt;
+      if(s.flashT<=0){
+        if(!s.flashOn){
+          s.flashIdx++;
+          if(s.flashIdx>=s.order.length){
+            clearItemStates();
+            s.phase="input";
+            msg("光った順番にタップ！");
+          }else{
+            s.flashOn=true;
+            var cur=s.order[s.flashIdx];
+            Array.prototype.forEach.call(
+              root.querySelectorAll(".bg-item"),function(e){
+                e.classList.toggle("flash",+e.dataset.i===cur);
+              });
+            s.flashT=TIERS[s.tier].flash;
+          }
+        }else{
+          s.flashOn=false;
+          clearItemStates();
+          s.flashT=0.12;
+        }
+      }
+    }
+    if(s.time<=0){ s.time=0; finish(); }
+    updateHud();
+  }
+  function tick(tms){
+    if(!baitoActive) return;
+    requestAnimationFrame(tick);
+    var dt=Math.min(0.05,(tms-lastT)/1000||0); lastT=tms;
+    update(dt);
+  }
+  function finish(){
+    var s=state;
+    if(s.done) return;
+    s.done=true; s.time=0;
+    syncCtrl();
+    var sc=Math.min(100,Math.round(s.points/18));
+    var gross=linked?300+2200*sc/100:500+5000*sc/100;
+    gross*=TIERS[s.tier].multi;
+    if(sc<45) gross*=0.35;
+    var penalty=(s.wrong+s.left)*
+      Math.round((linked?50:150)*TIERS[s.tier].missMul/10)*10;
+    var pay=Math.max(0,Math.round((gross-penalty)/10)*10);
+    var rank=sc>=90?"S":sc>=75?"A":sc>=60?"B":sc>=45?"C":"D";
+    var award=awardBaitoPay(pay);
+    wallet=baitoWallet();
+    el("rank").textContent=rank;
+    el("pay").textContent="給料 +"+award.paid.toLocaleString("ja-JP")+"円";
+    el("detail").innerHTML=
+      TIERS[s.tier].name+"（給料 ×"+TIERS[s.tier].multi+"）／ "+sc+"点<br>"+
+      "接客 "+s.served+"人・最大 "+s.maxCombo+"連続<br>"+
+      "間違い "+s.wrong+"回（-"+penalty.toLocaleString("ja-JP")+"円）<br>"+
+      (award.capped
+        ?"本日のバイト上限6,000円のため、本来の給料"+
+         pay.toLocaleString("ja-JP")+"円から減額されています"
+        :"本日のバイト収入 合計"+award.todayTotal.toLocaleString("ja-JP")+
+         "円／上限6,000円");
+    el("result").style.display="block";
+    msg("お疲れさまでした！");
+    updateHud();
+  }
+  function newGame(){
+    state=newState();
+    hideMark();
+    el("banner").classList.remove("show");
+    Array.prototype.forEach.call(
+      root.querySelectorAll(".bg-leaver,.bg-spark,.bg-pop"),
+      function(e){ e.remove(); });
+    el("result").style.display="none";
+    nextCustomer();
+    msg("スタートを押してね");
+    updateHud();
+  }
+  function syncCtrl(){
+    var playing=state.started&&!state.done;
+    el("startBtn").style.display=playing?"none":"";
+    el("quitBtn").style.display=playing?"":"none";
+    el("restartBtn").style.display=playing?"":"none";
+  }
+  function startGame(){
+    if(state.done) newGame();
+    state.started=true;
+    syncCtrl();
+    msg("いらっしゃいませ！");
+  }
+  function quitGame(){
+    newGame(); syncCtrl();
+    msg("やめたよ（給料なし）");
+  }
+  function restartGame(){
+    newGame();
+    state.started=true;
+    syncCtrl();
+    msg("いらっしゃいませ！");
+  }
+  el("startBtn").addEventListener("click",startGame);
+  el("quitBtn").addEventListener("click",quitGame);
+  el("restartBtn").addEventListener("click",restartGame);
+  el("again").addEventListener("click",restartGame);
+  function setTier(i){
+    if(state.started&&!state.done){ msg("単価は作業前に選んでね"); return; }
+    selectedTier=i;
+    [0,1,2].forEach(function(k){
+      el("tier"+k).className=k===i?"on":"";
+    });
+    newGame(); syncCtrl();
+  }
+  [0,1,2].forEach(function(k){
+    el("tier"+k).addEventListener("click",function(){ setTier(k); });
+  });
+  renderMenu();
+  newGame();
+  syncCtrl();
+  el("backBtn").addEventListener("click",function(){ showPlace("menu"); });
+  return {
+    open:function(){
+      linked=baitoLinkedMode();
+      wallet=baitoWallet();
+      newGame(); syncCtrl(); updateHud();
+      if(baitoRemaining()<=0)
+        msg("本日の上限6,000円に達しているよ（給料は出ない）");
+      if(!baitoActive){
+        baitoActive=true; lastT=0; requestAnimationFrame(tick);
+      }
+    },
+    close:function(){ baitoActive=false; newGame(); syncCtrl(); }
+  };
+}
+
 /* ================= story dialogue =================
    Conversation overlay: tap to advance (tap while typing
    completes the page), typewriter text, hero mouth flaps
@@ -12645,7 +13150,7 @@ function returnToTitle(){
   showTitleMain();
   $("titleScreen").hidden=false;
   document.body.classList.add("title-mode");
-  document.body.classList.remove("menu-mode");
+  document.body.classList.remove("menu-mode","baito-pick");
   window.scrollTo(0,0);
   syncGearBtn();
 }
