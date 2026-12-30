@@ -4603,62 +4603,88 @@ function drawSlowClock(R,alpha,scale){
    the way in, bottoms out at the centre, and grows again if
    the head runs past. Judgement itself is unchanged. */
 function drawApproachCircle(R,cx,zc,dist,prox,inPerf){
-  var targetR=19;
+  /* Kept small (target diameter 20px, approach ring at most
+     62px across -- inside one piston frame, never spilling
+     over the neighbours). The radius curve is steep near the
+     centre, so the last few pixels of gap close visibly and
+     the two rings merge in one readable instant instead of
+     creeping together. White and the glow are reserved for
+     that merge: entering the PERFECT zone alone no longer
+     turns the ring white, so the exact just point (dist = 0,
+     rings perfectly overlapping) is unmistakable. */
+  var targetR=10;
   var ratio=clamp(dist/0.62,0,1);
-  var r=targetR+54*Math.pow(ratio,0.72);
+  var r=targetR+21*Math.pow(ratio,0.6);
+  var gap=r-targetR;
+  /* snap: 0 until the gap is under ~4.5px, then ramps to 1
+     exactly as the rings overlap; locked covers the closest
+     frame or two either side of the centre */
+  var snap=clamp(1-gap/4.5,0,1);
+  var locked=gap<=1.6;
   var pulse=0.55+0.45*Math.sin(R.t*(7+16*prox));
-  /* cyan far away, gold as it closes, white inside the just */
-  var cr=Math.round(127+128*prox), cg=Math.round(231-17*prox),
-      cb=Math.round(255-175*prox);
-  var col=inPerf?"255,255,255":cr+","+cg+","+cb;
-  var alpha=0.78+0.22*prox;
+  /* the approach ring stays cyan (brightening as it closes)
+     so it never blends into the gold target ring or the gold
+     in-zone head tint; white is only for the merge itself */
+  var cr=Math.round(90+90*prox), cg=Math.round(220+25*prox),
+      cb=255;
+  var col=locked?"255,255,255":cr+","+cg+","+cb;
+  var alpha=0.82+0.18*prox;
   ctx.save();
   ctx.lineCap="round";
-  /* fixed target circle at the just centre, softly filled as
-     the head closes in */
-  ctx.fillStyle="rgba(255,214,80,"+(0.08+0.30*prox*pulse).toFixed(2)+")";
+  /* glow halo that swells only in the final approach */
+  if(snap>0){
+    ctx.strokeStyle="rgba(255,214,80,"
+      +(snap*(0.35+0.35*pulse)).toFixed(2)+")";
+    ctx.lineWidth=7+3*snap;
+    ctx.beginPath(); ctx.arc(cx,zc,targetR,0,7); ctx.stroke();
+  }
+  /* fixed target circle at the just centre, filling in as
+     the head closes in and flashing solid at the merge */
+  ctx.fillStyle="rgba(255,214,80,"
+    +(0.06+0.16*prox+0.38*snap).toFixed(2)+")";
   ctx.beginPath(); ctx.arc(cx,zc,targetR,0,7); ctx.fill();
-  ctx.strokeStyle="rgba(5,8,20,.85)"; ctx.lineWidth=6;
+  ctx.strokeStyle="rgba(5,8,20,.85)"; ctx.lineWidth=5.5;
   ctx.beginPath(); ctx.arc(cx,zc,targetR,0,7); ctx.stroke();
-  ctx.strokeStyle=inPerf?"#ffffff":"#ffd23f"; ctx.lineWidth=3;
+  ctx.strokeStyle="#ffd23f"; ctx.lineWidth=locked?3.6:3;
   ctx.beginPath(); ctx.arc(cx,zc,targetR,0,7); ctx.stroke();
-  ctx.strokeStyle="rgba(255,246,216,.85)"; ctx.lineWidth=1.2;
-  ctx.beginPath(); ctx.arc(cx,zc,targetR-3.5,0,7); ctx.stroke();
-  /* shrinking approach ring over it */
-  ctx.strokeStyle="rgba("+col+","+(0.16+0.22*prox*pulse).toFixed(2)+")";
-  ctx.lineWidth=10;
-  ctx.beginPath(); ctx.arc(cx,zc,r,0,7); ctx.stroke();
-  ctx.strokeStyle="rgba(5,8,20,.82)"; ctx.lineWidth=7;
-  ctx.beginPath(); ctx.arc(cx,zc,r,0,7); ctx.stroke();
-  ctx.strokeStyle="rgba("+col+","+alpha.toFixed(2)+")";
-  ctx.lineWidth=inPerf?4.5:3.5;
-  ctx.beginPath(); ctx.arc(cx,zc,r,0,7); ctx.stroke();
-  if(inPerf){
-    ctx.strokeStyle="rgba(255,214,80,"+(0.55+0.45*pulse).toFixed(2)+")";
-    ctx.lineWidth=2;
+  /* shrinking approach ring over it; at the merge it becomes
+     a thin white core inside the gold target ring, so the
+     overlapped pair reads as one bright ring */
+  if(!locked){
+    ctx.strokeStyle="rgba("+col+","+(0.14+0.20*prox*pulse).toFixed(2)+")";
+    ctx.lineWidth=7;
+    ctx.beginPath(); ctx.arc(cx,zc,r,0,7); ctx.stroke();
+    ctx.strokeStyle="rgba(5,8,20,.82)"; ctx.lineWidth=4.6;
     ctx.beginPath(); ctx.arc(cx,zc,r,0,7); ctx.stroke();
   }
+  ctx.strokeStyle="rgba("+col+","+alpha.toFixed(2)+")";
+  ctx.lineWidth=locked?1.8:3;
+  ctx.beginPath(); ctx.arc(cx,zc,r,0,7); ctx.stroke();
   /* diagonal ticks riding on the ring, so the shrink reads
-     even against the piston and the neighbouring frames */
-  ctx.strokeStyle="rgba(5,8,20,.82)"; ctx.lineWidth=5;
+     even against the piston head; they stretch and turn
+     white at the merge */
+  var tickOut=r+(locked?5:3.5);
+  ctx.strokeStyle="rgba(5,8,20,.82)"; ctx.lineWidth=4;
   for(var i=0;i<4;i++){
     var a=Math.PI/4+i*Math.PI/2, ca=Math.cos(a), sa=Math.sin(a);
     ctx.beginPath();
-    ctx.moveTo(cx+ca*(r-5),zc+sa*(r-5));
-    ctx.lineTo(cx+ca*(r+6),zc+sa*(r+6));
+    ctx.moveTo(cx+ca*(r-2.5),zc+sa*(r-2.5));
+    ctx.lineTo(cx+ca*tickOut,zc+sa*tickOut);
     ctx.stroke();
   }
-  ctx.strokeStyle="rgba("+col+","+alpha.toFixed(2)+")"; ctx.lineWidth=3;
+  ctx.strokeStyle="rgba("+col+","+alpha.toFixed(2)+")"; ctx.lineWidth=2.4;
   for(var j=0;j<4;j++){
     var a2=Math.PI/4+j*Math.PI/2, ca2=Math.cos(a2), sa2=Math.sin(a2);
     ctx.beginPath();
-    ctx.moveTo(cx+ca2*(r-5),zc+sa2*(r-5));
-    ctx.lineTo(cx+ca2*(r+6),zc+sa2*(r+6));
+    ctx.moveTo(cx+ca2*(r-2.5),zc+sa2*(r-2.5));
+    ctx.lineTo(cx+ca2*tickOut,zc+sa2*tickOut);
     ctx.stroke();
   }
-  /* centre dot: the exact just point */
-  ctx.fillStyle=inPerf?"#ffffff":"#ffe678";
-  ctx.beginPath(); ctx.arc(cx,zc,2.6,0,7); ctx.fill();
+  /* centre dot: the exact just point, swelling at the merge */
+  ctx.fillStyle="rgba(5,8,20,.85)";
+  ctx.beginPath(); ctx.arc(cx,zc,2.8+1.6*snap,0,7); ctx.fill();
+  ctx.fillStyle=locked?"#ffffff":"#ffe678";
+  ctx.beginPath(); ctx.arc(cx,zc,1.8+1.6*snap,0,7); ctx.fill();
   ctx.restore();
 }
 /* one piston from the approved sprite parts: bore backdrop,
