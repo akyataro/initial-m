@@ -2158,7 +2158,7 @@ function tatsutoState(){
              recId:recId, expr:"grin" };
   if(state.wallet<partPrice(rec,next))
     return { text:name+"はお勧めなんだけど、お金が少し足りないね。また来てね",
-             recId:recId, expr:"grumpy" };
+             recId:recId, expr:"grin" };
   var lines=next===1
     ? ["いらっしゃい！次は"+name+"がお勧めだね。順番に揃えるのが一番の近道だよ",
        "いらっしゃい！焦らなくて大丈夫。次は"+name+"で間違いないね"]
@@ -10132,7 +10132,7 @@ var STORY_OPENING=[
   DL("tw","クックックッ・・・\n私の目的を知りたければまずは公道バトルで富谷エリアのボス「モヒカンの浩二」を倒すことだな。","grin"),
   DL("hero","待って。\n急に過多。\n情報過多。\n公道バトルとかモヒカンの浩二とか誰でも知ってる情報みたいに言い出すの怖っ",["pokan","pokan","pokan","scared"]),
   DL("hero","自他の境界線だいじょぶそ？","pokan"),
-  DL("tw","クックックッ・・・\n私からのヒントは以上だ。検討を祈る","grin"),
+  DL("tw","クックックッ・・・\n私からのヒントは以上だ。健闘を祈る","grin"),
   DL("nar","ガチャ","clear"),
   DL("nar","電話は唐突に切れた。\n突如崩れ落ちた日常。愛する妻と息子を奪われた主人公は途方に暮れた。"),
   DL("nar","だが、立ち止まっている暇はない。\nここから主人公の長い旅が始まるのであった"),
@@ -10143,7 +10143,7 @@ var STORY_OPENING=[
   DL("hero","え？とりあえず理由を話してみなさいですって？\n理由を話したところでどうせ信じてくれないじゃないか！\nぼくだっていつもいたずらばっかりしているわけじゃないんだよ！",["pokan","sad",""]),
   DL("hero","え？バッカモーン！頭を冷やしなさい！ですって？\nもういいよ！ふんだ！",["pokan","angry"]),
   DL("nar","ガチャッ"),
-  DL("hero","ふう。とりあえずい仕事は辞める事が出来た。決して辞めたかったから辞めたわけじゃない。緊急事態だから仕方ないんだ。俺だって本当は辞めたくなかった。無念だ。\nそれにしても磯野課長怒ってたなぁ",["","sad"]),
+  DL("hero","ふう。とりあえず仕事は辞める事が出来た。決して辞めたかったから辞めたわけじゃない。緊急事態だから仕方ないんだ。俺だって本当は辞めたくなかった。無念だ。\nそれにしても磯野課長怒ってたなぁ",["","sad"]),
   DL("hero","さて。これからどうしたらいいんだろう？\n何をしたらいいのかさっぱり分かんないな。\nそうだ。こういう時はAIに聞こう。\nおいAIジェーン。「公道バトルでモヒカンの浩二を倒せって言われたんだけど、どういうこと？」",["pokan","pokan","",""]),
   DL("jane","公道バトルとは車で特定の相手と戦うことです。直線状で速度を競うドラッグレースとコーナーリングの技を競う峠アタックとがあります。\nモヒカンの浩二は富谷エリアにいる強敵で、一人目に倒すべき相手です。モヒカンの浩二に会う為には、まずは街に行ってみましょう。"),
   DL("hero","さっすが。最近のAIはなんでも知ってるなあ\nそれじゃあ街に行ってみるか",["happy",""])
@@ -10186,21 +10186,23 @@ var STORY_SHOP_MEET=[
   DL("hero","すみませーん！"),
   DL("tatsuto","なんじゃー！\nおまえは誰じゃー！","angry","？？？","stand face"),
   DL("hero","えっ\n・・・客？",["surprise","pokan"]),
-  DL("tatsuto","客じゃとー！！\nいらっしゃいませー！！！",["surprise","grin"],"？？？"),
+  DL("tatsuto","客じゃとー！！\nいらっしゃいませー！！！",["surprise","angry"],"？？？"),
   DL("hero","元気なじいさんだな・・・\nモヒカンの浩二に言われてきたんですけど",["pokan",""]),
   DL("tatsuto","モヒカンのーーー！\n浩二じゃとーーーー！！","surprise","？？？"),
   DL("tatsuto","わしは初野達人（はつのたつと）じゃー！\nおまえの名前はなんじゃー！！！\n何が欲しいんじゃーーーー！",
-     ["grin","angry","angry"]),
+     ["angry","angry","angry"]),
   DL("hero","えと、\nとりあえずエアロパーツを一つで・・・",["pokan",""]),
   DL("tatsuto","エアロパーツじゃとーーーー！","surprise")
 ];
 /* after buying the aero part, back to the conversation.
+   Tatsuto's grin is only for the purchase screen; in
+   dialogue he is angry / grumpy (shouting) throughout.
    Baito does NOT open here: its unlock timing is still to
    be decided, so the story leaves it closed for now
    (test mode still shows everything). */
 var STORY_SHOP_AFTER=[
-  DL("tatsuto","工賃はサービスしといてやるよ！","grin"),
-  DL("tatsuto","まずはこのパーツを行動で試してみるんじゃなーーー！\n分かったらさっさと行けぃーーー！",
+  DL("tatsuto","工賃はサービスしといてやるよ！","grumpy"),
+  DL("tatsuto","まずはこのパーツを公道で試してみるんじゃなーーー！\n分かったらさっさと行けぃーーー！",
      ["angry","angry"]),
   DL("hero","購入画面とそれ以外とのギャップえぐいなこのじいさん","pokan")
 ];
@@ -10240,6 +10242,7 @@ function kojiTutorialStage(stage,dynLine){
   ];
   return [
     DL("koji","グヘヘ\n"+dynLine,["laugh",dynExpr]),
+    DL("koji","気を抜くなよぉ\nギアチェンジは8速まであるぜえ","laugh"),
     DL("hero","本当に、本当にありがとうね","happy")
   ];
 }
