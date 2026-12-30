@@ -387,6 +387,75 @@
   .save-tools .msg{ min-height:1.5em; margin-top:8px; font-size:12.5px; color:var(--cyan); }
   .future{ margin-top:16px; font-size:13px; color:var(--sub); line-height:1.8; }
   .future b{ color:var(--ink); }
+  /* ---- car purchase / switch (shop cards + menu button) ---- */
+  .car-shop{ margin:0 0 14px; }
+  .car-shop h3{ margin:0 0 8px; font-size:17px; color:var(--yellow); }
+  .car-shop-cards{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .car-card{ background:var(--panel2); border:2px solid var(--line);
+    padding:10px; min-width:0; display:flex; flex-direction:column; }
+  .car-card.current{ border-color:var(--yellow);
+    box-shadow:0 0 0 1px var(--yellow); }
+  .car-card .carimgwrap{ overflow:hidden; padding:8px 2px 0;
+    background:radial-gradient(220px 84px at 50% 72%, #2a3568 0%, #10162e 78%);
+    border:1px solid var(--line); }
+  .car-card .carimgwrap .car-wrap{ width:92%; margin:0 auto; }
+  .car-card .cplate{ margin-top:8px; font-family:"DotGothic16",sans-serif; }
+  .car-card .cplate .maker{ color:var(--cyan); font-size:11.5px;
+    letter-spacing:.18em; margin-right:7px; }
+  .car-card .cplate .cname{ color:var(--yellow); font-size:20px; }
+  .car-card .cplate .grade{ color:var(--sub); font-size:11.5px; }
+  .car-card .cspec{ font-size:12.5px; color:var(--sub); line-height:1.7;
+    margin-top:4px; flex:1; }
+  .car-card .cspec b{ color:var(--ink); }
+  .car-card .cprice{ font-size:13px; color:var(--sub); margin-top:6px; }
+  .car-card .cprice .price{ color:var(--yellow);
+    font-family:"DotGothic16",sans-serif; font-size:16px; }
+  .car-card .cbtn{ margin-top:8px; min-height:46px; width:100%;
+    font-size:15.5px; font-family:"DotGothic16",sans-serif;
+    background:var(--yellow); color:#10162e; border:0;
+    box-shadow:0 3px 0 #b98f12; }
+  .car-card .cbtn:active{ transform:translateY(2px);
+    box-shadow:0 1px 0 #b98f12; }
+  .car-card .cbtn.switch{ background:var(--cyan);
+    box-shadow:0 3px 0 #1d7d90; }
+  .car-card .cbtn:disabled{ background:#39415a; color:#8a93b8;
+    box-shadow:none; cursor:default; transform:none; }
+  .car-card .cbadge{ display:inline-block; background:var(--yellow);
+    color:#10162e; font-size:11px; padding:1px 7px; margin-left:6px;
+    vertical-align:2px; font-family:"DotGothic16",sans-serif; }
+  .car-card .cbadge.soon{ background:#39415a; color:#c6cdea; }
+  .car-shop .cnote{ font-size:12px; color:var(--sub); line-height:1.7;
+    margin:8px 0 0; }
+  @media (max-width:640px){
+    .car-shop-cards{ gap:7px; }
+    .car-card{ padding:7px; }
+    .car-card .cplate .cname{ font-size:16px; }
+    .car-card .cspec{ font-size:11.5px; }
+    .car-card .cbtn{ font-size:13.5px; min-height:44px; padding:4px 2px; }
+  }
+  /* menu hero: switch-car button, only when another car can
+     actually be driven (owned, or test-owned in test mode) */
+  .car-switch-btn{ position:absolute; top:64px; right:10px; z-index:3;
+    min-height:44px; padding:6px 12px; background:rgba(5,8,24,.88);
+    color:var(--yellow); border:2px solid var(--yellow);
+    font-family:"DotGothic16",sans-serif; font-size:14px;
+    box-shadow:3px 3px 0 rgba(0,0,0,.55); }
+  .car-switch-btn[hidden]{ display:none; }
+  @media (max-width:640px){
+    .car-switch-btn{ top:62px; right:8px; font-size:12px;
+      padding:5px 8px; }
+  }
+  /* long model name (シャレード デ・トマソ) on the plates */
+  body[data-current-car="charade"] .menu-plate .cname{
+    font-size:clamp(19px,5vw,28px); }
+  body[data-current-car="charade"] .shop-plate .cname{ font-size:21px; }
+  @media (max-width:640px){
+    body[data-current-car="charade"] .menu-plate .cname{ font-size:18px; }
+    body[data-current-car="charade"] .shop-plate .cname{ font-size:17px; }
+  }
+  /* Charade wheelbase is shorter: calipers sit further in */
+  .car-wrap[data-car-id="charade"] .caliper.rear{ left:10.4%; }
+  .car-wrap[data-car-id="charade"] .caliper.front{ left:74.6%; }
 
   /* ---- command menu / place screens (ゼロヨンチャンプ風) ---- */
   .cmd-menu{ margin-top:14px; background:#05070f; border:3px solid #fff;
@@ -1187,7 +1256,7 @@
   <div class="hero win story-top story-normal-top" id="storyNormalTop" hidden>
     <img class="bg" id="storyNormalBg" src="assets/menu-bg-tomiya.png" alt="">
     <div class="car-wrap" id="storyNormalCar" data-brake="0">
-      <img class="car-sprite side" id="storyNormalCarImg" src="assets/sonica-side-a0-t0-v2.png" alt="">
+      <img class="car-sprite side" id="storyNormalCarImg" src="assets/car/sonica/sonica-side-a0-t0-v2.png" onerror="this.onerror=null;this.src='assets/sonica-side-a0-t0-v2.png'" alt="">
       <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
     </div>
     <div class="car-nameplate menu-plate">
@@ -1263,7 +1332,7 @@
     <div class="hero win story-top" id="topWindow">
       <img class="bg" id="menuBgImg" src="assets/menu-bg-tomiya.png" alt="富谷しんまちの白壁土蔵と熊野神社の鳥居、七ッ森の山並みのドット絵背景">
       <div class="car-wrap" id="heroCar" data-brake="0">
-        <img class="car-sprite side" id="heroCarImg" src="assets/sonica-side-a0-t0-v2.png" alt="青いダイハツ・ソニカの粗いドット絵（横向き）">
+        <img class="car-sprite side" id="heroCarImg" src="assets/car/sonica/sonica-side-a0-t0-v2.png" onerror="this.onerror=null;this.src='assets/sonica-side-a0-t0-v2.png'" alt="青いダイハツ・ソニカの粗いドット絵（横向き）">
         <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
       </div>
       <div class="car-nameplate menu-plate">
@@ -1271,6 +1340,7 @@
         <span class="cname" data-car="name">ソニカ</span>
         <span class="grade" data-car="grade">RSリミテッド（青・FF）</span>
       </div>
+      <button class="car-switch-btn" type="button" id="carSwitchBtn" hidden></button>
     </div>
     <div id="menuScreen">
     <div class="story-mid">
@@ -1347,6 +1417,11 @@
     <section class="panel" aria-label="カーショップ「パーツの達人」">
       <h2>パーツ一覧<button class="plus-btn" type="button" data-info="garage" aria-label="店の詳しい説明">＋</button></h2>
       <p class="note" id="garageNote">速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。</p>
+      <div class="car-shop" id="carShop">
+        <h3>愛車（購入・乗り換え）</h3>
+        <div class="car-shop-cards" id="carShopCards"></div>
+        <p class="cnote" id="carShopNote"></p>
+      </div>
       <div class="garage-layout">
         <div class="tendency garage-left" aria-live="polite">
           <div class="car-nameplate shop-plate">
@@ -1355,7 +1430,7 @@
           </div>
           <div class="garage-car">
             <div class="car-wrap" id="garageCar" data-brake="0">
-              <img class="car-sprite side" id="garageCarImg" src="assets/sonica-side-a0-t0-v2.png" alt="青いダイハツ・ソニカの粗いドット絵（横向き）">
+              <img class="car-sprite side" id="garageCarImg" src="assets/car/sonica/sonica-side-a0-t0-v2.png" onerror="this.onerror=null;this.src='assets/sonica-side-a0-t0-v2.png'" alt="青いダイハツ・ソニカの粗いドット絵（横向き）">
               <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
             </div>
           </div>
@@ -1413,7 +1488,7 @@
       <h2><span id="rivalTitle">ライバル</span><button class="plus-btn" type="button" data-info="rivals" aria-label="ライバルの詳しい説明">＋</button></h2>
       <p class="note" id="rivalNote">リトライは無制限、報酬は初回クリアのみ。</p>
       <div class="rivals" id="rivalList"></div>
-      <p class="future">中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>初代インサイト（赤）</b>。富谷エリアを制覇したら並ぶ予定です。</p>
+      <p class="future" id="futureLine">中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>初代インサイト（赤）</b>。シャレードは店で近日公開予定です。</p>
     </section>
     </div>
   </div>
@@ -1705,15 +1780,84 @@ var RIVALS = [
     pace:37.0 }
 ];
 /* Player cars: maker / model shown on the menu and shop name
-   plates. Add future cars here and switch state.carId; the
-   plates, alt text and radar label follow via renderCarName(). */
+   plates, performance base, sprite geometry and price.
+   Parts (owned Lv + equipment) are stored PER CAR in
+   state.cars[id]; state.owned / state.tune always alias the
+   current car's objects, so the shop and race code keep
+   working unchanged. Add future cars here; the plates, alt
+   text and radar label follow via renderCarName().
+   Performance staging: Sonica stock top ~150km/h, full tune
+   ~185km/h. Charade stock ~175km/h, full tune ~210km/h, and
+   a full-tune Sonica lands around the Charade's middle
+   (all-Lv2 Charade: accel index ~244 = full Sonica ~245,
+   top ~198km/h). tuneScale/topScale damp how much of the
+   parts' raw gain the stronger base car keeps, so the same
+   12 parts never explode the numbers on later cars. */
 var CARS={
-  sonica:{ maker:"ダイハツ", name:"ソニカ", grade:"RSリミテッド（青・FF）" }
+  sonica:{ maker:"ダイハツ", name:"ソニカ", grade:"RSリミテッド（青・FF）",
+    price:0,
+    perf:{ topStockKmh:150.22, topScale:1, powerBase:1, accelBase:1,
+           tuneScale:1, tougeStockKmh:126 },
+    radarBase:{ grip:36, stable:48, oper:52 },
+    sprite:{ dir:"assets/car/sonica/", file:"sonica", suffix:"-v2",
+      side:{ w:630, h:281, bodyX:70, bodyW:560, bodyH:251,
+             wheels:[[144,239],[545,237]], rimR:32, discR:27 },
+      rear:{ w:460, h:477, bodyY:70, bodyH:407 } },
+    unlock:function(){ return true; } },
+  charade:{ maker:"ダイハツ", name:"シャレード デ・トマソ", grade:"（黒）",
+    price:1500000,
+    perf:{ topStockKmh:175, topScale:0.87, powerBase:1.22,
+           accelBase:1.23, tuneScale:0.75, tougeStockKmh:136 },
+    radarBase:{ grip:44, stable:46, oper:48 },
+    sprite:{ dir:"assets/car/charade/", file:"charade", suffix:"",
+      side:{ w:630, h:288, bodyX:70, bodyW:560, bodyH:248,
+             wheels:[[150,245],[515,245]], rimR:30, discR:25 },
+      rear:{ w:460, h:448, bodyY:50, bodyH:398 } },
+    /* Unlock timing is NOT decided yet: the story shop shows
+       近日公開 and cannot sell it. To open it later, replace
+       this with the real condition, e.g.
+         return RIVALS.every(function(r){ return state.cleared[r.id]; });
+       Test mode can always test-buy and drive it (see
+       carUnlocked / executeCarPurchase). */
+    unlock:function(){ return false; } }
 };
+var CAR_ORDER=["sonica","charade"];
 function currentCar(){ return CARS[state.carId]||CARS.sonica; }
+function carFullName(car){ return car.maker+" "+car.name+car.grade; }
+function freshTune(){
+  return { ecu:0, turbo:0, muffler:0, tire:0, susp:0, brake:0,
+           gear:0, aero:0, nitroLv:0, flywheel:0, clutch:0,
+           light:0, nitro:"mid" };
+}
+function freshCarState(owned){
+  return { owned:!!owned, testOwned:false, ownedParts:{},
+           tune:freshTune() };
+}
+function carState(id){
+  if(!state.cars[id]) state.cars[id]=freshCarState(id==="sonica");
+  return state.cars[id];
+}
+/* state.owned / state.tune alias the current car (see above) */
+function syncCarAlias(){
+  var cs=carState(state.carId);
+  state.owned=cs.ownedParts;
+  state.tune=cs.tune;
+}
+/* really owned (story purchase), or test-bought while test
+   mode is on -- a test purchase never leaks into the story */
+function carDrivable(id){
+  var cs=carState(id);
+  return cs.owned||(state.freeMode&&cs.testOwned);
+}
+function carUnlocked(id){
+  if(state.freeMode) return true;
+  var car=CARS[id];
+  return !!(car&&car.unlock&&car.unlock());
+}
 function renderCarName(){
   var car=currentCar();
-  var els=document.querySelectorAll("[data-car]");
+  document.body.setAttribute("data-current-car",state.carId);
+  var els=document.querySelectorAll(".car-nameplate [data-car]");
   for(var i=0;i<els.length;i++)
     els[i].textContent=car[els[i].getAttribute("data-car")]||"";
   var alt=car.maker+" "+car.name+" "+car.grade+"のドット絵（横向き）";
@@ -1778,12 +1922,15 @@ var state = {
      badge until the place is first visited. */
   unlocks:{ shop:false, touge:false, baito:false },
   unlockNew:{ shop:false, touge:false, baito:false },
-  cleared:{}, wallet:INITIAL_WALLET, owned:{}, claimedIncome:{}, freeMode:false,
+  cleared:{}, wallet:INITIAL_WALLET, claimedIncome:{}, freeMode:false,
   baitoDaily:{ date:"", total:0 },
-  tune:{ ecu:0, turbo:0, muffler:0, tire:0, susp:0, brake:0,
-         gear:0, aero:0, nitroLv:0, flywheel:0, clutch:0, light:0, nitro:"mid" },
+  /* per-car ownership + parts; owned/tune alias the current
+     car's objects via syncCarAlias() right below */
+  cars:{ sonica:freshCarState(true), charade:freshCarState(false) },
+  owned:{}, tune:freshTune(),
   sound:true
 };
+syncCarAlias();
 /* Parts: 12 categories x 3 stages (+ stock), built as SETS of
    "performance up + a demerit" and "counter parts" that weaken
    or cancel that demerit:
@@ -1879,7 +2026,7 @@ var PARTS=[
    than stock good play); performance + counters Lv3 restores
    the zone to ~100% and keeps the speed; full equipment beats
    the last rivals. */
-function computeTune(t){
+function computeTune(t,carId){
   var ecu=t.ecu||0, turbo=t.turbo||0, muffler=t.muffler||0,
       tire=t.tire||0, susp=t.susp||0, brake=t.brake||0,
       gear=t.gear||0, aero=t.aero||0, nitroLv=t.nitroLv||0,
@@ -1949,20 +2096,30 @@ function computeTune(t){
   var aeroPen=Math.max(0,aero-muffler);
   var tirePen=Math.max(0,tire-Math.max(aero,gear));
   var brakePen=Math.max(0,brake-muffler);
-  var power=1 + 0.054*ecu + 0.113*turbo + 0.027*muffler;
-  var accelMult=(1+0.053*gear)*(1+0.048*flywheel)*(1-0.005*aeroPen)
+  /* per-car base performance (see CARS): the raw part gains
+     are the Sonica's; a stronger car starts higher and keeps
+     only tuneScale/topScale of each raw gain. Sonica values
+     (bases 1, scales 1) reproduce the old numbers exactly.
+     topMult also carries the car's stock-top ratio, so the
+     race gear tops and topCapKmh scale together. */
+  var perf=(CARS[carId]||currentCar()).perf;
+  var powerRaw=1 + 0.054*ecu + 0.113*turbo + 0.027*muffler;
+  var accelRaw=(1+0.053*gear)*(1+0.048*flywheel)*(1-0.005*aeroPen)
                *(1+0.021*muffler)*(1-0.006*brakePen)*(1+0.033*light);
-  var topMult=(1+0.015*gear)*(1+0.031*aero)*(1-0.012*tirePen)
+  var topRaw=(1+0.015*gear)*(1+0.031*aero)*(1-0.012*tirePen)
              *(1+0.012*turbo)*(1+0.005*ecu)*(1+0.004*muffler)
              *(1+0.004*light);
+  var power=perf.powerBase*(1+(powerRaw-1)*perf.tuneScale);
+  var accelMult=perf.accelBase*(1+(accelRaw-1)*perf.tuneScale);
+  var topMult=(perf.topStockKmh/150.22)*(1+(topRaw-1)*perf.topScale);
   var widthHalf=Math.min(0.46,(0.24+0.075*tire+0.005*aero)*bandFactor);
   var needleReact=1+0.18*tougeNet;
   return {
     power: power,
     accelMult: accelMult,
     topMult: topMult,
-    topCapKmh: 148*1.015*topMult, /* straight-battle top-speed cap: stock ~150, full ~185 */
-    accelIndex: power*accelMult*100, /* stock = 100 */
+    topCapKmh: 148*1.015*topMult, /* Sonica stock ~150 / full ~185; Charade stock 175 / full ~210 */
+    accelIndex: power*accelMult*100, /* Sonica stock = 100, Charade stock ~150 */
     aeroPen: aeroPen, tirePen: tirePen, brakePen: brakePen,
     /* shift gauge: ease = needle surge through the zones,
        durScale = time per gear, zoneAdj narrows/widens zones */
@@ -2002,8 +2159,13 @@ function computeTune(t){
     spotHalf: Math.min(0.19, 0.10+0.012*tire+0.025*brake),
     spotBoostPer: 0.028 + 0.004*brake,
     needleShake: 2.0*Math.max(0,aero-susp)+1.2*lightNet,
-    tougeMaxMult: 1+0.006*ecu+0.010*turbo+0.004*muffler
-                   +0.008*aero-0.003*tirePen+0.012*light,
+    /* touge top speed: own-stock ratio for display, absolute
+       km/h for the race (Sonica stock 126, Charade stock 136) */
+    tougeMaxMult: 1+(0.006*ecu+0.010*turbo+0.004*muffler
+                   +0.008*aero-0.003*tirePen+0.012*light)*perf.tuneScale,
+    tougeMaxKmh: perf.tougeStockKmh*(1+(0.006*ecu+0.010*turbo
+                   +0.004*muffler+0.008*aero-0.003*tirePen
+                   +0.012*light)*perf.tuneScale),
     /* lightweight: speed picks up faster while inside the band */
     tougeAccelMult: 1+0.09*light,
     /* tendency scores for the garage display */
@@ -2029,20 +2191,31 @@ function computeTune(t){
    bring it back. */
 var RADAR_MAX=160;
 var RADAR_LABELS=["加速","最高速","峠グリップ","安定","操作性"];
-function radarScores(t){
-  var c=computeTune(t);
+function radarScores(t,carId){
+  var c=computeTune(t,carId);
+  var base=(CARS[carId]||currentCar()).radarBase;
   function g(k){ return t[k]||0; }
   return [
     clamp(38+(c.accelIndex/100-1)*19+g("nitroLv")*1.5,4,RADAR_MAX),
     clamp(38+(c.topCapKmh-150.2)*0.8,4,RADAR_MAX),
-    clamp(36+g("tire")*6+g("susp")*2+g("brake")*1.8+g("aero")*0.8
+    clamp(base.grip+g("tire")*6+g("susp")*2+g("brake")*1.8+g("aero")*0.8
              +g("light")*2.2-c.tougeNet*1.5,4,RADAR_MAX),
-    clamp(48+g("susp")*5+g("ecu")*1.5+g("clutch")*1
+    clamp(base.stable+g("susp")*5+g("ecu")*1.5+g("clutch")*1
              -g("aero")*4+g("tire")*1.5-c.tougeNet*1.0
              -c.lightNet*3,4,RADAR_MAX),
-    clamp(52+c.goodAdj*700+(c.durScale-1)*8+g("clutch")*1.2
+    clamp(base.oper+c.goodAdj*700+(c.durScale-1)*8+g("clutch")*1.2
              -c.lightNet*2.5,4,RADAR_MAX)
   ];
+}
+/* stock / full-tune headline numbers for a car (shop cards,
+   purchase preview) */
+function carSpec(id){
+  var stock={}, full={};
+  PARTS.forEach(function(part){ stock[part.id]=0; full[part.id]=3; });
+  var cs=computeTune(stock,id), cf=computeTune(full,id);
+  return { stockTop:cs.topCapKmh, fullTop:cf.topCapKmh,
+           stockAccel:cs.accelIndex, fullAccel:cf.accelIndex,
+           stockTouge:cs.tougeMaxKmh, fullTouge:cf.tougeMaxKmh };
 }
 /* Nitro is not fitted stock (bottle Lv0 = no nitro at all, no
    bottle HUD, no progress-bar segment). The bottle level sets
@@ -2189,11 +2362,19 @@ function renderTatsuto(){
   return st;
 }
 function saveData(){
-  return { version:1, carId:state.carId, areaId:state.areaId,
+  /* version 2: parts are per car. owned/tune mirrors of the
+     current car stay for older builds reading this save. */
+  var cars={};
+  CAR_ORDER.forEach(function(id){
+    var cs=carState(id);
+    cars[id]={ owned:cs.owned, testOwned:cs.testOwned,
+               ownedParts:cs.ownedParts, tune:cs.tune };
+  });
+  return { version:2, carId:state.carId, areaId:state.areaId,
     heroName:state.heroName, story:state.story,
     unlocks:state.unlocks, unlockNew:state.unlockNew,
-    wallet:state.wallet, owned:state.owned,
-    tune:state.tune, cleared:state.cleared,
+    wallet:state.wallet, cars:cars,
+    owned:state.owned, tune:state.tune, cleared:state.cleared,
     claimedIncome:state.claimedIncome, freeMode:state.freeMode,
     baitoDaily:state.baitoDaily,
     sound:state.sound };
@@ -2215,23 +2396,48 @@ function resetSaveState(){
                 kojiAfter:false, shopFirst:false };
   state.unlocks={ shop:false, touge:false, baito:false };
   state.unlockNew={ shop:false, touge:false, baito:false };
-  state.wallet=INITIAL_WALLET; state.owned={}; state.cleared={};
+  state.wallet=INITIAL_WALLET; state.cleared={};
   state.claimedIncome={}; state.freeMode=false;
   state.baitoDaily={ date:"", total:0 };
-  PARTS.forEach(function(part){ state.tune[part.id]=0; });
-  state.tune.nitro="mid";
+  state.cars={ sonica:freshCarState(true),
+               charade:freshCarState(false) };
+  syncCarAlias();
   tatsutoFlash=null;
   shopStoryPurchase=false;
 }
 function applySave(d){
   if(!d||typeof d!=="object") return false;
   state.wallet=Math.max(0,Math.floor(+d.wallet||0));
-  state.owned={}; state.cleared={}; state.claimedIncome={};
-  PARTS.forEach(function(part){
-    state.owned[part.id]=clamp(Math.floor(+(d.owned||{})[part.id]||0),0,3);
-    state.tune[part.id]=clamp(Math.floor(+(d.tune||{})[part.id]||0),0,3);
+  state.cleared={}; state.claimedIncome={};
+  /* per-car parts (v2); a v1 save's owned/tune belong to the
+     Sonica, and the Charade starts unowned and stock */
+  state.cars={};
+  CAR_ORDER.forEach(function(id){
+    var src=(d.cars&&typeof d.cars==="object")?d.cars[id]:null;
+    var cs=freshCarState(id==="sonica");
+    if(src&&typeof src==="object"){
+      cs.owned=id==="sonica"?true:!!src.owned;
+      cs.testOwned=!!src.testOwned;
+      PARTS.forEach(function(part){
+        cs.ownedParts[part.id]=clamp(
+          Math.floor(+(src.ownedParts||{})[part.id]||0),0,3);
+        cs.tune[part.id]=clamp(
+          Math.floor(+(src.tune||{})[part.id]||0),0,3);
+      });
+      cs.tune.nitro=NITRO_TYPES[(src.tune||{}).nitro]
+        ?src.tune.nitro:"mid";
+    }else if(id==="sonica"){
+      PARTS.forEach(function(part){
+        cs.ownedParts[part.id]=clamp(
+          Math.floor(+(d.owned||{})[part.id]||0),0,3);
+        cs.tune[part.id]=clamp(
+          Math.floor(+(d.tune||{})[part.id]||0),0,3);
+      });
+      cs.tune.nitro=NITRO_TYPES[(d.tune||{}).nitro]
+        ?d.tune.nitro:"mid";
+    }
+    state.cars[id]=cs;
   });
-  state.tune.nitro=NITRO_TYPES[(d.tune||{}).nitro]?(d.tune).nitro:"mid";
   RIVALS.forEach(function(r){ if((d.cleared||{})[r.id]) state.cleared[r.id]=true; });
   var claimed=d.claimedIncome||{};
   Object.keys(claimed).forEach(function(k){
@@ -2284,9 +2490,9 @@ function applySave(d){
   if(state.story.kojiAfter===null)
     state.story.kojiAfter=!!state.unlocks.shop;
   if(state.story.shopFirst===null)
-    state.story.shopFirst=ownedLv("aero")>=1;
+    state.story.shopFirst=(carState("sonica").ownedParts.aero||0)>=1;
   if(state.story.kojiAfter&&!state.story.shopFirst
-     &&ownedLv("aero")>=1)
+     &&(carState("sonica").ownedParts.aero||0)>=1)
     state.story.shopFirst=true;
   /* baito stays closed in the story until its unlock
      timing is decided; clear any flag an earlier build
@@ -2294,12 +2500,20 @@ function applySave(d){
   state.unlocks.baito=false;
   state.unlockNew.baito=false;
   state.freeMode=!!d.freeMode;
+  /* never wake up in a car that cannot be driven now (e.g. a
+     test-bought Charade loaded with test mode off) */
+  if(!carDrivable(state.carId)) state.carId="sonica";
+  syncCarAlias();
   var bd=d.baitoDaily||{};
   state.baitoDaily={ date:/^\d{4}-\d{2}-\d{2}$/.test(bd.date||"")?bd.date:"",
                      total:Math.max(0,Math.floor(+bd.total||0)) };
   state.sound=d.sound!==false;
-  if(!state.freeMode) PARTS.forEach(function(part){
-    state.tune[part.id]=Math.min(state.tune[part.id],ownedLv(part.id));
+  if(!state.freeMode) CAR_ORDER.forEach(function(id){
+    var cs=carState(id);
+    PARTS.forEach(function(part){
+      cs.tune[part.id]=Math.min(cs.tune[part.id],
+                                cs.ownedParts[part.id]||0);
+    });
   });
   return true;
 }
@@ -2545,8 +2759,9 @@ function toggleSound(){
 var INFO_STATIC={
   howtoZero:{ title:"ドラッグレース", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。発進からゴールまでノーマルで約40秒（チューンするほど短くなる）、白線が高速で流れる直線勝負。"+"</p>" },
   howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>ハンドリングパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
-  garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。店画面上部のテストモードをONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（OFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
-    +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>" },
+  garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。店画面上部のテストモードをONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（OFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
+    +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>"
+    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。解放タイミングはまだ未定なので、ストーリーでは近日公開表示のまま買えません（テストモードでは無料でテスト購入・乗り換えできます）。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限、報酬は初回クリアのみ。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。</p>"
     +"<p>カードの最高速・加速（峠はペース目安・グリップ）は強さの目安です。自分の最高速上限と加速指数は店で確認できます。</p>" }
 };
@@ -2670,9 +2885,12 @@ function partInfoHTML(part){
     +"</p>";
 }
 function tendencyInfoHTML(){
-  var c=computeTune(state.tune);
-  return "<p>最高速上限 <b>"+Math.round(c.topCapKmh)+"km/h</b>（ノーマル150km/h）／加速指数 <b>"
-    +Math.round(c.accelIndex)+"</b>（ノーマル=100）</p>"
+  var c=computeTune(state.tune), spec=carSpec(state.carId);
+  return "<p>"+carFullName(currentCar())+"：最高速上限 <b>"
+    +Math.round(c.topCapKmh)+"km/h</b>（純正"+Math.round(spec.stockTop)
+    +"km/h・フルチューン"+Math.round(spec.fullTop)+"km/h）／加速指数 <b>"
+    +Math.round(c.accelIndex)+"</b>（純正="+Math.round(spec.stockAccel)
+    +"・フルチューン="+Math.round(spec.fullAccel)+"）</p>"
     +"<p>シフト判定ゾーン幅：ノーマル比 <b>"+Math.round(c.zoneRatio*100)
     +"%</b>（2回目タップ <b>"+Math.round(c.downZoneRatio*100)
     +"%</b>）／シフト間隔 <b>"+Math.round(c.durScale*100)+"%</b></p>"
@@ -2682,7 +2900,7 @@ function tendencyInfoHTML(){
     +"<p>発進の緑の円：<b>"+Math.round(c.circleR)+"px</b>／ボールの暴れ <b>"
     +Math.round(c.ballKick*100)+"%</b>"
     +(c.launchNet>0?"（攻めが制御を上回る分だけ保持が難しくなります）":"")+"</p>"
-    +"<p>レーダーチャートは灰色が初期、水色がいまの装備、オレンジの点線がマックス（全部Lv3）。軸の最大は160で、ソニカはフルチューンでも半分くらい。これから出てくる速い車のために余裕を持たせてあります。</p>";
+    +"<p>レーダーチャートは灰色が初期、水色がいまの装備、オレンジの点線がマックス（全部Lv3）。軸の最大は160で、"+currentCar().name+"はフルチューンでも半分くらい。これから出てくる速い車のために余裕を持たせてあります。</p>";
 }
 function peakyInfoHTML(){
   var c=computeTune(state.tune);
@@ -2893,6 +3111,8 @@ function syncShopStoryUI(){
   if(preset) preset.style.display=forced?"none":"";
   var nitro=document.querySelector(".nitro-type");
   if(nitro) nitro.style.display=forced?"none":"";
+  var carShop=$("carShop");
+  if(carShop) carShop.style.display=forced?"none":"";
   var note=$("garageNote");
   if(note&&forced)
     note.innerHTML="エアロパーツLv1が光っています。タップして購入してください。";
@@ -3504,11 +3724,207 @@ $("buyOverlay").addEventListener("click",function(e){
 });
 $("buyConfirm").addEventListener("click",function(){
   if(!pendingBuy){ closeBuyPreview(); return; }
-  var part=PARTS.filter(function(x){ return x.id===pendingBuy.id; })[0];
+  var pending=pendingBuy;
   closeBuyPreview();
+  if(pending.carId){ executeCarPurchase(pending.carId); return; }
+  var part=PARTS.filter(function(x){ return x.id===pending.id; })[0];
   if(part) executePurchase(part);
 });
+/* ---- car purchase / switch (shop cards) ----
+   The Charade is the second car: 1,500,000 yen, stock top
+   ~175km/h, full tune ~210km/h. Its story unlock timing is
+   not decided, so in the story the card only says 近日公開;
+   test mode can test-buy it for free and drive it, but a
+   test purchase never counts as story ownership (turning
+   test mode off puts the player back in an owned car).
+   Parts are per car: switching keeps each car's tune. */
+function renderCarShop(){
+  var box=$("carShopCards"); if(!box) return;
+  var html="";
+  CAR_ORDER.forEach(function(id){
+    var car=CARS[id], cs=carState(id), spec=carSpec(id);
+    var cur=id===state.carId;
+    var drivable=carDrivable(id);
+    var now=computeTune(cs.tune,id);
+    var badge=cur?'<span class="cbadge">乗車中</span>'
+      :cs.owned?'<span class="cbadge">所有中</span>'
+      :(state.freeMode&&cs.testOwned)
+        ?'<span class="cbadge">テスト所有</span>'
+      :!carUnlocked(id)?'<span class="cbadge soon">近日公開</span>':"";
+    html+='<div class="car-card'+(cur?" current":"")+'">'
+      +'<div class="carimgwrap"><div class="car-wrap" data-brake="'
+      +cs.tune.brake+'" data-car-id="'+id+'">'
+      +'<img class="car-sprite side" data-car-img="'+id+'" src="'
+      +carSideSrc(id,cs.tune.aero,cs.tune.tire)
+      +'" alt="'+carFullName(car)+'の粗いドット絵（横向き）">'
+      +'<span class="caliper rear" aria-hidden="true"></span>'
+      +'<span class="caliper front" aria-hidden="true"></span>'
+      +'</div></div>'
+      +'<div class="cplate"><span class="maker">'+car.maker+'</span>'
+      +'<span class="cname">'+car.name+'</span> '
+      +'<span class="grade">'+car.grade+'</span>'+badge+'</div>'
+      +'<div class="cspec">純正最高速 <b>'+Math.round(spec.stockTop)
+      +'km/h</b>／フルチューン <b>'+Math.round(spec.fullTop)
+      +'km/h</b><br>加速指数 純正'+Math.round(spec.stockAccel)
+      +'→フル'+Math.round(spec.fullAccel)
+      +(drivable||cur
+        ?'<br>いまの装備：最高速上限 <b>'+Math.round(now.topCapKmh)
+         +'km/h</b>／加速指数 <b>'+Math.round(now.accelIndex)+'</b>'
+        :"")
+      +'</div>';
+    if(cur){
+      html+='<div class="cprice">いま乗っている車です</div>'
+        +'<button type="button" class="cbtn" disabled>乗車中</button>';
+    }else if(drivable){
+      html+='<div class="cprice">パーツは車ごとに別々です</div>'
+        +'<button type="button" class="cbtn switch" data-car-switch="'
+        +id+'">この車に乗り換える</button>';
+    }else if(state.freeMode){
+      html+='<div class="cprice">価格 <span class="price">'
+        +yen(car.price)+'</span>（テストモード中は無料）</div>'
+        +'<button type="button" class="cbtn" data-car-buy="'+id
+        +'">テスト購入する（無料）</button>';
+    }else if(carUnlocked(id)){
+      var afford=state.wallet>=car.price;
+      html+='<div class="cprice">価格 <span class="price">'
+        +yen(car.price)+'</span>'
+        +(afford?"":'　あと'+yen(car.price-state.wallet)+'不足')
+        +'</div>'
+        +'<button type="button" class="cbtn" data-car-buy="'+id+'"'
+        +(afford?"":" disabled")+'>購入する</button>';
+    }else{
+      html+='<div class="cprice">価格 <span class="price">'
+        +yen(car.price)+'</span>（予定）</div>'
+        +'<button type="button" class="cbtn" disabled>'
+        +'近日公開</button>';
+    }
+    html+='</div>';
+  });
+  box.innerHTML=html;
+  box.querySelectorAll("[data-car-img]").forEach(function(img){
+    var id=img.getAttribute("data-car-img"), cs=carState(id);
+    setImgSrc(img,carSideSrc(id,cs.tune.aero,cs.tune.tire));
+  });
+  box.querySelectorAll("[data-car-switch]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      switchCar(btn.getAttribute("data-car-switch"));
+    });
+  });
+  box.querySelectorAll("[data-car-buy]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      openCarBuyPreview(btn.getAttribute("data-car-buy"));
+    });
+  });
+  var note=$("carShopNote");
+  if(note) note.innerHTML=state.freeMode
+    ? "テストモード中は車も無料でテスト購入・乗り換えできます。テスト購入した車に乗れるのはテストモード中だけで、ストーリーでは近日公開のままです。パーツの所有・装備は車ごとに別々に残ります。"
+    : "パーツの所有・装備は車ごとに別々です。乗り換えても前の車のチューンはそのまま残ります。"
+      +(!carState("charade").owned
+        ? "シャレード デ・トマソ（黒）は近日公開予定です。" : "");
+  var future=$("futureLine");
+  if(future) future.innerHTML=carState("charade").owned
+    ? "中古車屋の入荷予告：<b>初代インサイト（赤）</b>。次の入荷をお楽しみに。"
+    : "中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>初代インサイト（赤）</b>。シャレードは店で近日公開予定です。";
+}
+function switchCar(id){
+  if(!CARS[id]||id===state.carId||!carDrivable(id)) return false;
+  state.carId=id;
+  syncCarAlias();
+  preloadCarSprites(id);
+  tatsutoFlash=null;
+  saveGame();
+  renderParts(); renderTendency(); updateWallet();
+  return true;
+}
+/* car purchase uses the same preview dialog as parts:
+   current car (current equipment) vs the new car stock */
+function openCarBuyPreview(id){
+  var car=CARS[id]; if(!car||carDrivable(id)) return;
+  if(!carUnlocked(id)) return;
+  if(!state.freeMode&&state.wallet<car.price) return;
+  pendingBuy={ carId:id };
+  var spec=carSpec(id), curSpec=carSpec(state.carId);
+  var stockTune=freshTune();
+  var curScores=radarScores(state.tune,state.carId);
+  var afterScores=radarScores(stockTune,id);
+  $("buyTitle").textContent="買いますか？";
+  var html='<p class="buy-headline"><b>'+carFullName(car)+'</b>　'
+    +'<span class="price">'+yen(car.price)+'</span><br>'
+    +(state.freeMode
+      ? "テストモード中なので無料です。所持金は変わりません（"
+        +yen(state.wallet)+"）。テスト購入した車に乗れるのはテストモード中だけです。"
+      : "所持金 "+yen(state.wallet)+" → <b>"
+        +yen(state.wallet-car.price)+"</b>")
+    +"<br>購入するとこの車に乗り換えます。パーツは車ごとに別々で、"
+    +"新しい車は純正からチューンし直しです。</p>"
+    +'<div class="buy-radar" role="img" aria-label="いまの車と購入する車のレーダーチャート">'
+    +radarSVG([
+      { scores:curScores, fill:"rgba(53,208,230,.22)",
+        stroke:"#35d0e6", width:2, dash:"" },
+      { scores:afterScores, fill:"rgba(255,210,63,.28)",
+        stroke:"#ffd23f", width:2.5, dash:"" }
+    ],"#ffd23f")
+    +'<div class="buy-legend"><span class="sw" style="background:#35d0e6"></span>いまの車（いまの装備）'
+    +'<span class="sw" style="background:#ffd23f"></span>'+car.name
+    +'（純正・軸の数字はこちら）</div></div>'
+    +'<div class="buy-bars">';
+  for(var i=0;i<5;i++){
+    html+='<div class="buy-bar"><span class="bname">'+RADAR_LABELS[i]+"</span>"
+      +'<span class="btrack"><span class="bfill after" style="width:'
+      +(afterScores[i]/RADAR_MAX*100).toFixed(1)+'%"></span>'
+      +'<span class="bfill now" style="width:'
+      +(curScores[i]/RADAR_MAX*100).toFixed(1)+'%"></span></span>'
+      +'<span class="bval">'+Math.round(curScores[i])+" → <b>"
+      +Math.round(afterScores[i])+"</b> "
+      +deltaHTML({raw:curScores[i]},{raw:afterScores[i],dec:0,unit:"",dir:1})
+      +"</span></div>";
+  }
+  html+="</div>"
+    +'<table class="info-table"><tr><th></th><th class="num">いまの車</th>'
+    +'<th class="num">'+car.name+'</th></tr>'
+    +'<tr><td>純正最高速</td><td class="num">'
+    +Math.round(curSpec.stockTop)+'km/h</td><td class="num"><b>'
+    +Math.round(spec.stockTop)+'km/h</b></td></tr>'
+    +'<tr><td>フルチューン最高速</td><td class="num">'
+    +Math.round(curSpec.fullTop)+'km/h</td><td class="num"><b>'
+    +Math.round(spec.fullTop)+'km/h</b></td></tr>'
+    +'<tr><td>加速指数（純正→フル）</td><td class="num">'
+    +Math.round(curSpec.stockAccel)+"→"+Math.round(curSpec.fullAccel)
+    +'</td><td class="num"><b>'+Math.round(spec.stockAccel)+"→"
+    +Math.round(spec.fullAccel)+'</b></td></tr>'
+    +'<tr><td>峠の最高速目安（純正→フル）</td><td class="num">'
+    +Math.round(curSpec.stockTouge)+"→"+Math.round(curSpec.fullTouge)
+    +'km/h</td><td class="num"><b>'+Math.round(spec.stockTouge)+"→"
+    +Math.round(spec.fullTouge)+'km/h</b></td></tr></table>'
+    +'<p class="info-note">レーダーの軸MAX160。ソニカのフルチューンが、シャレードの中間くらいの性能です。</p>';
+  $("buyBody").innerHTML=html;
+  $("buyOverlay").classList.add("show");
+  var card=$("buyOverlay").querySelector(".buy-card");
+  if(card) card.scrollTop=0;
+  $("buyConfirm").focus();
+}
+function executeCarPurchase(id){
+  var car=CARS[id]; if(!car||carDrivable(id)) return false;
+  if(!carUnlocked(id)) return false;
+  var cs=carState(id);
+  if(state.freeMode){
+    cs.testOwned=true;
+    tatsutoFlash=car.name+"のテスト購入だね。テストモード中だけ乗れるよ。好きに試してね";
+  }else{
+    if(state.wallet<car.price) return false;
+    state.wallet-=car.price;
+    cs.owned=true;
+    tatsutoFlash=car.name+"だね！いい買い物だよ。パーツはこの車用に揃え直しだからね";
+  }
+  state.carId=id;
+  syncCarAlias();
+  preloadCarSprites(id);
+  saveGame();
+  renderParts(); renderTendency(); updateWallet();
+  return true;
+}
 function renderParts(){
+  renderCarShop();
   updateWallet();
   var recId=renderTatsuto().recId;
   var html="";
@@ -3688,8 +4104,8 @@ function renderModeControls(){
   $("testModeState").textContent=state.freeMode?"ON":"OFF";
   $("testModeBar").classList.toggle("on",state.freeMode);
   $("testModeDesc").textContent=state.freeMode
-    ? "テストモード中：全パーツ付け替え放題（プリセットも使えます）。所持金・所有Lvは変わりません。OFFに戻すと通常の所持状態に戻ります。"
-    : "ONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（プリセットも使えます）。";
+    ? "テストモード中：全パーツ付け替え放題（プリセットも使えます）。車もテスト購入・乗り換えできます。所持金・所有Lvは変わりません。OFFに戻すと通常の所持状態に戻ります。"
+    : "ONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更でき、車もテスト購入・乗り換えできます（プリセットも使えます）。";
   $("testBadgeShop").hidden=!state.freeMode;
   $("testBadgeMenu").hidden=!state.freeMode;
   renderCmdUnlocks(); /* test mode opens every destination */
@@ -3697,7 +4113,7 @@ function renderModeControls(){
     $(id).style.display=state.freeMode?"":"none";
   });
   $("garageNote").innerHTML=state.freeMode
-    ? '<b>テストモード中</b>：全パーツ付け替え放題。所持金・所有Lvは変わりません。'
+    ? '<b>テストモード中</b>：全パーツ付け替え放題。車もテスト購入・乗り換えできます。所持金・所有Lvは変わりません。'
     : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。';
 }
 function bindTuning(){
@@ -3711,10 +4127,26 @@ function bindTuning(){
   $("modeToggle").addEventListener("click",function(){
     state.freeMode=!state.freeMode;
     tatsutoFlash=null;
-    if(!state.freeMode) PARTS.forEach(function(part){
-      state.tune[part.id]=Math.min(state.tune[part.id],ownedLv(part.id));
-    });
+    if(!state.freeMode){
+      /* back to story rules: equipment clamps to owned Lv on
+         every car, and a test-bought car cannot be driven */
+      CAR_ORDER.forEach(function(id){
+        var cs=carState(id);
+        PARTS.forEach(function(part){
+          cs.tune[part.id]=Math.min(cs.tune[part.id],
+                                    cs.ownedParts[part.id]||0);
+        });
+      });
+      if(!carDrivable(state.carId)){
+        state.carId="sonica";
+        syncCarAlias();
+      }
+    }
     saveGame(); renderModeControls(); renderParts(); renderTendency();
+  });
+  var switchBtn=$("carSwitchBtn");
+  if(switchBtn) switchBtn.addEventListener("click",function(){
+    switchCar(switchBtn.getAttribute("data-switch-car"));
   });
   $("presetStock").addEventListener("click",function(){ preset({}); });
   $("presetFull").addEventListener("click",function(){
@@ -3740,9 +4172,39 @@ var cv=$("game"), ctx=cv.getContext("2d");
 ctx.imageSmoothingEnabled=false;
 function px(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); }
 var SPRITES={};
+/* Player-car sprites live under assets/car/<id>/ now. If a
+   file is missing there (e.g. an older GitHub copy), fall
+   back instead of breaking: Sonica to its old flat path,
+   Charade to the Sonica sprite of the same variant. */
+function spriteFallbacks(src){
+  var m=String(src).match(/^assets\/car\/(sonica|charade)\/(.+)$/);
+  if(!m) return [];
+  if(m[1]==="sonica") return ["assets/"+m[2]];
+  var sonica=m[2].replace(/^charade/,"sonica")
+                 .replace(/\.png$/,"-v2.png");
+  return ["assets/car/sonica/"+sonica,"assets/"+sonica];
+}
 function loadSprite(src){
-  if(!SPRITES[src]){ var im=new Image(); im.src=src; SPRITES[src]=im; }
+  if(!SPRITES[src]){
+    var im=new Image();
+    var fallbacks=spriteFallbacks(src);
+    im.onerror=function(){
+      if(fallbacks.length) im.src=fallbacks.shift();
+      else im.onerror=null;
+    };
+    im.src=src; SPRITES[src]=im;
+  }
   return SPRITES[src];
+}
+/* same fallback chain for plain <img> elements */
+function setImgSrc(img,src){
+  if(!img||img.getAttribute("src")===src) return;
+  var fallbacks=spriteFallbacks(src);
+  img.onerror=function(){
+    if(fallbacks.length) img.src=fallbacks.shift();
+    else img.onerror=null;
+  };
+  img.src=src;
 }
 /* Player-car variants (pre-made, used as-is; approved method, to
    reuse for every future car): never redraw the approved body --
@@ -3757,16 +4219,30 @@ function loadSprite(src){
    images are 460x477 with the 460x407 body at (0,70). Drawing
    below anchors on the body, so size/position never shift with
    equipment. */
+function carSideSrc(id,aero,tire){
+  var sp=CARS[id].sprite;
+  return sp.dir+sp.file+"-side-a"+aero+"-t"+tire+sp.suffix+".png";
+}
+function carRearSrc(id,aero){
+  var sp=CARS[id].sprite;
+  return sp.dir+sp.file+"-rear-a"+aero+sp.suffix+".png";
+}
 function playerSideSrc(){
-  return "assets/sonica-side-a"+state.tune.aero+"-t"+state.tune.tire+"-v2.png";
+  return carSideSrc(state.carId,state.tune.aero,state.tune.tire);
 }
 function playerRearSrc(){
-  return "assets/sonica-rear-a"+state.tune.aero+"-v2.png";
+  return carRearSrc(state.carId,state.tune.aero);
 }
-for(var va=0;va<=3;va++){
-  loadSprite("assets/sonica-rear-a"+va+"-v2.png");
-  for(var vt=0;vt<=3;vt++) loadSprite("assets/sonica-side-a"+va+"-t"+vt+"-v2.png");
+function preloadCarSprites(id){
+  for(var va=0;va<=3;va++){
+    loadSprite(carRearSrc(id,va));
+    for(var vt=0;vt<=3;vt++) loadSprite(carSideSrc(id,va,vt));
+  }
 }
+preloadCarSprites(state.carId);
+CAR_ORDER.forEach(function(id){
+  if(id!==state.carId) loadSprite(carSideSrc(id,0,0));
+});
 RIVALS.forEach(function(r){ loadSprite(r.img); });
 for(var nv=1;nv<=3;nv++) loadSprite("assets/parts/nitro-"+nv+".png");
 /* Nitro piston parts (approved sprites, drawn as-is): the unit
@@ -4205,13 +4681,31 @@ function pistonTint(color){
 function updateHeroCar(){
   renderCarName();
   renderArea();
-  var im=$("heroCarImg");
-  if(im) im.src=playerSideSrc();
-  var gim=$("garageCarImg");
-  if(gim) gim.src=playerSideSrc();
-  /* brake caliper colour peeking inside the wheels */
-  var hw=$("heroCar"); if(hw) hw.setAttribute("data-brake",state.tune.brake);
-  var gw=$("garageCar"); if(gw) gw.setAttribute("data-brake",state.tune.brake);
+  setImgSrc($("heroCarImg"),playerSideSrc());
+  setImgSrc($("garageCarImg"),playerSideSrc());
+  /* brake caliper colour peeking inside the wheels; the
+     caliper positions follow each car's wheelbase */
+  ["heroCar","garageCar","storyNormalCar"].forEach(function(id){
+    var w=$(id); if(!w) return;
+    w.setAttribute("data-brake",state.tune.brake);
+    w.setAttribute("data-car-id",state.carId);
+  });
+  renderCarSwitchBtn();
+}
+/* menu hero button: cycles to the next drivable car; hidden
+   while only the Sonica can be driven */
+function renderCarSwitchBtn(){
+  var btn=$("carSwitchBtn"); if(!btn) return;
+  var others=CAR_ORDER.filter(function(id){
+    return id!==state.carId&&carDrivable(id);
+  });
+  btn.hidden=!others.length;
+  if(others.length){
+    btn.textContent="乗り換え："+CARS[others[0]].name;
+    btn.setAttribute("aria-label",
+      CARS[others[0]].name+"に乗り換える");
+    btn.setAttribute("data-switch-car",others[0]);
+  }
 }
 /* draw a car sprite image centered at cx, wheels on groundY, width w px.
    imageSmoothing off keeps the coarse pixels chunky. */
@@ -4230,12 +4724,14 @@ function drawSprite(src,cx,groundY,w){
 function drawPlayerSide(cx,groundY,w,rot){
   var im=loadSprite(playerSideSrc());
   if(!im.complete||!im.naturalWidth) return null;
-  var s=w/560;
+  var geo=currentCar().sprite.side;
+  var s=w/geo.bodyW;
   ctx.fillStyle="rgba(0,0,0,.35)";
   ctx.beginPath(); ctx.ellipse(cx,groundY+2,w*0.48,Math.max(2.5,w*0.035),0,0,7); ctx.fill();
   ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(im,Math.round(cx-w/2-70*s),Math.round(groundY-281*s),
-                Math.round(630*s),Math.round(281*s));
+  ctx.drawImage(im,Math.round(cx-w/2-geo.bodyX*s),
+                Math.round(groundY-geo.h*s),
+                Math.round(geo.w*s),Math.round(geo.h*s));
   /* Rotating wheel overlay (the sprite itself is untouched):
      the rim interior is redrawn as brake disc -> caliper ->
      spokes, in that order. The caliper therefore sits BEHIND
@@ -4250,9 +4746,9 @@ function drawPlayerSide(cx,groundY,w,rot){
   var bc=blv>0?[null,["#b9c0cc","#eef1f6"],["#d81e26","#ff7a5c"],
             ["#f2e600","#fffbe0"]][blv]:null;
   var ang=rot||0;
-  [[144,239],[545,237]].forEach(function(wc){
-    var wx=cx-w/2-70*s+wc[0]*s, wy=groundY-281*s+wc[1]*s;
-    var discR=27*s, rimR=32*s;
+  geo.wheels.forEach(function(wc){
+    var wx=cx-w/2-geo.bodyX*s+wc[0]*s, wy=groundY-geo.h*s+wc[1]*s;
+    var discR=geo.discR*s, rimR=geo.rimR*s;
     /* brake disc */
     ctx.fillStyle="#20242e";
     ctx.beginPath(); ctx.arc(wx,wy,discR,0,7); ctx.fill();
@@ -4289,7 +4785,7 @@ function drawPlayerSide(cx,groundY,w,rot){
     ctx.fillStyle=rimCol;
     ctx.beginPath(); ctx.arc(wx,wy,3.2*s,0,7); ctx.fill();
   });
-  return {left:cx-w/2, top:groundY-251*s, w:w, h:251*s};
+  return {left:cx-w/2, top:groundY-geo.bodyH*s, w:w, h:geo.bodyH*s};
 }
 /* player rear variant: w is the body width (460px in the image,
    407 tall, sitting 70px below the canvas top where the wing is).
@@ -4297,13 +4793,14 @@ function drawPlayerSide(cx,groundY,w,rot){
 function drawPlayerRear(cx,groundY,w){
   var im=loadSprite(playerRearSrc());
   if(!im.complete||!im.naturalWidth) return null;
-  var s=w/460;
+  var geo=currentCar().sprite.rear;
+  var s=w/geo.w;
   ctx.fillStyle="rgba(0,0,0,.35)";
   ctx.beginPath(); ctx.ellipse(cx,groundY+2,w*0.48,Math.max(2.5,w*0.035),0,0,7); ctx.fill();
   ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(im,Math.round(cx-w/2),Math.round(groundY-477*s),
-                Math.round(460*s),Math.round(477*s));
-  return {left:cx-w/2, top:groundY-407*s, w:w, h:407*s};
+  ctx.drawImage(im,Math.round(cx-w/2),Math.round(groundY-geo.h*s),
+                Math.round(geo.w*s),Math.round(geo.h*s));
+  return {left:cx-w/2, top:groundY-geo.bodyH*s, w:w, h:geo.bodyH*s};
 }
 /* ---- pixel particles (chunky squares, no interpolation) ---- */
 function spawnP(R,x,y,vx,vy,life,size,color,grow,grav,alpha){
@@ -4996,12 +5493,14 @@ function showResult(rival, win, rankText, linesHtml, pre){
         ? '<div class="btns"><button type="button" class="btn-back" id="btnBack">次へ</button></div>'
         : '<div class="btns"><button type="button" class="btn-retry" id="btnRetry">もう一回</button>'
           + '<button type="button" class="btn-back" id="btnBack">ライバル選択へ</button></div>')
-    + '<div class="car-wrap'+(rival.mode==="touge"?" rear":"")+'" id="resultCar" data-brake="'+state.tune.brake+'">'
-    + '<img class="car-sprite'+(rival.mode==="touge"?"":" side")+'" src="'+(rival.mode==="touge"?playerRearSrc():playerSideSrc())
-    + '" alt="青いダイハツ・ソニカの粗いドット絵（'+(rival.mode==="touge"?"真後ろ":"横向き")+'）">'
+    + '<div class="car-wrap'+(rival.mode==="touge"?" rear":"")+'" id="resultCar" data-brake="'+state.tune.brake+'" data-car-id="'+state.carId+'">'
+    + '<img class="car-sprite'+(rival.mode==="touge"?"":" side")+'" id="resultCarImg" src="'+(rival.mode==="touge"?playerRearSrc():playerSideSrc())
+    + '" alt="'+carFullName(currentCar())+'の粗いドット絵（'+(rival.mode==="touge"?"真後ろ":"横向き")+'）">'
     + (rival.mode==="touge"?"":'<span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>')
     + '</div>'
     + '</div>';
+  setImgSrc($("resultCarImg"),
+    rival.mode==="touge"?playerRearSrc():playerSideSrc());
   /* numbers count up for a small payoff */
   box.querySelectorAll(".countup").forEach(function(el){
     var target=parseFloat(el.getAttribute("data-val"))||0;
@@ -7396,7 +7895,7 @@ function curveSignal(d){
 function newTougeRace(rival){
   var tune=state.tune;
   var ct=computeTune(tune);
-  var maxKmh = 126*ct.tougeMaxMult;
+  var maxKmh = ct.tougeMaxKmh;
   var R={
     mode:"touge", rival:rival, phase:"count", countT:0, t:0, raceT:0,
     x:0, v:13, needle:0, nVel:0, rx:0, rPace:rival.pace*(0.997+Math.random()*0.006),
@@ -10332,7 +10831,7 @@ function startKojiAfterStory(){
 function storyShopPending(){
   return !testSession&&!state.freeMode&&!shopStoryPurchase
     &&state.story.kojiAfter&&!state.story.shopFirst
-    &&ownedLv("aero")===0;
+    &&(carState("sonica").ownedParts.aero||0)===0;
 }
 function startShopStory(){
   currentPlace="story";
@@ -10514,11 +11013,11 @@ function syncStoryLayout(){
   }
   var car=$("heroCarImg"), ncar=$("storyNormalCarImg");
   if(car&&ncar){
-    if(ncar.getAttribute("src")!==car.getAttribute("src"))
-      ncar.src=car.getAttribute("src");
+    setImgSrc(ncar,playerSideSrc());
     ncar.alt=car.alt;
   }
   $("storyNormalCar").setAttribute("data-brake",state.tune.brake);
+  $("storyNormalCar").setAttribute("data-car-id",state.carId);
   $("storyNormalArea").textContent=currentArea().name;
   var w=$("storyNormalWallet");
   w.textContent="¥"+state.wallet.toLocaleString("ja-JP");
