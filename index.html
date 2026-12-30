@@ -1281,7 +1281,7 @@ function noiseBurst(dur, vol, freq){
 /* ================= info dialog (＋ボタン) =================
    Screens stay simple; details live behind each item's ＋. */
 var INFO_STATIC={
-  howtoZero:{ title:"直線バトル", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。中心の狭い<b>ジャスト</b>でタップしてカチッカチッと押し込むほど強いブーストになる。発進からゴールまで約40秒、白線が高速で流れる直線勝負。"+"</p>" },
+  howtoZero:{ title:"直線バトル", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。中心の狭い<b>金色のジャスト</b>（太い金帯の中心線に、ピストンの水色の線を合わせる）でタップして押し込むほど強いブーストになる。発進からゴールまで約40秒、白線が高速で流れる直線勝負。"+"</p>" },
   howtoTouge:{ title:"峠バトル", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>さきよみパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
   garage:{ title:"チューニングショップ", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店の頑固おやじは、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。所有Lv以下の付け替えは無料です。店画面上部のテストモードをONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（OFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>" },
@@ -1852,7 +1852,11 @@ loadSprite(PISTON_ART.unit); loadSprite(PISTON_ART.frame);
    deliberately uneven -- dense stretches and open stretches
    where the mid/far layers show through. The expressway is
    mid-layer only, never near: at near size its deck would
-   pass right over the cars. If any bg image fails to load,
+   pass right over the cars. It is never placed as a lone
+   object either -- in the metro scene it tiles gaplessly
+   behind the mid buildings (deck unbroken, piers evenly
+   spaced), so it shows through continuously between them.
+   If any bg image fails to load,
    drawZero falls back to the old shape-drawn background. */
 var BG_OBJ={ /* name: [real height m, image width/height] */
   house:[5,220/155], apartment:[6.5,220/147], store:[4,220/135],
@@ -1872,9 +1876,11 @@ var BG_SCENES={
     near:["skyscraper","skyscraper","glasstower","glasstower",
           "apttower","apttower","dept","dept","neon","neon",
           "lamp","lamp","vending"],
-    /* expressway: mid layer only (never near) */
-    mid:["expressway","expressway","expressway","skyscraper",
-         "glasstower","apttower","dept","neon","lamp"] },
+    /* expressway: not in this random list -- it tiles
+       continuously behind these mid buildings (see
+       drawZeroSceneBg), never as a single lone span */
+    mid:["skyscraper","skyscraper","glasstower","glasstower",
+         "apttower","apttower","dept","dept","neon","lamp"] },
   city:{ far:"skyline",
     near:["office","office","shopping","shopping","station",
           "parking","ramen","ramen","traffic","lamp","lamp","vending"],
@@ -1889,7 +1895,7 @@ var BG_SCENES={
           "scarecrow","pine","pine","pole","vending"],
     mid:["farmhouse","barn","silo","torii","windmill","pine","pole"] }
 };
-var BG_FAR_RATIO={ mountains:28/220, hills:26/220, skyline:27/220 };
+var BG_FAR_RATIO={ mountains:29/220, hills:26/220, skyline:27/220 };
 var BG_SKY={
   day:["#2a4d9b","#3a6bc0","#5b93d8","#8fc3ec","#c4e4f7","#dff2fc"],
   dusk:["#2c2a5e","#5b3a7a","#a34a6e","#e06a4a","#f59a52","#ffc46b"],
@@ -2040,6 +2046,21 @@ function drawZeroSceneBg(R){
   var roff=-(R.scroll%roadW);
   for(var rx=roff-roadW;rx<W+roadW;rx+=roadW)
     drawBgImg("road",rx,BG_ROAD_Y,roadW,112,time);
+  if(R.bgScene==="metro"){
+    /* the expressway runs unbroken behind the mid buildings:
+       the same span tiled gaplessly at one height (its deck
+       reaches both image edges), piers evenly spaced, moving
+       at mid-layer speed. Buildings drawn over it hide parts,
+       so it reads as one continuous elevated road showing
+       through between them -- never a lone floating span.
+       Integer tile positions + 1px overlap keep the deck
+       seam-free while scrolling. */
+    var exH=Math.round(BG_OBJ.expressway[0]*12);       /* mid scale */
+    var exW=Math.round(exH*BG_OBJ.expressway[1]);
+    var exOff=Math.round(R.scroll*0.38)%exW;
+    for(var exx=-exOff-exW;exx<W+exW;exx+=exW)
+      drawBgImg("expressway",exx,BG_MID_Y-exH,exW+1,exH,time);
+  }
   drawBgLayer(R,R.bgMid,0.38,BG_MID_Y);     /* mid: slower */
   drawBgLayer(R,R.bgNear,1,BG_NEAR_Y);      /* near: road speed */
   /* guardrail in front of the near bases, behind the cars */
@@ -3073,7 +3094,8 @@ function newZeroRace(rival){
              plan:plan, center:plan[0].center, results:[],
              weak:R.gear>nitro.gear, comboP:0, maxComboP:0, shake:0,
              clickT:0, clickGrade:"", lastCx:240, scale:1,
-             rings:[], parts:[], motes:motes, flashT:0, flashGrade:"" };
+             rings:[], parts:[], bursts:[], motes:motes,
+             flashT:0, flashGrade:"" };
     R.msgT=0; /* piston panel carries the prompt */
     /* time stops: a white flash, then colour drains away and
        the world crawls (scale ramps 1 -> 0.08 in updateSlow) */
@@ -3097,7 +3119,8 @@ function newZeroRace(rival){
               : d<=nitro.niceHalf ? "nice" : "miss";
     sl.results.push(grade);
     sl.clickGrade=grade; sl.clickT=0.45;
-    sl.flashGrade=grade; sl.flashT=grade==="perfect"?0.32:0.18;
+    sl.flashGrade=grade;
+    sl.flashT=grade==="perfect"?0.48:grade==="good"?0.30:0.20;
     sl.lastCx=pistonCx(sl.plan.length,sl.idx);
     var cx=sl.lastCx, hy=182; /* slammed home at the bore bottom */
     function burst(n,cols,spd,size){
@@ -3107,35 +3130,44 @@ function newZeroRace(rival){
           vy:Math.sin(a)*sp*0.7-40, life:0.45+Math.random()*0.35,
           max:0.8, size:size, color:cols[i%cols.length], grav:230 });
       }
-      if(sl.parts.length>160) sl.parts.splice(0,sl.parts.length-160);
+      if(sl.parts.length>240) sl.parts.splice(0,sl.parts.length-240);
     }
     if(grade==="perfect"){
       sl.comboP++; sl.maxComboP=Math.max(sl.maxComboP,sl.comboP);
-      sl.shake=0.75+Math.min(0.9,sl.comboP*0.28);
+      sl.shake=1.0+Math.min(1.1,sl.comboP*0.32);
       /* click ladder: each consecutive just clicks higher and
          bursts bigger -- the panel itself starts to glow */
       beep(740+sl.idx*160+sl.comboP*140,0.09,"square",0.10);
       setTimeout(function(){ beep(1480+sl.idx*240+sl.comboP*160,0.14,"sine",0.08); },45);
       noiseBurst(0.07,0.17,3400);
-      burst(14+sl.comboP*7,["255,230,140","255,200,60","255,248,210"],215,4);
+      burst(30+sl.comboP*12,["255,230,140","255,200,60","255,248,210","255,255,255"],280,4);
       sl.rings.push({cx:cx,t:0,grade:grade,combo:sl.comboP});
-      if(sl.comboP>=2) sl.rings.push({cx:cx,t:-0.09,grade:grade,combo:sl.comboP});
+      sl.rings.push({cx:cx,t:-0.08,grade:grade,combo:sl.comboP});
+      if(sl.comboP>=2)
+        sl.rings.push({cx:cx,t:-0.16,grade:grade,combo:sl.comboP});
+      sl.bursts.push({cx:cx,t:0,grade:grade,combo:sl.comboP,
+                      seed:Math.random()*6.28});
     } else if(grade==="good"){
-      sl.comboP=0; sl.shake=0.5;
+      sl.comboP=0; sl.shake=0.65;
       beep(620+sl.idx*120,0.09,"square",0.07);
       noiseBurst(0.07,0.12,2400);
-      burst(10,["160,225,255","110,200,240","220,245,255"],150,3);
+      burst(20,["160,225,255","110,200,240","220,245,255"],200,3);
       sl.rings.push({cx:cx,t:0,grade:grade,combo:0});
+      sl.bursts.push({cx:cx,t:0,grade:grade,combo:0,
+                      seed:Math.random()*6.28});
     } else if(grade==="nice"){
       sl.comboP=0; sl.shake=0.35;
       beep(500+sl.idx*90,0.08,"square",0.06);
       noiseBurst(0.06,0.09,1800);
-      burst(6,["255,196,130","255,159,67"],105,3);
+      burst(12,["255,196,130","255,159,67"],140,3);
+      sl.rings.push({cx:cx,t:0,grade:grade,combo:0});
+      sl.bursts.push({cx:cx,t:0,grade:grade,combo:0,
+                      seed:Math.random()*6.28});
     } else {
       sl.comboP=0; sl.shake=0.45;
       beep(210,0.18,"sawtooth",0.07);
       noiseBurst(0.16,0.1,700);
-      burst(7,["160,165,180","120,126,150"],70,4);
+      burst(10,["160,165,180","120,126,150"],85,4);
     }
     sl.phase="gap"; sl.t=0;
   }
@@ -3207,7 +3239,11 @@ function newZeroRace(rival){
     }
     for(var ri=sl.rings.length-1;ri>=0;ri--){
       sl.rings[ri].t+=dt;
-      if(sl.rings[ri].t>0.55) sl.rings.splice(ri,1);
+      if(sl.rings[ri].t>0.65) sl.rings.splice(ri,1);
+    }
+    if(sl.bursts) for(var bi=sl.bursts.length-1;bi>=0;bi--){
+      sl.bursts[bi].t+=dt;
+      if(sl.bursts[bi].t>0.55) sl.bursts.splice(bi,1);
     }
     for(var pj=sl.parts.length-1;pj>=0;pj--){
       var pp=sl.parts[pj];
@@ -4158,6 +4194,76 @@ function drawSlowClock(R,alpha,scale){
   ctx.textAlign="left";
   ctx.restore();
 }
+/* the just (PERFECT) zone, drawn over everything after all
+   pistons so the head can never hide it. The true zone is
+   only ~4px tall on screen, so the marker is deliberately
+   exaggerated around its exact centre: a thick bright gold
+   band over the bore, a white centre line reaching past the
+   frame, heavy brackets and inward pointers either side,
+   all glowing harder as the head closes in. The head's own
+   centre is marked with a cyan line -- line the cyan up
+   with the white/gold centre and that is the tap moment.
+   Judgement itself is unchanged. */
+function drawJustZone(R,cx,zc,perfH,halfW,boreW,prox,inPerf,hy){
+  var bandH=Math.max(perfH*2,13);
+  var pulse=0.55+0.45*Math.sin(R.t*(7+16*prox));
+  var glow=inPerf?1:prox;
+  var ext=halfW+13;                       /* centre-line reach */
+  /* halo that swells as the head nears the zone */
+  px(cx-ext-4,zc-bandH/2-7,(ext+4)*2,bandH+14,
+     "rgba(255,196,32,"+(0.08+0.20*glow*pulse).toFixed(2)+")");
+  px(cx-ext,zc-bandH/2-3,ext*2,bandH+6,
+     "rgba(255,214,80,"+(0.14+0.26*glow*pulse).toFixed(2)+")");
+  /* thick gold band over the bore / head */
+  px(cx-boreW/2,zc-bandH/2,boreW,bandH,
+     "rgba(255,190,24,"+(0.52+0.40*glow).toFixed(2)+")");
+  /* bright core: the true narrow zone inside the band */
+  px(cx-boreW/2,zc-Math.max(perfH,2.5),boreW,Math.max(perfH*2,5),
+     "rgba(255,244,190,"+(0.75+0.25*glow).toFixed(2)+")");
+  /* band edge lines reaching out to the brackets */
+  px(cx-ext,zc-bandH/2-2,ext*2,3,inPerf?"#ffffff":"#ffe678");
+  px(cx-ext,zc+bandH/2-1,ext*2,3,inPerf?"#ffffff":"#ffe678");
+  /* white centre line, dark-outlined, past both frame edges */
+  px(cx-ext,zc-3,ext*2,6,"rgba(5,8,20,.85)");
+  px(cx-ext,zc-1.5,ext*2,3,inPerf?"#ffffff":"#fff6d8");
+  /* heavy brackets either side; they squeeze in as the head
+     approaches and flash white inside the zone */
+  var bx=halfW+9-(inPerf?2:Math.round((1-prox)*4));
+  var bcol=inPerf?"#ffffff":"#ffd23f";
+  [-1,1].forEach(function(s){
+    var x=cx+s*bx;
+    px(x-3,zc-bandH/2-6,6,bandH+12,"rgba(5,8,20,.85)");
+    px(x-2,zc-bandH/2-5,4,bandH+10,bcol);
+    px(Math.min(x,cx+s*(bx-11)),zc-bandH/2-6,11,5,"rgba(5,8,20,.85)");
+    px(Math.min(x,cx+s*(bx-10)),zc-bandH/2-5,10,3,bcol);
+    px(Math.min(x,cx+s*(bx-11)),zc+bandH/2+1,11,5,"rgba(5,8,20,.85)");
+    px(Math.min(x,cx+s*(bx-10)),zc+bandH/2+2,10,3,bcol);
+    /* inward pointer triangle, nudging toward the centre */
+    var tipX=cx+s*(bx+5), baseX=cx+s*(bx+15);
+    ctx.fillStyle="rgba(5,8,20,.85)";
+    ctx.beginPath();
+    ctx.moveTo(tipX-s*2,zc); ctx.lineTo(baseX,zc-9); ctx.lineTo(baseX,zc+9);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle=bcol;
+    ctx.beginPath();
+    ctx.moveTo(tipX,zc); ctx.lineTo(baseX,zc-7); ctx.lineTo(baseX,zc+7);
+    ctx.closePath(); ctx.fill();
+  });
+  /* head-centre line: align this with the centre line */
+  if(hy!=null){
+    var hcol=inPerf?"#ffffff":"#7fe7ff";
+    px(cx-boreW/2-7,hy-2,boreW+14,4,"rgba(5,8,20,.75)");
+    px(cx-boreW/2-7,hy-1,boreW+14,2,hcol);
+    px(cx-2,hy-5,4,10,hcol);
+  }
+  if(inPerf){
+    /* the whole marker flashes: tap NOW */
+    px(cx-ext,zc-bandH/2-3,ext*2,bandH+6,
+       "rgba(255,255,255,"+(0.22+0.30*pulse).toFixed(2)+")");
+    /* no text label: the white flash + squeezed brackets
+       are the tap signal */
+  }
+}
 /* one piston from the approved sprite parts: bore backdrop and
    judgement bands, the unit clipped to the bore sliding with
    its head centre on the needle, the hollow frame over it, then
@@ -4175,11 +4281,11 @@ function drawPistonSprite(R,sl,nt,cx,grade,isActive,isNext,
     var niceH=nt.niceHalf*travel, goodH=nt.goodHalf*travel;
     perfH=nt.perfHalf*travel;
     prox=clamp(1-Math.abs(sl.needle-sl.center)/nt.niceHalf,0,1);
-    px(boreX,zc-niceH,boreW,niceH*2,"rgba(255,159,67,.20)");  /* NICE */
-    px(boreX,zc-goodH,boreW,goodH*2,"rgba(80,190,240,.34)");  /* GOOD */
+    px(boreX,zc-niceH,boreW,niceH*2,"rgba(255,159,67,.30)");  /* NICE */
+    px(boreX,zc-goodH,boreW,goodH*2,"rgba(80,190,240,.48)");  /* GOOD */
     var pulse=0.55+0.45*Math.sin(R.t*(6+14*prox));
-    px(boreX,zc-perfH,boreW,perfH*2,
-       "rgba(255,214,80,"+(0.55+0.45*prox*pulse).toFixed(2)+")");
+    px(boreX,zc-Math.max(perfH,6.5),boreW,Math.max(perfH*2,13),
+       "rgba(255,196,32,"+(0.70+0.30*prox*pulse).toFixed(2)+")");
   }
   /* head-centre position, same mapping as the shape drawing */
   var hy;
@@ -4240,27 +4346,9 @@ function drawPistonSprite(R,sl,nt,cx,grade,isActive,isNext,
     ctx.lineWidth=isActive?2:1;
     ctx.strokeRect(cx-frameW/2,frameY,frameW,frameH);
   }
-  if(isActive){
-    /* just zone over the head as well: translucent gold band,
-       white centre line reaching onto the frame, gold brackets
-       on the frame either side of the bore */
-    var pulse2=0.55+0.45*Math.sin(R.t*(6+14*prox));
-    px(boreX,zc-perfH,boreW,perfH*2,
-       "rgba(255,214,80,"+(0.30+0.35*prox*pulse2).toFixed(2)+")");
-    px(cx-boreW/2-7,zc-1,boreW+14,2,"#ffffff");
-    ctx.strokeStyle="rgba(255,240,190,"+(0.6+0.4*prox).toFixed(2)+")";
-    ctx.lineWidth=3;
-    ctx.beginPath();
-    ctx.moveTo(cx-boreW/2-5,zc-perfH-3); ctx.lineTo(cx-boreW/2-5,zc+perfH+3);
-    ctx.moveTo(cx+boreW/2+5,zc-perfH-3); ctx.lineTo(cx+boreW/2+5,zc+perfH+3);
-    ctx.stroke();
-    if(inPerf){
-      px(cx-25,frameY-18,50,16,"rgba(5,8,20,.92)");
-      ctx.font="14px DotGothic16, sans-serif"; ctx.textAlign="center";
-      ctx.fillStyle="#ffe678"; ctx.fillText("今だ！",cx,frameY-5);
-      ctx.textAlign="left";
-    }
-  }
+  /* the just-zone marker itself is drawn by drawPistons after
+     every piston (drawJustZone), on top of the head and the
+     neighbouring frames, so it can never be hidden */
   if(grade){
     var sym=grade==="perfect"?"◎":grade==="good"?"○"
            :grade==="nice"?"△":"×";
@@ -4277,14 +4365,8 @@ function drawPistonSprite(R,sl,nt,cx,grade,isActive,isNext,
       var wscale=(grade==="perfect"?1.25+Math.min(0.5,sl.comboP*0.16):1)
                 *(cu<0.25?0.6+cu/0.25*0.55:1.15-(cu-0.25)*0.2);
       popMsg(word,cx,84,17,scol,wscale,Math.min(1,sl.clickT*3));
-      ctx.font="13px DotGothic16, sans-serif"; ctx.textAlign="center";
-      ctx.fillStyle="rgba(5,8,20,.85)";
-      ctx.fillText(grade==="perfect"?"カチッ！！":grade==="miss"?"ガタッ…":"カチッ",
-        cx+1,boreTop+14);
-      ctx.fillStyle=scol;
-      ctx.fillText(grade==="perfect"?"カチッ！！":grade==="miss"?"ガタッ…":"カチッ",
-        cx,boreTop+13);
-      ctx.textAlign="left";
+      /* no onomatopoeia text: the flash / shockwave / sparks
+         drawn by drawPistons carry the hit feel instead */
     }
   }
 }
@@ -4313,14 +4395,14 @@ function drawPistons(R){
     var fc=sl.flashGrade==="perfect"?"255,214,80"
           :sl.flashGrade==="good"?"110,200,240"
           :sl.flashGrade==="nice"?"255,170,90":"150,158,185";
-    ctx.fillStyle="rgba("+fc+","+(sl.flashT*0.55).toFixed(3)+")";
+    ctx.fillStyle="rgba("+fc+","+(Math.min(0.42,sl.flashT*0.85)).toFixed(3)+")";
     ctx.fillRect(px0,py0,pw,ph);
   }
   ctx.font="16px DotGothic16, sans-serif"; ctx.textAlign="center";
   ctx.fillStyle="#fff";
   ctx.fillText(sl.phase==="outro"?"ニトロ発動！"
     :(sl.weak?"弱いニトロ機構":"ニトロ機構 Lv"+R.nitroLv)
-     +"　ピストン"+n+"回、カチッと押し込め！",
+     +"　ピストン"+n+"回、金色のジャストで押し込め！",
     240,py0+22);
   ctx.textAlign="left";
   /* sprite parts when both images loaded; the head centre then
@@ -4361,20 +4443,13 @@ function drawPistons(R){
       var niceH=nt.niceHalf*travel, goodH=nt.goodHalf*travel,
           perfH=nt.perfHalf*travel;
       var prox=clamp(1-Math.abs(sl.needle-sl.center)/nt.niceHalf,0,1);
-      px(cx-21,zc-niceH,42,niceH*2,"rgba(255,159,67,.20)");   /* NICE */
-      px(cx-21,zc-goodH,42,goodH*2,"rgba(80,190,240,.34)");   /* GOOD */
-      /* the narrow just zone: gold core, pulsing harder and
-         brighter as the head closes in on it */
+      px(cx-21,zc-niceH,42,niceH*2,"rgba(255,159,67,.30)");   /* NICE */
+      px(cx-21,zc-goodH,42,goodH*2,"rgba(80,190,240,.48)");   /* GOOD */
+      /* the just zone behind the head (the readable marker
+         itself is drawJustZone, over everything, below) */
       var pulse=0.55+0.45*Math.sin(R.t*(6+14*prox));
-      px(cx-21,zc-perfH,42,perfH*2,
-         "rgba(255,214,80,"+(0.55+0.45*prox*pulse).toFixed(2)+")");
-      px(cx-21,zc-1,42,2,"#ffffff");
-      ctx.strokeStyle="rgba(255,240,190,"+(0.5+0.5*prox).toFixed(2)+")";
-      ctx.lineWidth=2;
-      ctx.beginPath();                               /* just brackets */
-      ctx.moveTo(cx-25,zc-perfH-3); ctx.lineTo(cx-25,zc+perfH+3);
-      ctx.moveTo(cx+25,zc-perfH-3); ctx.lineTo(cx+25,zc+perfH+3);
-      ctx.stroke();
+      px(cx-21,zc-Math.max(perfH,6.5),42,Math.max(perfH*2,13),
+         "rgba(255,196,32,"+(0.70+0.30*prox*pulse).toFixed(2)+")");
     }
     /* piston head position */
     var hy;
@@ -4419,37 +4494,96 @@ function drawPistons(R){
         var wscale=(grade==="perfect"?1.25+Math.min(0.5,sl.comboP*0.16):1)
                   *(cu<0.25?0.6+cu/0.25*0.55:1.15-(cu-0.25)*0.2);
         popMsg(word,cx,84,17,wcol,wscale,Math.min(1,sl.clickT*3));
-        ctx.font="13px DotGothic16, sans-serif"; ctx.textAlign="center";
-        ctx.fillStyle=wcol;
-        ctx.fillText(grade==="perfect"?"カチッ！！":grade==="miss"?"ガタッ…":"カチッ",
-          cx,100);
-        ctx.textAlign="left";
+        /* no onomatopoeia text: flash / shockwave / sparks
+           below carry the hit feel instead */
       }
     }
-    if(isActive&&inPerf){
-      ctx.font="14px DotGothic16, sans-serif"; ctx.textAlign="center";
-      ctx.fillStyle="#ffe678";
-      ctx.fillText("今だ！",cx,88);
-      ctx.textAlign="left";
+  }
+  /* just-zone marker over every piston + head (see
+     drawJustZone): thick gold band, centre line, brackets,
+     pointers and the head-centre line to align with it */
+  if(sl.phase==="piston"){
+    var acx=pistonCx(n,sl.idx);
+    var azc=headTop+sl.center*travel;
+    var aprox=clamp(1-Math.abs(sl.needle-sl.center)/nt.niceHalf,0,1);
+    var ahy=headTop+clamp(sl.needle,0,1.06)*travel;
+    drawJustZone(R,acx,azc,nt.perfHalf*travel,
+      spriteMode?frameW/2:27,spriteMode?boreW:42,aprox,
+      Math.abs(sl.needle-sl.center)<=nt.perfHalf,ahy);
+  }
+  /* hit feel, wordless: flash core, radial spark streaks, a
+     horizontal flare and (on a just) a light pillar, scaled
+     by grade and combo -- this replaces the old click text */
+  if(sl.bursts) for(var bxi=0;bxi<sl.bursts.length;bxi++){
+    var bf=sl.bursts[bxi], bu=clamp(bf.t/0.55,0,1);
+    var bpow=bf.grade==="perfect"?1+Math.min(0.7,bf.combo*0.22)
+            :bf.grade==="good"?0.65:0.42;
+    var bcol=bf.grade==="perfect"?"255,224,120"
+            :bf.grade==="good"?"150,220,255":"255,180,110";
+    var by=176, be=1-Math.pow(1-bu,3);
+    /* light pillar on a just, fading as it widens */
+    if(bf.grade==="perfect"&&bu<0.7){
+      var pw2=10+34*be;
+      ctx.fillStyle="rgba(255,214,80,"
+        +(0.30*bpow*(1-bu/0.7)).toFixed(3)+")";
+      ctx.fillRect(bf.cx-pw2/2,py0+26,pw2,by-py0-26);
+    }
+    /* horizontal flare through the slam point */
+    if(bu<0.55){
+      var fw=(46+120*be)*bpow;
+      ctx.fillStyle="rgba("+bcol+","
+        +(0.55*(1-bu/0.55)).toFixed(3)+")";
+      ctx.fillRect(bf.cx-fw/2,by-2,fw,4);
+      ctx.fillStyle="rgba(255,255,255,"
+        +(0.75*(1-bu/0.55)).toFixed(3)+")";
+      ctx.fillRect(bf.cx-fw/4,by-1,fw/2,2);
+    }
+    /* radial spark streaks */
+    var rays=bf.grade==="perfect"?16:bf.grade==="good"?12:8;
+    ctx.lineCap="round";
+    for(var ray=0;ray<rays;ray++){
+      var ra=bf.seed+ray/rays*Math.PI*2;
+      var r0=8+52*be*bpow, r1=r0+(16+30*(1-bu))*bpow;
+      ctx.strokeStyle="rgba("+bcol+","
+        +(0.95*(1-bu)).toFixed(3)+")";
+      ctx.lineWidth=bf.grade==="perfect"?3:2;
+      ctx.beginPath();
+      ctx.moveTo(bf.cx+Math.cos(ra)*r0,by+Math.sin(ra)*r0*0.72);
+      ctx.lineTo(bf.cx+Math.cos(ra)*r1,by+Math.sin(ra)*r1*0.72);
+      ctx.stroke();
+    }
+    ctx.lineCap="butt";
+    /* white-hot core */
+    if(bu<0.4){
+      ctx.fillStyle="rgba(255,255,255,"
+        +(0.95*(1-bu/0.4)).toFixed(3)+")";
+      ctx.beginPath();
+      ctx.arc(bf.cx,by,(7+15*bu)*bpow,0,7); ctx.fill();
+      ctx.fillStyle="rgba("+bcol+","
+        +(0.65*(1-bu/0.4)).toFixed(3)+")";
+      ctx.beginPath();
+      ctx.arc(bf.cx,by,(13+24*bu)*bpow,0,7); ctx.fill();
     }
   }
   /* expanding shockwave rings from slammed pistons */
   for(var ri=0;ri<sl.rings.length;ri++){
     var ring=sl.rings[ri];
     if(ring.t<0) continue;
-    var ru=clamp(ring.t/0.55,0,1), re=1-Math.pow(1-ru,3);
-    var rmax=ring.grade==="perfect"?58+ring.combo*10:40;
-    ctx.strokeStyle="rgba("
-      +(ring.grade==="perfect"?"255,224,120":"160,220,255")+","
-      +(0.95*(1-ru)).toFixed(3)+")";
-    ctx.lineWidth=Math.max(1,4*(1-ru)+1);
+    var ru=clamp(ring.t/0.65,0,1), re=1-Math.pow(1-ru,3);
+    var rmax=ring.grade==="perfect"?76+ring.combo*13
+            :ring.grade==="good"?54:38;
+    var rcol=ring.grade==="perfect"?"255,224,120"
+            :ring.grade==="good"?"160,220,255":"255,180,110";
+    ctx.strokeStyle="rgba("+rcol+","+(0.98*(1-ru)).toFixed(3)+")";
+    ctx.lineWidth=Math.max(1,(ring.grade==="perfect"?6:4)*(1-ru)+1);
     ctx.beginPath();
     ctx.ellipse(ring.cx,176,8+rmax*re,(8+rmax*re)*0.62,0,0,7);
     ctx.stroke();
-    if(ru<0.3){
-      ctx.fillStyle="rgba(255,255,255,"+(0.8*(1-ru/0.3)).toFixed(3)+")";
-      ctx.beginPath(); ctx.arc(ring.cx,176,6+12*ru,0,7); ctx.fill();
-    }
+    ctx.strokeStyle="rgba(255,255,255,"+(0.55*(1-ru)).toFixed(3)+")";
+    ctx.lineWidth=1.5;
+    ctx.beginPath();
+    ctx.ellipse(ring.cx,176,5+(rmax-9)*re,(5+(rmax-9)*re)*0.62,0,0,7);
+    ctx.stroke();
   }
   /* burst particles, in colour, real time */
   for(var pj=0;pj<sl.parts.length;pj++){
