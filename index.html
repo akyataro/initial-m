@@ -48,22 +48,23 @@
      and only the wing (in the margin) grows out of it */
   .car-wrap img.car-sprite.side{ width:112.5%; max-width:none; margin-left:-12.5%; }
   @media (max-width:640px){
-    /* taller hero on phones so plate / car / caption never overlap:
-       plate in the sky, car on the road, caption below the wheels */
+    /* taller hero on phones so plate and car never overlap:
+       plate in the sky, car on the road (caption is under the image) */
     .hero img.bg{ aspect-ratio:16/11; object-position:22% 50%; }
     .hero .car-wrap{ left:18%; bottom:20%; width:54%; }
-    .hero .cap{ background:linear-gradient(transparent, rgba(5,8,24,.94) 45%); }
     .hero .menu-plate{ top:8px; left:8px; padding:5px 9px 6px; }
     .hero .menu-plate .maker{ font-size:10.5px; }
     .hero .menu-plate .cname{ font-size:21px; }
     .hero .menu-plate .grade{ font-size:10px; }
   }
-  .hero .cap{
-    position:absolute; left:0; right:0; bottom:0; padding:26px 14px 10px;
-    background:linear-gradient(transparent, rgba(5,8,24,.88));
-    display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline;
+  /* area caption sits UNDER the menu image, never over it,
+     so the background art stays fully visible */
+  .hero-cap{
+    margin-top:8px; padding:8px 14px 10px;
+    background:#05070f; border:2px solid var(--line);
+    display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center;
   }
-  .hero .area{ font-size:clamp(22px,5.4vw,34px); color:var(--yellow); text-shadow:2px 2px 0 #000; }
+  .hero-cap .area{ font-size:clamp(22px,5.4vw,34px); color:var(--yellow); text-shadow:2px 2px 0 #000; }
   /* maker + model plate shown with the car image (menu & shop);
      text comes from the current-car data, see renderCarName() */
   .car-nameplate{ font-family:"DotGothic16",sans-serif; }
@@ -551,11 +552,11 @@
         <span class="cname" data-car="name">ソニカ</span>
         <span class="grade" data-car="grade">RSリミテッド（青・FF）</span>
       </div>
-      <div class="cap">
-        <span class="area dot" id="areaName">富谷エリア</span>
-        <span class="test-badge" id="testBadgeMenu" hidden>テストモード中</span>
-        <span class="wallet dot" id="wallet">所持金 0円</span>
-      </div>
+    </div>
+    <div class="hero-cap">
+      <span class="area dot" id="areaName">富谷エリア</span>
+      <span class="test-badge" id="testBadgeMenu" hidden>テストモード中</span>
+      <span class="wallet dot" id="wallet">所持金 0円</span>
     </div>
       <nav class="cmd-menu" aria-label="コマンド">
         <button class="cmd-btn" type="button" data-go="shop">店に行く<span class="sub">パーツ購入・チューン</span></button>
