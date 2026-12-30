@@ -560,8 +560,8 @@
     </div>
       <nav class="cmd-menu" aria-label="コマンド">
         <button class="cmd-btn" type="button" data-go="shop">店に行く<span class="sub">パーツ購入・チューン</span></button>
-        <button class="cmd-btn" type="button" data-go="town">街に行く<span class="sub">直線バトル</span></button>
-        <button class="cmd-btn" type="button" data-go="touge">峠に行く<span class="sub">峠バトル</span></button>
+        <button class="cmd-btn" type="button" data-go="town">街に行く<span class="sub">ドラッグレース</span></button>
+        <button class="cmd-btn" type="button" data-go="touge">峠に行く<span class="sub">峠アタック</span></button>
       </nav>
     </div>
 
@@ -647,11 +647,11 @@
       </div>
     <div class="howto">
       <div class="card" id="howtoZeroCard">
-        <h2>直線バトル<span class="tag zero dot">直線勝負</span><button class="plus-btn" type="button" data-info="howtoZero" aria-label="直線バトルの詳しい説明">＋</button></h2>
+        <h2>ドラッグレース<span class="tag zero dot">直線勝負</span><button class="plus-btn" type="button" data-info="howtoZero" aria-label="ドラッグレースの詳しい説明">＋</button></h2>
         <p>発進は<b>丸を緑の円にキープ→青で離す</b>。シフトは<b>タップ2回</b>、ニトロ（Lv1購入後）は<b>スワイプ</b>。</p>
       </div>
       <div class="card" id="howtoTougeCard">
-        <h2>峠バトル<span class="tag touge dot">糸通し</span><button class="plus-btn" type="button" data-info="howtoTouge" aria-label="峠バトルの詳しい説明">＋</button></h2>
+        <h2>峠アタック<span class="tag touge dot">糸通し</span><button class="plus-btn" type="button" data-info="howtoTouge" aria-label="峠アタックの詳しい説明">＋</button></h2>
         <p><b>長押しで針アップ、離すとダウン</b>。光る理想ラインの帯の中をキープ。</p>
       </div>
     </div>
@@ -1436,11 +1436,11 @@ function noiseBurst(dur, vol, freq){
 /* ================= info dialog (＋ボタン) =================
    Screens stay simple; details live behind each item's ＋. */
 var INFO_STATIC={
-  howtoZero:{ title:"直線バトル", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。発進からゴールまでノーマルで約40秒（チューンするほど短くなる）、白線が高速で流れる直線勝負。"+"</p>" },
-  howtoTouge:{ title:"峠バトル", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>さきよみパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
+  howtoZero:{ title:"ドラッグレース", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分）、2回の判定の組み合わせで加速の伸びが変わる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。発進からゴールまでノーマルで約40秒（チューンするほど短くなる）、白線が高速で流れる直線勝負。"+"</p>" },
+  howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速いけど、はみ出すと失速する。画面下の<b>さきよみパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。通過した数だけ、区間出口の<b>ブースト</b>が強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
   garage:{ title:"チューニングショップ", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルのソニカではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。通常モードでは歩数と睡眠で稼いだお金で買います。店の頑固おやじは、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。店画面上部のテストモードをONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（OFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にもウイングが付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>" },
-  rivals:{ title:"ライバル", body:"<p>リトライは無制限、報酬は初回クリアのみ。ライバルは直線バトルか峠バトル、どちらか一方の専門です。</p>"
+  rivals:{ title:"ライバル", body:"<p>リトライは無制限、報酬は初回クリアのみ。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。</p>"
     +"<p>カードの最高速・加速（峠はペース目安・グリップ）は強さの目安です。自分の最高速上限と加速指数は店で確認できます。</p>" }
 };
 function openInfo(title, html){
@@ -1748,7 +1748,7 @@ function renderHome(){
   var zero=rivalMode==="zero";
   $("placeTitle").textContent=zero?"街":"峠";
   $("rivalTitle").textContent=zero?"街のライバル":"峠のライバル";
-  $("rivalNote").textContent=(zero?"直線バトル":"峠バトル")
+  $("rivalNote").textContent=(zero?"ドラッグレース":"峠アタック")
     +"のライバル。リトライは無制限、報酬は初回クリアのみ。";
   $("howtoZeroCard").style.display=zero?"block":"none";
   $("howtoTougeCard").style.display=zero?"none":"block";
@@ -1764,7 +1764,7 @@ function renderHome(){
     html += '<article class="rival'+(r.boss?" boss":"")+'">'
       + (done ? '<span class="stamp">制覇</span>' : '')
       + '<div class="head"><span class="name dot">'+r.name+'</span>'
-      + '<span class="badge '+(r.mode==="zero"?"zero":"touge")+'">'+(r.mode==="zero"?"直線バトル":"峠バトル")+'</span>'
+      + '<span class="badge '+(r.mode==="zero"?"zero":"touge")+'">'+(r.mode==="zero"?"ドラッグレース":"峠アタック")+'</span>'
       + (r.boss ? '<span class="badge bossb">ボス</span>' : '')
       + '<button class="plus-btn" type="button" data-info="rival:'+r.id+'" aria-label="'+r.name+'の詳しい説明">＋</button>'
       + '</div>'
@@ -3007,7 +3007,7 @@ function startRace(rival){
   document.body.classList.toggle("touge-race", rival.mode==="touge");
   document.body.classList.toggle("zero-race", rival.mode==="zero");
   $("raceTitle").textContent = "VS " + rival.name;
-  $("raceVenue").textContent = (rival.mode==="zero"?"直線バトル":"峠バトル") + " ／ " + rival.venue + " ／ " + courseLabel(rival) + " ／ 相手：" + rival.car;
+  $("raceVenue").textContent = (rival.mode==="zero"?"ドラッグレース":"峠アタック") + " ／ " + rival.venue + " ／ " + courseLabel(rival) + " ／ 相手：" + rival.car;
   window.scrollTo(0,0);
   /* touge gets a tall strip under the scene for the preview panel;
      with no hold button and no reserved result space (the result
