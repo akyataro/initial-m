@@ -389,6 +389,21 @@
     font-family:"DotGothic16",sans-serif; font-size:clamp(20px,5vw,26px);
     padding:12px 14px 12px 40px; position:relative; min-height:56px; }
   .cmd-btn .sub{ font-size:12.5px; color:var(--sub); }
+  /* story-gated destinations stay hidden until unlocked
+     (display:flex above would override the hidden attribute) */
+  .cmd-btn[hidden]{ display:none; }
+  .cmd-btn .new-badge{ background:var(--red); color:#fff;
+    font-size:11px; line-height:1; padding:3px 6px 2px;
+    letter-spacing:.08em; box-shadow:2px 2px 0 rgba(0,0,0,.55);
+    animation:new-badge-blink 1s steps(2,start) infinite; }
+  @keyframes new-badge-blink{ 50%{ opacity:.35; } }
+  @media (prefers-reduced-motion: reduce){
+    .cmd-btn .new-badge{ animation:none; }
+  }
+  /* in the two-column menu the badge pins to the button's
+     right edge so バイトに行く + NEW never wraps */
+  #menuScreen .cmd-btn .new-badge{ position:absolute; right:6px;
+    top:50%; transform:translateY(-50%); }
   .cmd-btn::before{ content:"\25B6"; position:absolute; left:13px; top:50%;
     transform:translateY(-50%); color:var(--yellow); font-size:17px; opacity:0; }
   .cmd-btn:hover, .cmd-btn:focus-visible{ background:#171e3d; outline:2px solid var(--cyan); outline-offset:-2px; }
@@ -631,6 +646,9 @@
   .result .lines b{ color:var(--ink); }
   .result .quote{ font-size:14.5px; margin:12px 0 0; }
   .result .rewardline{ color:var(--yellow); font-size:15px; overflow-wrap:anywhere; margin-top:8px; font-family:"DotGothic16",sans-serif; }
+  .result .unlockline{ color:#fff; background:rgba(255,82,82,.16);
+    border:2px solid var(--red); font-size:15px; line-height:1.6;
+    padding:8px 10px; margin-top:12px; font-family:"DotGothic16",sans-serif; }
   .result .btns{ display:flex; gap:10px; justify-content:center; margin-top:16px; flex-wrap:wrap; }
   .result .btns button{
     min-height:48px; padding:8px 22px; font-size:16px; font-family:"DotGothic16",sans-serif; border:0;
@@ -740,13 +758,42 @@
     color:var(--sub); background:rgba(5,7,15,.82);
     border:2px solid var(--line); }
   .story-skip.armed{ color:#ffb3b3; border-color:var(--red); }
-  .story-card{ position:absolute; inset:0; display:none;
+  .story-sound{ position:absolute; top:12px; left:12px; z-index:5;
+    min-height:44px; padding:8px 16px;
+    font-family:"DotGothic16",sans-serif; font-size:15px;
+    color:var(--sub); background:rgba(5,7,15,.82);
+    border:2px solid var(--line); }
+  /* chapter title card: the scene fades to black, the title
+     fades in large at center, holds, fades out, and the next
+     line starts after a beat of black (see startCardSequence) */
+  #storyFade{ position:absolute; inset:0; z-index:3; background:#000;
+    opacity:0; pointer-events:none; transition:opacity .7s ease; }
+  #storyFade.show{ opacity:1; }
+  #storyFade.fast{ transition-duration:.25s; }
+  .story-card{ position:absolute; inset:0; z-index:4; display:none;
     align-items:center; justify-content:center; text-align:center;
-    padding:24px; }
+    padding:24px; opacity:0; transform:scale(.965);
+    transition:opacity .9s ease, transform .9s ease; }
   .story-card.show{ display:flex; }
-  .story-card span{ font-family:"DotGothic16",sans-serif;
-    font-size:clamp(30px,9vw,54px); letter-spacing:.14em; color:#fff;
-    text-shadow:3px 3px 0 #000, 0 0 22px rgba(53,208,230,.35); }
+  .story-card.in{ opacity:1; transform:scale(1); }
+  .story-card.out{ opacity:0; transition-duration:.7s; }
+  .card-inner{ display:flex; flex-direction:column;
+    align-items:center; gap:20px; }
+  .card-chapter{ display:flex; align-items:center; gap:16px;
+    font-family:"DotGothic16",sans-serif; color:var(--cyan);
+    font-size:clamp(15px,4.5vw,20px);
+    letter-spacing:.55em; text-indent:.55em;
+    text-shadow:2px 2px 0 #000; }
+  .card-chapter::before, .card-chapter::after{ content:"";
+    width:clamp(36px,10vw,72px); height:2px;
+    background:var(--cyan); opacity:.65;
+    box-shadow:0 0 10px rgba(53,208,230,.5); }
+  .card-chapter[hidden]{ display:none; }
+  .card-title{ font-family:"DotGothic16",sans-serif;
+    font-size:clamp(42px,13vw,76px); line-height:1.25;
+    letter-spacing:.16em; text-indent:.16em; color:#fff;
+    text-shadow:4px 4px 0 #000, 0 0 26px rgba(53,208,230,.45),
+      0 0 60px rgba(255,210,63,.18); }
   /* town meeting: central window with the town backdrop and
      Koji's standing sprite; the face windows overlap its
      lower corners (hero left, Koji right) */
@@ -763,7 +810,11 @@
     left:56%; bottom:0; height:90%; width:auto; max-width:54%;
     object-fit:contain; object-position:50% 100%;
     transform:translateX(-50%); image-rendering:pixelated;
-    filter:drop-shadow(4px 4px 0 rgba(0,0,0,.38)); }
+    filter:drop-shadow(4px 4px 0 rgba(0,0,0,.38));
+    transition:opacity .45s ease, transform .45s ease; }
+  /* staged entrance: hidden until the manuscript cue */
+  .story-stage img.stage-stand.stand-hidden{ opacity:0;
+    transform:translateX(-50%) translateY(16px); }
   .story-faces{ position:absolute; left:0; right:0;
     bottom:calc(min(34vh,250px) + 12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     height:0; }
@@ -816,6 +867,8 @@
   @media (prefers-reduced-motion:reduce){
     .story-next{ animation:none; }
     .story-facebox{ transition:none; }
+    #storyFade, .story-card{ transition:none; }
+    .story-stage img.stage-stand{ transition:none; }
   }
 
   /* ---- baito (part-time minigames) ---- */
@@ -901,10 +954,16 @@
 
 <!-- ===== STORY DIALOGUE ===== -->
 <div id="storyOverlay" data-no-hold>
+  <button class="story-sound" type="button" id="storySound"
+    aria-label="会話の音声ミュート切替" aria-pressed="false">音：ON</button>
   <button class="story-skip" type="button" id="storySkip">スキップ</button>
-  <div class="story-card" id="storyCard"><span id="storyCardText"></span></div>
+  <div id="storyFade" aria-hidden="true"></div>
+  <div class="story-card" id="storyCard"><div class="card-inner">
+    <span class="card-chapter" id="storyCardChapter" hidden></span>
+    <span class="card-title" id="storyCardTitle"></span>
+  </div></div>
   <div class="win story-stage" id="storyStage" hidden>
-    <img class="stage-bg" id="storyStageBg" src="assets/menu-bg-tomiya.png" alt="富谷の街並み（白壁土蔵と熊野神社の鳥居、七ッ森）のドット絵背景">
+    <img class="stage-bg" id="storyStageBg" src="assets/story/bg-town.png" alt="富谷の商店街と国道、緑の山並みのドット絵背景">
     <img class="stage-stand" id="storyStageStand" src="assets/story/koji-stand.png" alt="腕組みをして立つモヒカンの浩二の立ち絵">
   </div>
   <div class="story-faces">
@@ -970,10 +1029,10 @@
            setHeroFace() for expressions, showHeroLine() for dialogue -->
       <p class="story-prompt dot" id="menuPrompt">どこに行きますか？</p>
       <nav class="cmd-menu" id="mainCmds" aria-label="コマンド">
-        <button class="cmd-btn sel" type="button" data-go="shop" aria-label="店に行く（パーツ購入・チューン）">店に行く</button>
+        <button class="cmd-btn sel" type="button" data-go="shop" aria-label="店に行く（パーツ購入・チューン）">店に行く<span class="new-badge" hidden>NEW</span></button>
         <button class="cmd-btn" type="button" data-go="town" aria-label="街に行く（ドラッグレース）">街に行く</button>
-        <button class="cmd-btn" type="button" data-go="touge" aria-label="峠に行く（峠アタック）">峠に行く</button>
-        <button class="cmd-btn" type="button" data-go="baito" aria-label="バイトに行く（お金稼ぎミニゲーム）">バイトに行く</button>
+        <button class="cmd-btn" type="button" data-go="touge" aria-label="峠に行く（峠アタック）">峠に行く<span class="new-badge" hidden>NEW</span></button>
+        <button class="cmd-btn" type="button" data-go="baito" aria-label="バイトに行く（お金稼ぎミニゲーム）">バイトに行く<span class="new-badge" hidden>NEW</span></button>
       </nav>
       <p class="baito-cap-note" id="baitoCapNote" hidden></p>
       <nav class="cmd-menu" id="baitoCmds" aria-label="バイトの選択" style="display:none">
@@ -1419,6 +1478,12 @@ function courseLabel(rival){
 var state = {
   carId:"sonica", areaId:"tomiya",
   heroName:"", story:{ opening:false, kojiMet:false, kojiTutorial:false },
+  /* destination unlocks (story gating): town is always open;
+     shop/baito open after the Koji tutorial battle, touge
+     after beating a town rival other than Koji. unlockNew
+     keeps the NEW badge until the place is first visited. */
+  unlocks:{ shop:false, touge:false, baito:false },
+  unlockNew:{ shop:false, touge:false, baito:false },
   cleared:{}, wallet:0, owned:{}, claimedIncome:{}, freeMode:false,
   baitoDaily:{ date:"", total:0 },
   tune:{ ecu:0, turbo:0, muffler:0, tire:0, susp:0, brake:0,
@@ -1816,6 +1881,7 @@ function renderOyaji(){
 function saveData(){
   return { version:1, carId:state.carId, areaId:state.areaId,
     heroName:state.heroName, story:state.story,
+    unlocks:state.unlocks, unlockNew:state.unlockNew,
     wallet:state.wallet, owned:state.owned,
     tune:state.tune, cleared:state.cleared,
     claimedIncome:state.claimedIncome, freeMode:state.freeMode,
@@ -1836,6 +1902,8 @@ function resetSaveState(){
   state.carId="sonica"; state.areaId="tomiya";
   state.heroName="";
   state.story={ opening:false, kojiMet:false, kojiTutorial:false };
+  state.unlocks={ shop:false, touge:false, baito:false };
+  state.unlockNew={ shop:false, touge:false, baito:false };
   state.wallet=0; state.owned={}; state.cleared={};
   state.claimedIncome={}; state.freeMode=false;
   state.baitoDaily={ date:"", total:0 };
@@ -1869,6 +1937,23 @@ function applySave(d){
       kojiTutorial:!!d.story.kojiTutorial };
   }else{
     state.story={ opening:true, kojiMet:false, kojiTutorial:false };
+  }
+  /* destination unlocks: saves from before gating existed
+     derive them from story progress (no NEW badges, those
+     places were already reachable); newer saves trust the
+     stored flags */
+  if(d.unlocks&&typeof d.unlocks==="object"){
+    state.unlocks={ shop:!!d.unlocks.shop, touge:!!d.unlocks.touge,
+                    baito:!!d.unlocks.baito };
+    var un=d.unlockNew||{};
+    state.unlockNew={ shop:!!un.shop, touge:!!un.touge, baito:!!un.baito };
+  }else{
+    var kojiDone=state.story.kojiTutorial||!!state.cleared.koji;
+    var townWin=RIVALS.some(function(r){
+      return r.mode==="zero"&&r.id!=="koji"&&state.cleared[r.id];
+    });
+    state.unlocks={ shop:kojiDone, touge:townWin, baito:kojiDone };
+    state.unlockNew={ shop:false, touge:false, baito:false };
   }
   state.freeMode=!!d.freeMode;
   var bd=d.baitoDaily||{};
@@ -2034,6 +2119,55 @@ function noiseBurst(dur, vol, freq){
   var f=AC.createBiquadFilter(); f.type="bandpass"; f.frequency.value=freq||1200;
   var g=AC.createGain(); g.gain.value=vol||0.12;
   src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+}
+/* Dialogue voice blips (ドラクエ / どうぶつの森風): one short
+   pip per typed character, pitch and timbre per speaker --
+   hero mid square, Mr. Twilight low triangle, Koji low rough
+   sawtooth through a lowpass, AI Jane high sine. Narration
+   and cards stay silent. Volume is deliberately modest.
+   The context is created/resumed from tap handlers
+   (audioInit in advanceDialogue / startDialogue), so nothing
+   sounds before the first tap; state.sound mutes everything
+   (race screen button and the dialogue 音 button share it). */
+var VOICE_BLIP={
+  hero:{ freq:520, type:"square",   vol:0.026, dur:0.045, jitter:0.05 },
+  tw:  { freq:165, type:"triangle", vol:0.040, dur:0.060, jitter:0.04 },
+  koji:{ freq:125, type:"sawtooth", vol:0.032, dur:0.055, jitter:0.12,
+         lowpass:700 },
+  jane:{ freq:880, type:"sine",     vol:0.018, dur:0.040, jitter:0.02 }
+};
+function voiceBlip(who,ch){
+  var v=VOICE_BLIP[who];
+  if(!v||!AC||!state.sound) return;
+  if(AC.state==="suspended"){ AC.resume(); return; }
+  /* punctuation and spaces are silent beats */
+  if(/[\s　、。！？…・「」『』（）,.!?~〜-]/.test(ch)) return;
+  var t=AC.currentTime;
+  var o=AC.createOscillator(), g=AC.createGain();
+  o.type=v.type;
+  o.frequency.value=v.freq*(1+(Math.random()*2-1)*v.jitter);
+  g.gain.setValueAtTime(v.vol,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+v.dur);
+  if(v.lowpass){
+    var f=AC.createBiquadFilter();
+    f.type="lowpass"; f.frequency.value=v.lowpass;
+    o.connect(f); f.connect(g);
+  }else o.connect(g);
+  g.connect(AC.destination);
+  o.start(t); o.stop(t+v.dur+0.02);
+}
+function syncSoundButtons(){
+  var label="音："+(state.sound?"ON":"OFF");
+  var b=$("soundBtn"); if(b) b.textContent=label;
+  var s=$("storySound"); if(s){
+    s.textContent=label;
+    s.setAttribute("aria-pressed",state.sound?"false":"true");
+  }
+}
+function toggleSound(){
+  state.sound=!state.sound; saveGame(); syncSoundButtons();
+  if(state.sound){ audioInit(); if(AC&&AC.state==="suspended") AC.resume(); }
+  else engineSound(0,false);
 }
 
 
@@ -2336,12 +2470,58 @@ function showBaito(id){
   baitoGames[id].open();
   window.scrollTo(0,0);
 }
+/* ---- destination unlocks (story gating) ----
+   After the opening only 街に行く shows. Finishing the Koji
+   tutorial battle (win or lose) opens 店に行く / バイトに行く;
+   beating a town rival other than Koji opens 峠に行く (see
+   showResult). Test mode (title テストモード, or the shop
+   toggle) shows everything. A newly opened place carries a
+   NEW badge until it is first visited; both the unlock and
+   the badge live in the save. */
+var DEST_LABELS={ shop:"店に行く", touge:"峠に行く", baito:"バイトに行く" };
+function destAllOpen(){ return testSession||state.freeMode; }
+function destUnlocked(place){
+  if(place==="town"||place==="menu") return true;
+  if(destAllOpen()) return true;
+  return !!state.unlocks[place];
+}
+function unlockDest(place){
+  if(state.unlocks[place]) return false;
+  state.unlocks[place]=true;
+  state.unlockNew[place]=true;
+  return true;
+}
+function renderCmdUnlocks(){
+  var btns=document.querySelectorAll("#mainCmds .cmd-btn[data-go]");
+  var firstVisible=null, selVisible=false;
+  for(var i=0;i<btns.length;i++){
+    var go=btns[i].getAttribute("data-go");
+    var open=destUnlocked(go);
+    btns[i].hidden=!open;
+    var badge=btns[i].querySelector(".new-badge");
+    if(badge) badge.hidden=!(open&&state.unlockNew[go]&&!destAllOpen());
+    if(open&&!firstVisible) firstVisible=btns[i];
+    if(open&&btns[i].classList.contains("sel")) selVisible=true;
+  }
+  if(firstVisible&&!selVisible){
+    for(var j=0;j<btns.length;j++) btns[j].classList.remove("sel");
+    firstVisible.classList.add("sel");
+  }
+}
 function showPlace(place){
   /* story: the first trip into town meets Koji instead of
      showing the rival list (test mode skips the story) */
   if(place==="town"&&storyKojiPending()){
     startKojiStory();
     return;
+  }
+  /* locked destinations are hidden, but guard anyway so a
+     stray navigation can never land on one early */
+  if(!destUnlocked(place)) place="menu";
+  /* first visit clears the NEW badge */
+  if(state.unlockNew[place]){
+    state.unlockNew[place]=false;
+    saveGame();
   }
   if(activeBaito&&baitoGames) baitoGames[activeBaito].close();
   activeBaito=null;
@@ -2372,7 +2552,7 @@ function showPlace(place){
   }
   if(place==="shop"){ oyajiFlash=null; renderParts(); renderTendency(); }
   if(place==="town"||place==="touge") renderHome();
-  if(onMenu) updateWallet();
+  if(onMenu){ updateWallet(); renderCmdUnlocks(); }
   window.scrollTo(0,0);
 }
 /* Story main screen: if the home / standing / face art cannot
@@ -2479,16 +2659,29 @@ function initHeroBlinker(id,extraBlocked,firstGap){
    face, so they only run while the expression is "normal"
    and never fight an expression change.
    Story scenes can drive it with:
-     setHeroFace("normal"|"surprise"|"sad"|"determined")
+     setHeroFace(expr)  any key of HERO_FACE_SRC
      startHeroTalk() / stopHeroTalk()
      showHeroLine("セリフ")  typewriter in the bottom window,
-                            mouth flaps while text appears   */
+                            mouth flaps while text appears
+   Manuscript lines pick an expression via DL("hero", text,
+   expr); blink / talk overlays only align with "normal", so
+   they stay off while an expression is showing. */
 var heroFaceExpr="normal";
 var HERO_FACE_SRC={
   normal:"assets/story/hero-face-normal.png",
   surprise:"assets/story/hero-face-surprise.png",
   sad:"assets/story/hero-face-sad.png",
-  determined:"assets/story/hero-face-determined.png"
+  determined:"assets/story/hero-face-determined.png",
+  angry:"assets/story/hero-face-angry.png",
+  laugh:"assets/story/hero-face-laugh.png",
+  cry:"assets/story/hero-face-cry.png",
+  smug:"assets/story/hero-face-smug.png",
+  embarrassed:"assets/story/hero-face-embarrassed.png",
+  happy:"assets/story/hero-face-happy.png",
+  scared:"assets/story/hero-face-scared.png",
+  confused:"assets/story/hero-face-confused.png",
+  sleepy:"assets/story/hero-face-sleepy.png",
+  serious:"assets/story/hero-face-serious.png"
 };
 var heroTalkTimer=null, heroLineTimer=null;
 function setHeroFace(expr){
@@ -2557,6 +2750,7 @@ function bindNav(){
   initStoryFallback();
   initFaceOverlayFallback();
   initHeroFaceBlink();
+  renderCmdUnlocks();
   var btns=document.querySelectorAll("[data-go]");
   for(var i=0;i<btns.length;i++){
     btns[i].addEventListener("click",function(){
@@ -2954,6 +3148,7 @@ function renderModeControls(){
     : "ONにすると、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（プリセットも使えます）。";
   $("testBadgeShop").hidden=!state.freeMode;
   $("testBadgeMenu").hidden=!state.freeMode;
+  renderCmdUnlocks(); /* test mode opens every destination */
   ["presetFull","presetZero","presetTouge","presetPeaky"].forEach(function(id){
     $(id).style.display=state.freeMode?"":"none";
   });
@@ -4124,12 +4319,7 @@ document.addEventListener("contextmenu",function(e){
   if(tougeHolding()||zeroGestureActive()) e.preventDefault();   /* long-press menu */
 });
 $("quitBtn").addEventListener("click",endRaceToHome);
-$("soundBtn").addEventListener("click",function(){
-  state.sound=!state.sound; saveGame();
-  this.textContent="音："+(state.sound?"ON":"OFF");
-  if(state.sound){ audioInit(); if(AC&&AC.state==="suspended")AC.resume(); }
-  else engineSound(0,false);
-});
+$("soundBtn").addEventListener("click",toggleSound);
 
 function showResult(rival, win, rankText, linesHtml, pre){
   engineSound(0,false);
@@ -4141,6 +4331,22 @@ function showResult(rival, win, rankText, linesHtml, pre){
   var first = pre ? pre.first : (win && !state.cleared[rival.id]);
   if(!pre&&first){ state.cleared[rival.id]=true; state.wallet+=rival.reward; saveGame(); }
   var walletAfter = pre ? pre.wallet : state.wallet;
+  /* destination unlocks: finishing the Koji tutorial battle
+     (win or lose -- he is the practice opponent, and the shop
+     / baito are how you get stronger for the rematch) opens
+     店 / バイト; beating a town rival other than Koji opens
+     峠. Test sessions never write story progress. */
+  var unlockedNow=[];
+  if(!testSession){
+    if(rival.id==="koji"){
+      if(unlockDest("shop")) unlockedNow.push("shop");
+      if(unlockDest("baito")) unlockedNow.push("baito");
+    }
+    if(win&&rival.mode==="zero"&&rival.id!=="koji"){
+      if(unlockDest("touge")) unlockedNow.push("touge");
+    }
+    if(unlockedNow.length) saveGame();
+  }
   var box=$("resultBox");
   box.className="result show"+(win?"":" lose");
   box.innerHTML = '<div class="result-card"><div class="checker"></div>'
@@ -4151,6 +4357,12 @@ function showResult(rival, win, rankText, linesHtml, pre){
     + (first ? '<div class="rewardline">初回報酬 <span class="countup" data-val="'+rival.reward+'" data-yen="1">0円</span> ゲット！（所持金 <span class="countup" data-val="'+walletAfter+'" data-yen="1">0円</span>）</div>'
              : (win ? '<div class="rewardline" style="color:var(--sub)">報酬は初回のみ</div>' : ''))
     + (win && rival.boss ? '<p class="quote" style="color:var(--yellow)">富谷エリア制覇！ 次は泉・仙台方面へ――（試作はここまで）</p>' : '')
+    + (unlockedNow.length
+        ? '<div class="unlockline">行き先が増えた！'
+          + unlockedNow.map(function(p){
+              return "「"+DEST_LABELS[p]+"」"; }).join("")
+          + 'が解放された！</div>'
+        : '')
     + '<div class="btns"><button type="button" class="btn-retry" id="btnRetry">もう一回</button>'
     + '<button type="button" class="btn-back" id="btnBack">ライバル選択へ</button></div>'
     + '<div class="car-wrap'+(rival.mode==="touge"?" rear":"")+'" id="resultCar" data-brake="'+state.tune.brake+'">'
@@ -9206,7 +9418,12 @@ document.getElementById("backBtn").addEventListener("click",function(){ showPlac
    drag race at each step. Test mode never triggers story. */
 var testSession=false;
 var storyDlg=null;
-function DL(w,t,e,n){ return { w:w, t:t, e:e||"", n:n||"" }; }
+/* cue: optional staging cue fired when the line's first page
+   shows -- "stand" reveals the stage standing sprite,
+   "face" reveals the enemy face window */
+function DL(w,t,e,n,cue){
+  return { w:w, t:t, e:e||"", n:n||"", cue:cue||"" };
+}
 function heroDisplayName(){ return state.heroName||"主人公"; }
 function storyText(t){
   return String(t).split("主人公").join(heroDisplayName());
@@ -9230,65 +9447,66 @@ var STORY_OPENING=[
   DL("tw","うーん・・・","troubled","？？？"),
   DL("tw","ちょっとかけなおすわ。","flat","？？？"),
   DL("nar","ガチャ","clear"),
-  DL("hero","・・・電話が切れた。\nなんだったんだ放課後の魔術師（仮）！\n俺の妻子は一体どこに行ってしまったというんだ！"),
-  DL("hero","それはそうと情報がないからゲームでもしているか！"),
+  DL("hero","・・・電話が切れた。\nなんだったんだ放課後の魔術師（仮）！\n俺の妻子は一体どこに行ってしまったというんだ！","confused"),
+  DL("hero","それはそうと情報がないからゲームでもしているか！","happy"),
   DL("nar","３時間後・・・"),
   DL("nar","プルルルル・・・プルルルル・・・プルルルル・・・\nプルルルル・・・プルルルル・・・"),
-  DL("hero","はいはい。もしもーし"),
+  DL("hero","はいはい。もしもーし","sleepy"),
   DL("tw","遅い！電話出るの遅い！いないのかなと思っちゃったじゃん！","angry","？？？"),
-  DL("hero","あ。ごめん。ゲームに夢中になっちゃって。\nまじでごめん。\nまじでごめんね wow wow まじでごめんね","sad"),
+  DL("hero","あ。ごめん。ゲームに夢中になっちゃって。\nまじでごめん。\nまじでごめんね wow wow まじでごめんね","embarrassed"),
   DL("tw","いや急にSixTONESの楽曲「マイオンリー」の印象的なフレーズの空耳を歌いださないで？\nほんとしっかりしてほしい。\nじゃあ本題ね？","troubled","？？？"),
   DL("tw","クックックッ・・・\nお前の妻と息子はさらった。","grin","？？？"),
-  DL("hero","えっ！そこから？初めからやり直しなの？\nめんどくさっ！"),
+  DL("hero","えっ！そこから？初めからやり直しなの？\nめんどくさっ！","angry"),
   DL("tw","クックックッ・・・\nお前の妻と息子はさらった。","grin","？？？"),
-  DL("hero","え。あ、あー。\nおまえは一体誰だ！"),
+  DL("hero","え。あ、あー。\nおまえは一体誰だ！","confused"),
   DL("tw","クックックッ・・・\n私の名か。そうだな。\n仮に夕闇の貴公子、ミスタートワイライトとでも名乗っておこうか","grin"),
   DL("hero","えっ","surprise"),
   DL("hero","えっ・・・","surprise"),
-  DL("hero","もう一回いい？"),
+  DL("hero","もう一回いい？","confused"),
   DL("tw","えっ\nいや、だから、夕闇の貴公子、ミスタートワイライト・・・","stunned"),
-  DL("hero","うわー。聞き間違いじゃなかったかー\nちょっと、引くほどダサいわ・・・\n共感性羞恥でこっちまで恥ずかしくなってきた。\n考えてそれってまじなのかぁ・・・"),
+  DL("hero","うわー。聞き間違いじゃなかったかー\nちょっと、引くほどダサいわ・・・\n共感性羞恥でこっちまで恥ずかしくなってきた。\n考えてそれってまじなのかぁ・・・","smug"),
   DL("tw","・・・うるさいうるさいうるさあああああい！\nいいの！もう俺は夕闇の貴公子でいいの！\nていうか人のセンスに文句言うのって人としてどうかと思う！\nそういう時代遅れの感性こそダサいんじゃないかなって思いますけどおおおおお！","shout"),
-  DL("hero","うるさっ！声でかっ！\nもういいよそれで。"),
-  DL("hero","・・・それで、つま子と息子は無事なんだろうな？","determined"),
+  DL("hero","うるさっ！声でかっ！\nもういいよそれで。","angry"),
+  DL("hero","・・・それで、つま子と息子は無事なんだろうな？","serious"),
   DL("tw","クックックッ・・・\nもちろん無事だとも。ほら\n「あなたっ！私は無事よ！」\n「パパー。助けてー」","grin"),
-  DL("hero","つま子！息子！\n・・・クッ！夕闇の貴公子！貴様一体何が目的なんだっ！","determined"),
+  DL("hero","つま子！息子！\n・・・クッ！夕闇の貴公子！貴様一体何が目的なんだっ！","angry"),
   DL("tw","は？\nゆうやみのきこうし・・？\n・・・・・・あっ私の事か。","stunned"),
   DL("tw","クックックッ・・・\n私の目的を知りたければまずは公道バトルで富谷エリアのボス「モヒカンの浩二」を倒すことだな。","grin"),
-  DL("hero","待って。\n急に過多。\n情報過多。\n公道バトルとかモヒカンの浩二とか誰でも知ってる情報みたいに言い出すの怖っ","surprise"),
-  DL("hero","自他の境界線だいじょぶそ？"),
+  DL("hero","待って。\n急に過多。\n情報過多。\n公道バトルとかモヒカンの浩二とか誰でも知ってる情報みたいに言い出すの怖っ","scared"),
+  DL("hero","自他の境界線だいじょぶそ？","smug"),
   DL("tw","クックックッ・・・\n私からのヒントは以上だ。検討を祈る","grin"),
   DL("nar","ガチャ","clear"),
   DL("nar","電話は唐突に切れた。\n突如崩れ落ちた日常。愛する妻と息子を奪われた主人公は途方に暮れた。"),
   DL("nar","だが、立ち止まっている暇はない。\nここから主人公の長い旅が始まるのであった"),
   DL("card","第1章　旅の始まり"),
   DL("nar","電話が切れて数刻の後、主人公はおもむろにどこかに電話を掛けた。"),
-  DL("hero","あ、ども。お疲れ様です。\n突然の話で恐縮ですが仕事辞めます。今日で辞めます。"),
-  DL("hero","え？いくらなんでも急すぎるぞバッカモーン！ですって？\nそんなこと言われたってしょうがないんだよ！ぼくだって好き好んでこんなことしてるわけじゃないんだから！"),
-  DL("hero","え？とりあえず理由を話してみなさいですって？\n理由を話したところでどうせ信じてくれないじゃないか！\nぼくだっていつもいたずらばっかりしているわけじゃないんだよ！"),
-  DL("hero","え？バッカモーン！頭を冷やしなさい！ですって？\nもういいよ！ふんだ！"),
+  DL("hero","あ、ども。お疲れ様です。\n突然の話で恐縮ですが仕事辞めます。今日で辞めます。","serious"),
+  DL("hero","え？いくらなんでも急すぎるぞバッカモーン！ですって？\nそんなこと言われたってしょうがないんだよ！ぼくだって好き好んでこんなことしてるわけじゃないんだから！","embarrassed"),
+  DL("hero","え？とりあえず理由を話してみなさいですって？\n理由を話したところでどうせ信じてくれないじゃないか！\nぼくだっていつもいたずらばっかりしているわけじゃないんだよ！","cry"),
+  DL("hero","え？バッカモーン！頭を冷やしなさい！ですって？\nもういいよ！ふんだ！","angry"),
   DL("nar","ガチャッ"),
-  DL("hero","ふう。とりあえずい仕事は辞める事が出来た。決して辞めたかったから辞めたわけじゃない。緊急事態だから仕方ないんだ。俺だって本当は辞めたくなかった。無念だ。"),
-  DL("hero","それにしても磯野課長怒ってたなぁ"),
-  DL("hero","さて。これからどうしたらいいんだろう？\n何をしたらいいのかさっぱり分かんないな。\nそうだ。こういう時はAIに聞こう。"),
-  DL("hero","おいAIジェーン。「公道バトルでモヒカンの浩二を倒せって言われたんだけど、どういうこと？」"),
+  DL("hero","ふう。とりあえずい仕事は辞める事が出来た。決して辞めたかったから辞めたわけじゃない。緊急事態だから仕方ないんだ。俺だって本当は辞めたくなかった。無念だ。","smug"),
+  DL("hero","それにしても磯野課長怒ってたなぁ","sad"),
+  DL("hero","さて。これからどうしたらいいんだろう？\n何をしたらいいのかさっぱり分かんないな。\nそうだ。こういう時はAIに聞こう。","confused"),
+  DL("hero","おいAIジェーン。「公道バトルでモヒカンの浩二を倒せって言われたんだけど、どういうこと？」","serious"),
   DL("jane","公道バトルとは車で特定の相手と戦うことです。直線状で速度を競うドラッグレースとコーナーリングの技を競う峠アタックとがあります。"),
   DL("jane","モヒカンの浩二は富谷エリアにいる強敵で、一人目に倒すべき相手です。モヒカンの浩二に会う為には、まずは街に行ってみましょう。"),
-  DL("hero","さっすが。最近のAIはなんでも知ってるなあ\nそれじゃあ街に行ってみるか")
+  DL("hero","さっすが。最近のAIはなんでも知ってるなあ\nそれじゃあ街に行ってみるか","happy")
 ];
 /* --- manuscript: meeting Koji in town --- */
 var STORY_KOJI_MEET=[
-  DL("hero","街に来てみたはいいけど当然人がいっぱいで人探し大変じゃないかな・・\nと思ったらいたー！モヒカンのいかつい人いたー！あれは間違いなく浩二ー！","surprise"),
-  DL("koji","ん？なんだおめえ？俺の事ジロジロ見やがって、喧嘩売ってんのかぁ？","surprise"),
+  DL("hero","街に来てみたはいいけど当然人がいっぱいで人探し大変じゃないかな・・","confused"),
+  DL("hero","と思ったらいたー！モヒカンのいかつい人いたー！あれは間違いなく浩二ー！","surprise","","stand"),
+  DL("koji","ん？なんだおめえ？俺の事ジロジロ見やがって、喧嘩売ってんのかぁ？","surprise","","face"),
   DL("hero","いえね。あなたを倒せと夕闇の貴公子さんに言われましてね。ここに来ただけなんです"),
   DL("koji","グヘヘ。ということはお前が主人公か。グヘヘ。待ってたぜ。\nおまえの妻と子のことを知りたければ俺を倒すんだな！","laugh"),
-  DL("hero","あれよあれよとストーリーが進んでいくなぁ\nこれには長文が読めないと言われているZ世代もニッコリ。"),
-  DL("hero","いえ、でも倒せって言われても何をしたらいいか分からないのですが"),
+  DL("hero","あれよあれよとストーリーが進んでいくなぁ\nこれには長文が読めないと言われているZ世代もニッコリ。","laugh"),
+  DL("hero","いえ、でも倒せって言われても何をしたらいいか分からないのですが","confused"),
   DL("koji","バトルと言えばこれだぁ！","laugh"),
   DL("card","ドラッグレース"),
-  DL("hero","ドラッグレース・・・というと、真っすぐ走るやつ？","surprise"),
+  DL("hero","ドラッグレース・・・というと、真っすぐ走るやつ？","confused"),
   DL("koji","その真っすぐ走るやつで正解だぁ\nさあ、理解したところで早速勝負といくぜえ！","laugh"),
-  DL("hero","これを理解したと見なすなんてあなた業務レクチャーに向いてないってよく言われない？\nでもまあとりあえずやってみるか！")
+  DL("hero","これを理解したと見なすなんてあなた業務レクチャーに向いてないってよく言われない？\nでもまあとりあえずやってみるか！","smug")
 ];
 /* --- Koji tutorial, wording matched to the real controls:
    touch to start the lights, keep the ball in the green
@@ -9307,26 +9525,26 @@ function kojiTutorialStage(stage,dynLine){
     :/ラッキーパンチ|ビギナーズラック/.test(dynLine||"")?"sad":"";
   if(stage===0) return [
     DL("koji","グヘヘ。おまえはドラッグレースが初めてみたいだからなあ\n親切な俺様がちょっくら教えてやるよ","laugh"),
-    DL("hero","クッ\n馬鹿にしやがってぇ","determined"),
+    DL("hero","クッ\n馬鹿にしやがってぇ","angry"),
     DL("koji","まずはスタートだ！画面に触れると信号が始まる。触れたまま、緑の円の中に丸い点をキープし続けやがれ。点が中心に近いほどエンジンの回転数がサイコーな状態だぜ"),
     DL("koji","信号が緑になった瞬間に指を離せば爆速スタートだ！\nビビって緑の前に離しちまったらフライングで、その分遅れてのんびりスタートになっちまうから気をつけな？グヘヘヘヘヘッ！","laugh"),
-    DL("hero","口は悪いけどすっごい丁寧に教えてくれるなモヒカンの浩二")
+    DL("hero","口は悪いけどすっごい丁寧に教えてくれるなモヒカンの浩二","happy")
   ];
   if(stage===1) return [
     DL("koji","グヘヘ\n"+dynLine,dynExpr),
     DL("koji","さて、ここからが本番だぜぇ。走り出すと画面下のゲージの針が右へ上がっていく。針が右端のゾーンに来たら、ジャストのタイミングで画面をタップしな（1回目だ）"),
     DL("koji","すると針が左へ戻っていくから、左端のゾーンに来たらもう一度タップだ（2回目）。これでギアチェンジ完了だぜ"),
     DL("koji","どっちのタップもゾーンの中心に近いほど判定が上がる。NICE、GOOD、PERFECTだ。判定がいいほど加速が伸びるぜ。ゾーンを外すとミスで失速するからな？"),
-    DL("hero","なんのつもりでこんなに親切なんだモヒカンの浩二")
+    DL("hero","なんのつもりでこんなに親切なんだモヒカンの浩二","confused")
   ];
   if(stage===2) return [
     DL("koji","グヘヘ\n"+dynLine,dynExpr),
     DL("koji","ここから気を抜くんじゃねえぞぉ。ギアが上がるたびに同じだ。針が右端のゾーンでタップ、戻って左端のゾーンでタップ。この2段階をゴールまで繰り返しやがれ！"),
-    DL("hero","丁寧にありがとうねぇ")
+    DL("hero","丁寧にありがとうねぇ","happy")
   ];
   return [
     DL("koji","グヘヘ\n"+dynLine,dynExpr),
-    DL("hero","本当にありがとうねぇ")
+    DL("hero","本当にありがとうねぇ","laugh")
   ];
 }
 function kojiLaunchLine(r){
@@ -9381,6 +9599,10 @@ function startKojiStory(){
   rivalMode="zero";
   startDialogue(STORY_KOJI_MEET,{
     backdrop:"dim", scene:"koji-town", enemy:"koji",
+    /* staged entrance: town only at first, Koji's standing
+       sprite on 「と思ったらいたー！」, his face window from
+       his first line (manuscript cues) */
+    enemyStaged:true, standStaged:true,
     onEnd:function(){
       state.story.kojiMet=true;
       saveGame();
@@ -9421,6 +9643,9 @@ function storyFaceFallback(img){
 /* typewriter pace: ms per character (was 24, now ~1.75x
    slower so lines are easier to follow) */
 var STORY_CHAR_MS=42;
+/* narration right before a chapter card types slower, so the
+   monologue lands before the title takes over */
+var STORY_CHAR_MS_SLOW=78;
 /* Split each manuscript entry at its newlines into one
    page per line. Speaker, expression and name carry over
    to every page, so faces stay put while only the text
@@ -9433,9 +9658,16 @@ function expandStoryPages(messages){
       return s.length>0;
     });
     if(!parts.length) parts=[""];
-    parts.forEach(function(part){
-      pages.push({ w:m.w, t:part, e:m.e, n:m.n });
+    parts.forEach(function(part,pi){
+      pages.push({ w:m.w, t:part, e:m.e, n:m.n,
+                   cue:pi===0?m.cue:"" });
     });
+  });
+  /* the run of narration pages directly before a card is
+     the pre-title monologue: type it slower */
+  pages.forEach(function(p,i){
+    if(p.w!=="card") return;
+    for(var j=i-1;j>=0&&pages[j].w==="nar";j--) pages[j].slow=true;
   });
   return pages;
 }
@@ -9445,18 +9677,28 @@ function startDialogue(messages,opts){
   storyDlg={
     msgs:expandStoryPages(messages), i:-1, typing:false, fullText:"",
     timer:null, talkTimer:null, blinkTimer:null,
-    enemyWho:opts.enemy||"", enemyExpr:"",
-    enemyName:opts.enemy&&STORY_ENEMY[opts.enemy]
+    enemyWho:opts.enemyStaged?"":(opts.enemy||""), enemyExpr:"",
+    enemyPending:opts.enemyStaged?(opts.enemy||""):"",
+    enemyName:!opts.enemyStaged&&opts.enemy&&STORY_ENEMY[opts.enemy]
       ?STORY_ENEMY[opts.enemy].name:"",
+    scene:opts.scene||"",
+    cardSeq:null, cardTimers:[],
     onEnd:opts.onEnd||null, skipArmUntil:0, skipTimer:null
   };
+  resetStoryCard();
   ov.className="show "+(opts.backdrop==="black"?"black":"dim")
     +(opts.sides==="battle"?" battle-sides":"");
   /* central town window only for the Koji meeting; if its
      art failed to load, fall back to the plain dimmed
      dialogue over the menu */
   $("storyStage").hidden=opts.scene!=="koji-town"||storyStageFailed;
+  $("storyStageStand").classList.toggle("stand-hidden",
+    !!opts.standStaged);
   disarmStorySkip();
+  syncSoundButtons();
+  /* scenes start from a tap (name submit, 街に行く, race
+     events), so this is inside the autoplay allowance */
+  audioInit(); if(AC&&AC.state==="suspended") AC.resume();
   engineSound(0,false);
   /* preload the faces this scene uses, so swaps never flash;
      a missing file (not yet uploaded) just leaves the name
@@ -9464,7 +9706,12 @@ function startDialogue(messages,opts){
   ["twilight-grin","twilight-stunned","twilight-angry",
    "twilight-troubled","twilight-shout","twilight-flat",
    "koji-face","koji-face-laugh","koji-face-surprise",
-   "koji-face-sad","koji-stand"].forEach(function(n){
+   "koji-face-sad","koji-stand",
+   "hero-face-normal","hero-face-surprise","hero-face-sad",
+   "hero-face-determined","hero-face-angry","hero-face-laugh",
+   "hero-face-cry","hero-face-smug","hero-face-embarrassed",
+   "hero-face-happy","hero-face-scared","hero-face-confused",
+   "hero-face-sleepy","hero-face-serious"].forEach(function(n){
     var im=new Image(); im.src="assets/story/"+n+".png";
   });
   showStoryMessage();
@@ -9522,6 +9769,88 @@ function scheduleStoryBlink(){
     },heroBlinkClosedMs());
   },900+Math.random()*1200);
 }
+/* ---- chapter title card sequence ----
+   Any DL("card", ...) page plays the same staging, so future
+   chapters only add a card line to the manuscript:
+   scene fades to black (0.7s) -> title fades in large at
+   center (0.9s) -> hold (1.6s) -> title fades out (0.7s)
+   -> a beat of black (0.5s) -> next line fades in.
+   A tap skips the rest of the sequence, but taps in the
+   first 0.65s are ignored so the tap that advanced into
+   the card (or a double-tap) cannot blow straight past it.
+   "第◯章　タイトル" splits into a small chapter label over
+   the big title; other cards show as one big line. */
+function resetStoryCard(){
+  var fade=$("storyFade"), card=$("storyCard");
+  if(fade) fade.className="";
+  if(card) card.className="story-card";
+}
+function clearCardTimers(){
+  var d=storyDlg; if(!d) return;
+  d.cardTimers.forEach(function(t){ clearTimeout(t); });
+  d.cardTimers=[];
+}
+function cardAfter(ms,fn){
+  var d=storyDlg;
+  d.cardTimers.push(setTimeout(function(){
+    if(storyDlg===d&&d.cardSeq) fn();
+  },ms));
+}
+function startCardSequence(m){
+  var d=storyDlg;
+  var text=storyText(m.t);
+  var split=text.match(/^(第[^章\s　]+章)[\s　]+(.+)$/);
+  var chapter=$("storyCardChapter");
+  chapter.hidden=!split;
+  chapter.textContent=split?split[1]:"";
+  $("storyCardTitle").textContent=split?split[2]:text;
+  d.typing=false; d.fullText="";
+  if(heroReducedMotion()){
+    /* no staging: plain card, tap to continue */
+    $("storyMsgWin").hidden=true;
+    $("storyHeroFace").hidden=true;
+    $("storyEnemyFace").hidden=true;
+    $("storyStage").hidden=true;
+    $("storyCard").className="story-card show in";
+    return;
+  }
+  d.cardSeq={ guardUntil:Date.now()+650 };
+  /* fade the current scene out to black */
+  $("storyFade").className="show";
+  cardAfter(750,function(){
+    $("storyMsgWin").hidden=true;
+    $("storyHeroFace").hidden=true;
+    $("storyEnemyFace").hidden=true;
+    $("storyStage").hidden=true;
+    var card=$("storyCard");
+    card.className="story-card show";
+    void card.offsetWidth; /* reflow so the fade-in runs */
+    card.classList.add("in");
+    cardAfter(900+1600,function(){
+      card.classList.add("out");
+      cardAfter(750+500,function(){ endCardSequence(false); });
+    });
+  });
+}
+function endCardSequence(skipped){
+  var d=storyDlg; if(!d||!d.cardSeq) return;
+  clearCardTimers();
+  d.cardSeq=null;
+  $("storyCard").className="story-card";
+  /* next line starts under the black, then the black lifts;
+     a tap-skip lifts it faster */
+  var fade=$("storyFade");
+  fade.className="show"+(skipped?" fast":"");
+  showStoryMessage();
+  if(!storyDlg){ resetStoryCard(); return; }
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      /* a following card keeps the black for its own staging */
+      if(storyDlg&&storyDlg.cardSeq) return;
+      fade.className=skipped?"fast":"";
+    });
+  });
+}
 function showStoryMessage(){
   var d=storyDlg; if(!d) return;
   d.i++;
@@ -9532,16 +9861,19 @@ function showStoryMessage(){
   stopStoryTalk();
   $("storyNext").classList.remove("show");
   if(m.w==="card"){
-    card.classList.add("show");
-    $("storyCardText").textContent=storyText(m.t);
-    win.hidden=true;
-    heroBox.hidden=true; enemyBox.hidden=true;
-    d.typing=false; d.fullText="";
-    $("storyNext").classList.add("show");
+    startCardSequence(m);
     return;
   }
-  card.classList.remove("show");
+  card.className="story-card";
   win.hidden=false;
+  /* the town stage returns after a card hid it */
+  $("storyStage").hidden=d.scene!=="koji-town"||storyStageFailed;
+  /* staging cues: reveal the standing sprite / face window */
+  if(m.cue==="stand")
+    $("storyStageStand").classList.remove("stand-hidden");
+  if(m.cue==="face"&&d.enemyPending){
+    d.enemyWho=d.enemyPending; d.enemyPending="";
+  }
   if(m.e==="clear"){ d.enemyWho=""; d.enemyName=""; }
   if(STORY_ENEMY[m.w]){
     d.enemyWho=m.w;
@@ -9607,8 +9939,9 @@ function showStoryMessage(){
     shown++;
     textEl.textContent=chars.slice(0,shown).join("");
     textEl.scrollTop=textEl.scrollHeight;
+    voiceBlip(m.w,chars[shown-1]);
     if(shown>=chars.length) completeStoryLine();
-  },STORY_CHAR_MS);
+  },m.slow?STORY_CHAR_MS_SLOW:STORY_CHAR_MS);
 }
 function completeStoryLine(){
   var d=storyDlg; if(!d) return;
@@ -9621,7 +9954,15 @@ function completeStoryLine(){
 }
 function advanceDialogue(){
   var d=storyDlg; if(!d) return;
+  /* taps are the user gesture that unlocks WebAudio */
+  audioInit(); if(AC&&AC.state==="suspended") AC.resume();
   disarmStorySkip();
+  if(d.cardSeq){
+    /* tap skips the title staging, once the guard passes */
+    if(Date.now()<d.cardSeq.guardUntil) return;
+    endCardSequence(true);
+    return;
+  }
   if(d.typing){ completeStoryLine(); return; }
   showStoryMessage();
 }
@@ -9631,9 +9972,10 @@ function finishDialogue(skipped){
   stopStoryTalk();
   stopStoryBlink();
   if(d.skipTimer) clearTimeout(d.skipTimer);
+  clearCardTimers();
   storyDlg=null;
   $("storyOverlay").className="";
-  $("storyCard").classList.remove("show");
+  resetStoryCard();
   $("storyStage").hidden=true;
   if(d.onEnd) d.onEnd(skipped);
 }
@@ -9641,17 +9983,28 @@ var storyStageFailed=false;
 function initDialogue(){
   storyFaceFallback($("storyHeroTalk"));
   storyFaceFallback($("storyHeroBlink"));
-  /* town stage art missing (not yet uploaded): hide the
-     central window and keep the conventional dialogue */
-  ["storyStageBg","storyStageStand"].forEach(function(id){
-    var im=$(id);
-    function fail(){
-      storyStageFailed=true;
-      $("storyStage").hidden=true;
+  /* town stage art missing (not yet uploaded): the bg falls
+     back to the menu scenery; if the standing sprite is
+     missing too, hide the central window and keep the
+     conventional dialogue */
+  var stageBg=$("storyStageBg");
+  function bgFail(){
+    if(stageBg.getAttribute("src")!=="assets/menu-bg-tomiya.png"){
+      stageBg.src="assets/menu-bg-tomiya.png";
+      return;
     }
-    im.addEventListener("error",fail);
-    if(im.complete&&im.naturalWidth===0) fail();
-  });
+    storyStageFailed=true;
+    $("storyStage").hidden=true;
+  }
+  stageBg.addEventListener("error",bgFail);
+  if(stageBg.complete&&stageBg.naturalWidth===0) bgFail();
+  var stageStand=$("storyStageStand");
+  function standFail(){
+    storyStageFailed=true;
+    $("storyStage").hidden=true;
+  }
+  stageStand.addEventListener("error",standFail);
+  if(stageStand.complete&&stageStand.naturalWidth===0) standFail();
   $("storyEnemyImg").addEventListener("error",function(){
     /* a missing Koji expression falls back to his normal
        face; only if that is missing too does the window
@@ -9665,8 +10018,11 @@ function initDialogue(){
   });
   $("storyOverlay").addEventListener("click",function(e){
     if(e.target&&e.target.closest
-       &&e.target.closest("#storySkip")) return;
+       &&e.target.closest("#storySkip,#storySound")) return;
     advanceDialogue();
+  });
+  $("storySound").addEventListener("click",function(){
+    toggleSound();
   });
   $("storySkip").addEventListener("click",function(){
     if(!storyDlg) return;
@@ -9685,7 +10041,8 @@ function initDialogue(){
   });
   document.addEventListener("keydown",function(e){
     if(!storyDlg) return;
-    if(document.activeElement===$("storySkip")) return;
+    if(document.activeElement===$("storySkip")
+       ||document.activeElement===$("storySound")) return;
     if(e.key==="Enter"||e.key===" "){
       e.preventDefault();
       advanceDialogue();
@@ -9838,7 +10195,7 @@ function initTitle(){
 }
 
 /* ================= init ================= */
-$("soundBtn").textContent="音："+(state.sound?"ON":"OFF");
+syncSoundButtons();
 bindTuning();
 bindNav();
 renderHome();
