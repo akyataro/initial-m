@@ -2152,9 +2152,9 @@
     <button type="button" data-bid="again">もう一回配達する</button>
     <button type="button" data-bid="backBtn" class="baito-back-main">メインに戻る</button>
   </div>
-  <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで）。<br>
+  <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで。テストモードは上限なし）。<br>
   狙いはポストだけ。金色ポストは3倍、追い抜いていく犬の前に投げるとボーナス。上空の燕にくわえさせてもボーナス。<br>
-  新聞を地面に落とすと連続ボーナスが消え、給料から差し引かれます。</div>
+  新聞を地面に落とすと連続ボーナスが消え、給料から差し引かれます。10部以上落とすと給料は0円です。</div>
     </section>
     <section class="baito-game" id="baito-pit" aria-label="ピット作業バイト" style="display:none">
       <p class="baito-sub">表示される矢印の方向にスワイプしてタイヤ交換。最後はトルクを決めよう</p>
@@ -2182,7 +2182,7 @@
     <button type="button" data-bid="again">もう一回作業する</button>
     <button type="button" data-bid="backBtn" class="baito-back-main">メインに戻る</button>
   </div>
-  <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで）。<br>
+  <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで。テストモードは上限なし）。<br>
   ナットは矢印の方向にスワイプ。サビナットは2回、金色ナットは3〜5回矢印が出ます。間違えると連続が消えて給料から引かれます。ナット1つごとに制限時間があり、過ぎると罰金です。</div>
     </section>
     <section class="baito-game" id="baito-post" aria-label="郵便仕分けバイト" style="display:none">
@@ -2218,7 +2218,7 @@
     <button type="button" data-bid="again">もう一回仕分ける</button>
     <button type="button" data-bid="backBtn" class="baito-back-main">メインに戻る</button>
   </div>
-  <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで）。<br>
+  <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで。テストモードは上限なし）。<br>
   ルールは途中で変わります。金色ハガキはボーナス。間違えると給料から引かれます。</div>
     </section>
     <section class="baito-game" id="baito-burger" aria-label="バーガーショップ販売バイト" style="display:none">
@@ -2257,7 +2257,7 @@
     <button type="button" data-bid="again">もう一回接客する</button>
     <button type="button" data-bid="backBtn" class="baito-back-main">メインに戻る</button>
   </div>
-  <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで）。<br>
+  <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで。テストモードは上限なし）。<br>
   メニューは3×3の9種類。お客が指定したメニューが1つずつ順番に光るので、覚えて光った順番通りにタップ。合っていれば接客完了。間違えたらその時点でそのお客の対応は終了で減点。バーは制限時間全体を表します。高単価ほど品数が増えて光る時間が短くなります。</div>
     </section>
   </div>
@@ -3063,8 +3063,11 @@ function baitoLinkedMode(){
      table. Connect mode has no baito at all (salary only).
      Test mode pays the same unlinked table as the story
      (2026-12-31 request), so no mode uses the linked table
-     for now; the daily cap (BAITO_DAILY_CAP) is likewise
-     the same in test as in the story. */
+     for now. The daily cap (BAITO_DAILY_CAP) does not block
+     pay in test mode, though: a test save that had already
+     reached the cap kept paying 0 yen even after the pay
+     table was fixed, so test runs always pay the story
+     amount and only the story keeps the daily cap. */
   return false;
 }
 var state = {
@@ -3829,9 +3832,11 @@ function applySave(d){
 
 /* ================= baito (part-time minigames) =================
    Unlinked rates (story and test alike): one run pays roughly
-   up to 5,500 yen at the normal tier, and all baito together
-   pay at most 6,000 yen per day in both modes. The daily
-   total lives in the save so the cap holds
+   up to 5,500 yen at the normal tier. In the story all baito
+   together pay at most 6,000 yen per day; test mode pays the
+   same amount per run with no daily cap, so checking a job
+   never runs into a save that already hit the cap. The daily
+   total lives in the save so the story cap holds
    across reloads; awardBaitoPay is the only place baito pay
    reaches the wallet, and each minigame calls it exactly once
    from its finish(). */
@@ -3841,7 +3846,22 @@ function baitoTodayTotal(){
     ? state.baitoDaily.total : 0;
 }
 function baitoRemaining(){
+  /* test mode: no daily cap, a run always pays in full */
+  if(gameMode==="test") return Infinity;
   return Math.max(0,BAITO_DAILY_CAP-baitoTodayTotal());
+}
+/* result-screen line about the daily cap, shared by all
+   four jobs so test mode never claims a 6,000 yen cap */
+function baitoCapDetail(award,pay){
+  if(gameMode==="test")
+    return "本日のバイト収入 合計"
+      +award.todayTotal.toLocaleString("ja-JP")
+      +"円（テストモードは1日上限なし）";
+  return award.capped
+    ? "本日のバイト上限6,000円のため、本来の給料"
+      +pay.toLocaleString("ja-JP")+"円から減額されています"
+    : "本日のバイト収入 合計"
+      +award.todayTotal.toLocaleString("ja-JP")+"円／上限6,000円";
 }
 function baitoWallet(){ return state.wallet; }
 function awardBaitoPay(pay){
@@ -4555,10 +4575,13 @@ function showPlace(place){
   if(place==="baito"){
     $("menuPrompt").textContent="どのバイトに行きますか？";
     capNote.hidden=false;
-    capNote.textContent="本日のバイト収入 "+yen(baitoTodayTotal())
-      +"／上限"+yen(BAITO_DAILY_CAP)
-      +(baitoRemaining()<=0?"（今日はもう給料が出ません）"
-                            :"（あと"+yen(baitoRemaining())+"稼げます）");
+    capNote.textContent=gameMode==="test"
+      ? "本日のバイト収入 "+yen(baitoTodayTotal())
+        +"（テストモードは1日上限なし・ストーリーと同額）"
+      : "本日のバイト収入 "+yen(baitoTodayTotal())
+        +"／上限"+yen(BAITO_DAILY_CAP)
+        +(baitoRemaining()<=0?"（今日はもう給料が出ません）"
+                              :"（あと"+yen(baitoRemaining())+"稼げます）");
   }else if(place==="menu"){
     $("menuPrompt").textContent="どこに行きますか？";
     capNote.hidden=true;
@@ -12214,17 +12237,24 @@ function finish(){
   if(s<45) pay=Math.round(pay*0.35/50)*50;
   var penalty=state.dropped*penaltyUnit();
   pay=Math.max(0,pay-penalty);
+  /* dropping 10 or more papers: no pay at all, whatever
+     the score, and the rank spot says so instead */
+  var fired=state.dropped>=10;
+  if(fired) pay=0;
   var award=awardBaitoPay(pay);
   wallet=baitoWallet();
   var acc=state.throws?Math.round(state.delivered/state.throws*100):0;
-  document.getElementById("rank").textContent=rank;
+  var rankEl=document.getElementById("rank");
+  rankEl.textContent=fired?"もう来ないでね":rank;
+  rankEl.style.fontSize=fired?"34px":"";
   document.getElementById("pay").textContent="給料 +"+award.paid.toLocaleString("ja-JP")+"円";
   document.getElementById("detail").innerHTML=
     TIERS[state.tier].name+"（給料 ×"+TIERS[state.tier].multi+"）<br>配達 "+state.delivered+"件・犬ボーナス "+state.dogBonus+"回・燕ボーナス "+state.swallowBonus+"回／ 最大 "+state.maxCombo+"連続<br>落とした新聞 "+state.dropped+"部（-"+penalty.toLocaleString("ja-JP")+"円）<br>"+
     "投げた新聞 "+state.throws+"部・命中率 "+acc+"% ／ "+state.points+"点<br>"+
-    (rank==="S"?"「配達のプロだ！」チップ込み":rank==="A"?"「助かるよ、ありがとう」":
+    (fired?"新聞を10部以上落としたので、給料は0円です":
+     rank==="S"?"「配達のプロだ！」チップ込み":rank==="A"?"「助かるよ、ありがとう」":
      rank==="B"?"「まあ、こんなもんか」":rank==="C"?"「何軒か届いてないよ…」":"「新聞、どこ行ったの…？」")+
-    "<br>"+(award.capped?"本日のバイト上限6,000円のため、本来の給料"+pay.toLocaleString("ja-JP")+"円から減額されています":"本日のバイト収入 合計"+award.todayTotal.toLocaleString("ja-JP")+"円／上限6,000円");
+    "<br>"+baitoCapDetail(award,pay);
   document.getElementById("result").style.display="block";
   msg("配達お疲れさま！");
   updateHud();
@@ -12795,7 +12825,7 @@ function finish(){
     "最大 "+state.maxCombo+"連続・ミス "+state.wrong+"回・時間切れ "+state.timeouts+"回（-"+penalty.toLocaleString("ja-JP")+"円）／ "+state.points+"点<br>"+
     (rank==="S"?"「ピット作業のプロだ！」チップ込み":rank==="A"?"「速いね、助かるよ」":
      rank==="B"?"「まあ、こんなもんか」":rank==="C"?"「もう少し速く頼むよ…」":"「タイヤ、ちゃんと付いてる…？」")+
-    "<br>"+(award.capped?"本日のバイト上限6,000円のため、本来の給料"+pay.toLocaleString("ja-JP")+"円から減額されています":"本日のバイト収入 合計"+award.todayTotal.toLocaleString("ja-JP")+"円／上限6,000円");
+    "<br>"+baitoCapDetail(award,pay);
   document.getElementById("result").style.display="block";
   msg("作業お疲れさま！");
   updateHud();
@@ -13188,7 +13218,7 @@ function finish(){
     "間違い "+state.wrong+"回・流れた "+state.missed+"枚（-"+penalty.toLocaleString("ja-JP")+"円）／ "+state.points+"点<br>"+
     (rank==="S"?"「仕分けのプロだ！」チップ込み":rank==="A"?"「速いね、助かるよ」":
      rank==="B"?"「まあ、こんなもんか」":rank==="C"?"「もう少し正確に頼むよ…」":"「ハガキ、どこ行ったの…？」")+
-    "<br>"+(award.capped?"本日のバイト上限6,000円のため、本来の給料"+pay.toLocaleString("ja-JP")+"円から減額されています":"本日のバイト収入 合計"+award.todayTotal.toLocaleString("ja-JP")+"円／上限6,000円");
+    "<br>"+baitoCapDetail(award,pay);
   document.getElementById("result").style.display="block";
   msg("仕分けお疲れさま！");
   updateHud();
@@ -13464,11 +13494,7 @@ function initBaitoBurger(root){
       TIERS[s.tier].name+"（給料 ×"+TIERS[s.tier].multi+"）／ "+sc+"点<br>"+
       "接客 "+s.served+"人・最大 "+s.maxCombo+"連続<br>"+
       "間違い "+s.wrong+"回（-"+penalty.toLocaleString("ja-JP")+"円）<br>"+
-      (award.capped
-        ?"本日のバイト上限6,000円のため、本来の給料"+
-         pay.toLocaleString("ja-JP")+"円から減額されています"
-        :"本日のバイト収入 合計"+award.todayTotal.toLocaleString("ja-JP")+
-         "円／上限6,000円");
+      baitoCapDetail(award,pay);
     el("result").style.display="block";
     updateHud();
   }
