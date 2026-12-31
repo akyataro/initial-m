@@ -448,6 +448,14 @@
   .car-shop{ margin:0 0 14px; }
   .car-shop h3{ margin:0 0 8px; font-size:17px; color:var(--yellow); }
   .car-shop-cards{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  /* connect mode: the shop shows only the next-grade car,
+     one centred card (owned cars are switched in the garage) */
+  .car-shop-cards.single{ grid-template-columns:minmax(0,540px);
+    justify-content:center; }
+  .car-shop-empty{ background:var(--panel2); border:2px solid var(--line);
+    padding:18px 14px; text-align:center; color:var(--sub);
+    font-size:14px; line-height:1.8; }
+  .car-shop-empty b{ color:var(--yellow); }
   .car-card{ background:var(--panel2); border:2px solid var(--line);
     padding:10px; min-width:0; display:flex; flex-direction:column; }
   .car-card.current{ border-color:var(--yellow);
@@ -879,6 +887,22 @@
     .part.story-pick, .part.story-pick .lvbtns button[data-lv="1"],
     .part.story-pick .buybtn{ animation:none;
       box-shadow:0 0 0 2px var(--yellow); }
+  }
+  /* purchase target: the next level is on sale now (tier
+     unlocked, not yet MAX) -- its frame breathes soft blue
+     so what can be bought next reads at a glance. Locked
+     levels and MAX parts keep the plain frame. */
+  .part.buy-target{ border-color:#6db4ff;
+    animation:buy-target-glow 1.8s ease-in-out infinite; }
+  @keyframes buy-target-glow{
+    0%,100%{ border-color:rgba(77,163,255,.45);
+      box-shadow:0 0 3px rgba(77,163,255,.20); }
+    50%{ border-color:#8fc6ff;
+      box-shadow:0 0 0 1px rgba(109,180,255,.55),
+                 0 0 16px rgba(77,163,255,.60); } }
+  @media (prefers-reduced-motion: reduce){
+    .part.buy-target{ animation:none; border-color:#6db4ff;
+      box-shadow:0 0 0 1px rgba(109,180,255,.55); }
   }
   .rec-badge{ background:var(--yellow); color:#10162e; font-size:11px; padding:1px 7px;
     margin-left:6px; vertical-align:2px; font-family:"DotGothic16",sans-serif; white-space:nowrap; }
@@ -1941,9 +1965,9 @@
       </div>
     <section class="panel" aria-label="カーショップ「パーツの達人」">
       <h2>パーツ一覧<button class="plus-btn" type="button" data-info="garage" aria-label="店の詳しい説明">＋</button></h2>
-      <p class="note" id="garageNote">速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。</p>
+      <p class="note" id="garageNote">速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。青くぼんやり点滅している枠が、いま買える次のレベルのパーツです。</p>
       <div class="car-shop" id="carShop">
-        <h3>愛車（購入・乗り換え）</h3>
+        <h3 id="carShopTitle">愛車（購入・乗り換え）</h3>
         <div class="car-shop-cards" id="carShopCards"></div>
         <p class="cnote" id="carShopNote"></p>
       </div>
@@ -2893,12 +2917,24 @@ function carDrivable(id){
   var cs=carState(id);
   return cs.owned||(state.freeMode&&cs.testOwned);
 }
+/* connect mode: the shop sells one car at a time -- the
+   next grade up, i.e. the first car in CAR_ORDER not yet
+   owned. Later cars are not shown at all; owned cars are
+   viewed and switched in the garage exhibit instead.
+   Returns null once every car is owned. */
+function nextConnectCarId(){
+  for(var i=0;i<CAR_ORDER.length;i++)
+    if(!carState(CAR_ORDER[i]).owned) return CAR_ORDER[i];
+  return null;
+}
 function carUnlocked(id){
   if(state.freeMode) return true;
   /* connect mode: cars are the long-term goal of the salary
-     income, so they are on sale from the start (the story
-     keeps them 近日公開 until its unlock timing is set) */
-  if(gameMode==="connect") return true;
+     income, so the next-grade car is on sale from the start
+     (the story keeps later cars 近日公開 until its unlock
+     timing is set). Only that one car is shown or sold --
+     see nextConnectCarId / renderCarShop. */
+  if(gameMode==="connect") return id===nextConnectCarId();
   var car=CARS[id];
   return !!(car&&car.unlock&&car.unlock());
 }
@@ -4045,11 +4081,11 @@ var INFO_STATIC={
   howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速く、<b>ど真ん中を糸で通すようにキープ</b>するとさらに伸びる。はみ出すと失速する。画面下の<b>ハンドリングパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。中心に近いほど<b>GOOD→GREAT→PERFECT</b>と判定が上がり、区間出口の<b>ブースト</b>が細かく強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
   garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。お金の稼ぎ方はモードで違います。コネクトモードではVenu 3の歩数・睡眠・活動で稼いだお給料（起動時に明細が出ます）だけです（バイトも草レースもライバルの賞金もありません。勝つと撃破バッジとエリア解放が進みます）。ストーリーモードではバイトと草レースの賞金とライバル報酬です。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。テストモードでは、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（店画面上部のスイッチでOFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>"
-    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。はじまりの一台は<b>ホンダ フリードスパイク（黒）</b>で、純正最高速135km/h前後・フルチューン170km/h前後。2台目の<b>ダイハツ ソニカ（青）</b>は価格50万円、純正最高速150km/h前後・フルチューン185km/h前後で、フリードスパイクのフルチューンがソニカの中間くらいの性能です。ソニカは店で最初から購入できます。3台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。4台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。5台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。6台目の<b>アルファロメオ ミト（パールホワイト）</b>は価格450万円、純正最高速235km/h前後・フルチューン285km/h前後で、S-FRのフルチューンがミトの中間くらいの性能です。7台目の<b>フィアット パンダ（青・後期型）</b>は価格550万円、純正最高速255km/h前後・フルチューン305km/h前後で、ミトのフルチューンがパンダの中間くらいの性能です。8台目の<b>フィアット 600（オレンジ）</b>は価格650万円、純正最高速275km/h前後・フルチューン325km/h前後で、パンダのフルチューンが600の中間くらいの性能です。9台目の<b>アバルト 595（グレイ）</b>は価格750万円、純正最高速295km/h前後・フルチューン345km/h前後で、600のフルチューンが595の中間くらいの性能です。10台目の<b>レクサス RX Fスポーツ（白）</b>は価格850万円、純正最高速315km/h前後・フルチューン365km/h前後で、595のフルチューンがRXの中間くらいの性能です。シャレード以降はストーリーモードでの解放タイミングがまだ未定なので、近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。メイン画面の行先<b>「ガレージ」</b>では、所有車をスポットライトの下に並べて眺められ（未所有はシルエット＋？）、そこから乗り換えもできます。ガレージの「デカール貼り」では、メーカーやパーツメーカーのロゴデカールを車のサイドとリアに貼れます（場所・大きさ・角度は自由、色は変えられません）。いま貼れるのはテストモードだけで、入手方法はまだ決まっていません。貼ったデカールは車ごとに保存され、メイン画面とレースにも表示されます。</p>" },
+    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。はじまりの一台は<b>ホンダ フリードスパイク（黒）</b>で、純正最高速135km/h前後・フルチューン170km/h前後。2台目の<b>ダイハツ ソニカ（青）</b>は価格50万円、純正最高速150km/h前後・フルチューン185km/h前後で、フリードスパイクのフルチューンがソニカの中間くらいの性能です。ソニカは店で最初から購入できます。3台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。4台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。5台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。6台目の<b>アルファロメオ ミト（パールホワイト）</b>は価格450万円、純正最高速235km/h前後・フルチューン285km/h前後で、S-FRのフルチューンがミトの中間くらいの性能です。7台目の<b>フィアット パンダ（青・後期型）</b>は価格550万円、純正最高速255km/h前後・フルチューン305km/h前後で、ミトのフルチューンがパンダの中間くらいの性能です。8台目の<b>フィアット 600（オレンジ）</b>は価格650万円、純正最高速275km/h前後・フルチューン325km/h前後で、パンダのフルチューンが600の中間くらいの性能です。9台目の<b>アバルト 595（グレイ）</b>は価格750万円、純正最高速295km/h前後・フルチューン345km/h前後で、600のフルチューンが595の中間くらいの性能です。10台目の<b>レクサス RX Fスポーツ（白）</b>は価格850万円、純正最高速315km/h前後・フルチューン365km/h前後で、595のフルチューンがRXの中間くらいの性能です。シャレード以降はストーリーモードでの解放タイミングがまだ未定なので、近日公開表示のまま買えません。コネクトモードでは店に次のグレードの一台だけが並んで購入でき（所有済みの車への乗り換えはガレージから）、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。メイン画面の行先<b>「ガレージ」</b>では、所有車をスポットライトの下に並べて眺められ（未所有はシルエット＋？）、そこから乗り換えもできます。ガレージの「デカール貼り」では、メーカーやパーツメーカーのロゴデカールを車のサイドとリアに貼れます（場所・大きさ・角度は自由、色は変えられません）。いま貼れるのはテストモードだけで、入手方法はまだ決まっていません。貼ったデカールは車ごとに保存され、メイン画面とレースにも表示されます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。カードには勝負前の顔・車・自分の車とのレーダーチャート比較・ざっくり勝率・この車で倒した回数が表示されます。勝つと結果画面で、相手の敗戦後の顔と悔しがりのセリフが見られます。</p>"
     +"<p>勝率はいまの車と装備でふつうに走った場合の目安です。判定を細かく決めれば、勝率の低い格上にも勝てます。コネクトモードでは賞金はなく、初撃破で撃破バッジが付き、エリアの全員を倒すと次のエリアが開きます（ストーリー／テストでは初回報酬があります）。</p>" },
   areas:{ title:"エリア拡大", body:"<p>コネクトモードは<b>富谷市</b>から始まります。エリアのライバルを<b>全員</b>倒すと、次の宮城の市区町村エリアが解放されます（大和町・大衡村→仙台市泉区→利府町・松島町→大崎市→塩竈市・多賀城市→仙台市中心部→石巻市→隣県方面）。</p>"
-    +"<p>解放されたエリアのライバルは順次追加予定で、それまでは「準備中」と表示されます。車の解放はエリアとは別条件です（コネクトモードでは車は店で最初から購入できます）。</p>" }
+    +"<p>解放されたエリアのライバルは順次追加予定で、それまでは「準備中」と表示されます。車の解放はエリアとは別条件です（コネクトモードでは店に次のグレードの一台だけが並びます）。</p>" }
 };
 function openInfo(title, html){
   $("infoTitle").textContent=title;
@@ -5193,7 +5229,7 @@ function renderHome(){
   $("howtoTougeCard").style.display=zero?"none":"block";
   var future=$("futureLine");
   if(future) future.innerHTML=gameMode==="connect"
-    ? "コネクトモードのお金は<b>歩数・睡眠・アクティビティのお給料のみ</b>。車は店で最初から購入できます（車の解放はエリア解放とは別です）。"
+    ? "コネクトモードのお金は<b>歩数・睡眠・アクティビティのお給料のみ</b>。店では次のグレードの一台だけ購入できます（所有車の乗り換えはガレージから）。"
     : gameMode==="test"
     ? "テストモードでは全ての車を無料でテスト購入・乗り換えできます。"
     : "中古車屋の入荷予告：<b>シャレード デ・トマソ（黒）</b>／<b>インサイト（赤・初代）</b>／<b>S-FR（黄・コンセプト）</b>／<b>アルファロメオ ミト（パールホワイト）</b>。いずれも店で近日公開予定です。";
@@ -5419,8 +5455,24 @@ $("buyConfirm").addEventListener("click",function(){
    Parts are per car: switching keeps each car's tune. */
 function renderCarShop(){
   var box=$("carShopCards"); if(!box) return;
+  /* connect mode: only the next-grade car is on the shelf.
+     Owned cars (and switching between them) live in the
+     garage, and later cars are not shown at all. Story and
+     test keep the full lineup as before. */
+  var connectNext=gameMode==="connect"?nextConnectCarId():null;
+  var shownIds=gameMode==="connect"
+    ?(connectNext?[connectNext]:[])
+    :CAR_ORDER;
+  box.classList.toggle("single",gameMode==="connect");
+  var title=$("carShopTitle");
+  if(title) title.textContent=gameMode==="connect"
+    ?"次の車（購入）":"愛車（購入・乗り換え）";
   var html="";
-  CAR_ORDER.forEach(function(id){
+  if(gameMode==="connect"&&!connectNext)
+    html='<div class="car-shop-empty"><b>全車所有中！</b><br>'
+      +'店に並ぶ次の車はありません。所有車への乗り換えは'
+      +'ガレージからできます。</div>';
+  shownIds.forEach(function(id){
     var car=CARS[id], cs=carState(id), spec=carSpec(id);
     var cur=id===state.carId;
     var drivable=carDrivable(id);
@@ -5501,7 +5553,7 @@ function renderCarShop(){
   if(note) note.innerHTML=state.freeMode
     ? "テストモード中は車も無料でテスト購入・乗り換えできます。テスト購入した車に乗れるのはテストモード中だけで、他のモードの所有にはなりません。パーツの所有・装備は車ごとに別々に残ります。"
     : gameMode==="connect"
-    ? "パーツの所有・装備は車ごとに別々です。乗り換えても前の車のチューンはそのまま残ります。新しい車は純正からチューンし直しです。"
+    ? "コネクトモードでは、店に並ぶのは次のグレードの一台だけです。所有済みの車への乗り換えはガレージからできます。パーツの所有・装備は車ごとに別々で、新しい車は純正からチューンし直しです。"
     : "パーツの所有・装備は車ごとに別々です。乗り換えても前の車のチューンはそのまま残ります。"
       +(function(){
           var soon=CAR_ORDER.filter(function(id){
@@ -5519,6 +5571,11 @@ function renderCarShop(){
         &&(gameMode!=="story"||!carUnlocked(id)); });
     future.innerHTML=!coming.length
       ? "中古車屋の入荷予告：次の入荷をお楽しみに。"
+      : gameMode==="connect"
+      /* connect: name only the next-grade car, never the
+         ones after it */
+      ? "中古車屋の在庫：<b>"+carFullName(CARS[connectNext])
+        +"</b>。店で購入できます。"
       : gameMode==="story"
       ? "中古車屋の入荷予告："+coming.map(function(id){
           return "<b>"+carFullName(CARS[id])+"</b>"; }).join("／")
@@ -6258,8 +6315,14 @@ function renderParts(){
     var lv=state.tune[part.id];
     var owned=ownedLv(part.id);
     var imgLv=Math.max(1,lv);
+    /* purchase target: next level on sale now (not MAX, tier
+       unlocked) -- blue breathing frame (see .buy-target).
+       Free/test mode sells nothing, and the story first
+       purchase keeps its yellow glow instead. */
+    var buyTarget=!state.freeMode&&!shopStoryPurchase
+      &&owned<3&&tierUnlocked(owned+1);
     html += '<div class="part'+(lv>0?" equipped":"")+(part.id===recId?" recommended":"")
-      +(shopStoryPurchase?" story-pick":"")+'">'
+      +(shopStoryPurchase?" story-pick":"")+(buyTarget?" buy-target":"")+'">'
       + '<div class="pimgwrap"><img class="pimg'+(lv===0?" stock":"")+'" src="assets/parts/'+part.img+'-'+imgLv+'.png" alt="'+part.label+' '+part.names[imgLv]+'のドット絵"></div>'
       + '<div class="pname dot">'+part.label
       + '<span class="prole '+part.role+'">'+part.roleLabel+'</span>'
@@ -6444,7 +6507,7 @@ function renderModeControls(){
   });
   $("garageNote").innerHTML=state.freeMode
     ? '<b>テストモード中</b>：全パーツ付け替え放題。車もテスト購入・乗り換えできます。所持金・所有Lvは変わりません。'
-    : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。'
+    : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。青くぼんやり点滅している枠が、いま買える次のレベルのパーツです。'
       +(gameMode==="connect"
         ? '<br>コネクトモードのお金は<b>歩数・睡眠・アクティビティのお給料のみ</b>です。'
         : '');
