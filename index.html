@@ -584,6 +584,93 @@
   .exhibit-btn:active{ background:rgba(255,217,122,.24); }
   .exhibit-btn:disabled{ border-color:#39415a; color:#77809f;
     cursor:default; background:transparent; }
+
+  /* ---- decals (デカール): transparent logo art pasted on the
+     car body. The layer exactly covers the BODY box (JS sets
+     its height from the sprite geometry), so a decal's x/y/
+     size fractions mean the same thing in the editor, on the
+     menu car, in the exhibit and in the race canvas. ---- */
+  .decal-layer{ position:absolute; left:0; bottom:0; width:100%;
+    pointer-events:none; z-index:1; }
+  .decal-item{ position:absolute; transform-origin:50% 50%; }
+  .decal-item img{ display:block; width:100%; height:auto;
+    image-rendering:pixelated; }
+  /* garage tabs: 全車展示・乗り換え / デカール貼り */
+  .garage-tabs{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .garage-tabs button{ flex:1; min-width:0;
+    min-height:52px; padding:8px 14px; background:#05070f;
+    color:var(--sub); border:3px solid var(--line);
+    font-family:"DotGothic16",sans-serif; font-size:19px; }
+  .garage-tabs button.on{ background:var(--yellow); color:#10162e;
+    border-color:var(--yellow); }
+  .decal-editor{ margin-top:12px; background:var(--panel);
+    border:2px solid var(--line); padding:14px; }
+  .decal-editor h2{ margin:0 0 4px; font-size:20px; color:var(--yellow); }
+  .decal-editor .note{ margin:0 0 12px; font-size:12.5px;
+    color:var(--sub); line-height:1.7; }
+  .decal-car-row{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .decal-car-row button{ min-height:44px; padding:5px 12px;
+    background:#0d1226; color:var(--sub); border:2px solid var(--line);
+    font-family:"DotGothic16",sans-serif; font-size:14px; }
+  .decal-car-row button.on{ background:var(--cyan); color:#10162e;
+    border-color:var(--cyan); }
+  .decal-view-row{ display:flex; gap:6px; margin-bottom:10px; }
+  .decal-view-row button{ flex:1; min-height:48px; padding:6px 10px;
+    background:#0d1226; color:var(--sub); border:2px solid var(--line);
+    font-family:"DotGothic16",sans-serif; font-size:17px; }
+  .decal-view-row button.on{ background:var(--yellow); color:#10162e;
+    border-color:var(--yellow); }
+  .decal-stage{ position:relative; overflow:hidden;
+    background:radial-gradient(420px 150px at 50% 78%, #2a3568 0%, #10162e 78%);
+    border:2px solid var(--line); padding:18px 10px 8px; }
+  .decal-stage .car-wrap{ width:min(92%,680px); margin:0 auto; }
+  .decal-stage.rear .car-wrap{ width:min(62%,380px); }
+  .decal-stage .decal-layer{ pointer-events:none; }
+  .decal-stage .decal-item{ pointer-events:auto; cursor:grab;
+    touch-action:none; -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none; }
+  .decal-stage .decal-item:active{ cursor:grabbing; }
+  .decal-stage .decal-item.sel{ outline:2px dashed var(--cyan);
+    outline-offset:3px; }
+  .decal-stage .decal-item img{ pointer-events:none;
+    -webkit-user-drag:none; }
+  .decal-msg{ min-height:1.6em; margin:8px 0 0; font-size:13px;
+    color:var(--cyan); }
+  .decal-palette{ display:grid; grid-template-columns:repeat(4,1fr);
+    gap:8px; margin-top:10px; }
+  @media (max-width:640px){
+    .decal-palette{ grid-template-columns:repeat(2,1fr); }
+    .decal-stage.rear .car-wrap{ width:min(78%,340px); }
+  }
+  .decal-palette button{ padding:10px 8px 7px; min-height:76px;
+    background:linear-gradient(160deg,#5a6285,#3c4364);
+    border:2px solid var(--line); color:#fff; }
+  .decal-palette button:active{ border-color:var(--yellow); }
+  .decal-palette img{ display:block; margin:0 auto; max-width:92%;
+    max-height:44px; width:auto; height:auto;
+    image-rendering:pixelated; }
+  .decal-palette .dname{ display:block; margin-top:6px; font-size:12px;
+    font-family:"DotGothic16",sans-serif; letter-spacing:.06em; }
+  .decal-controls{ margin-top:12px; background:#0d1226;
+    border:2px solid var(--line); padding:12px 14px; }
+  .decal-controls .dc-title{ font-size:15px; color:var(--yellow);
+    font-family:"DotGothic16",sans-serif; }
+  .decal-slider{ display:flex; align-items:center; gap:12px;
+    margin-top:10px; }
+  .decal-slider label{ flex:0 0 4.6em; font-size:14px; color:var(--sub);
+    font-family:"DotGothic16",sans-serif; }
+  .decal-slider input[type="range"]{ flex:1; min-width:0; height:44px;
+    accent-color:var(--yellow); }
+  .decal-slider .dc-val{ flex:0 0 4.2em; text-align:right;
+    font-size:14px; color:var(--ink); }
+  .decal-btn-row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .decal-btn-row button{ flex:1; min-width:min(150px,100%);
+    min-height:48px; padding:6px 12px; background:var(--panel2);
+    color:var(--ink); border:2px solid var(--line);
+    font-family:"DotGothic16",sans-serif; font-size:15px; }
+  .decal-btn-row button.danger{ border-color:var(--red);
+    color:#ffb3b3; }
+  .decal-btn-row button:disabled{ opacity:.38; cursor:not-allowed; }
   /* menu hero: switch-car button, only when another car can
      actually be driven (owned, or test-owned in test mode) */
   .car-switch-btn{ position:absolute; top:64px; right:10px; z-index:3;
@@ -653,6 +740,21 @@
   .car-wrap[data-car-id="abarth595"] .caliper{ top:79.2%; height:9.0%; }
   .car-wrap[data-car-id="abarth595"] .caliper.rear{ left:11.0%; }
   .car-wrap[data-car-id="abarth595"] .caliper.front{ left:77.5%; }
+  /* Freed Spike: same body box as the MiTo group
+     (x=34..596 in the 630x288 side sprite), wheels at
+     x=115/495, y=247 -- calipers at the disc edges */
+  .car-wrap[data-car-id="freedspike"] img.car-sprite.side{
+    width:112.1%; margin-left:-6.05%; }
+  .car-wrap[data-car-id="freedspike"] .caliper{ top:81.3%; height:9.0%; }
+  .car-wrap[data-car-id="freedspike"] .caliper.rear{ left:11.4%; }
+  .car-wrap[data-car-id="freedspike"] .caliper.front{ left:79.0%; }
+  body[data-current-car="freedspike"] .menu-plate .cname{
+    font-size:clamp(19px,5vw,28px); }
+  body[data-current-car="freedspike"] .shop-plate .cname{ font-size:21px; }
+  @media (max-width:640px){
+    body[data-current-car="freedspike"] .menu-plate .cname{ font-size:18px; }
+    body[data-current-car="freedspike"] .shop-plate .cname{ font-size:17px; }
+  }
   /* Lexus RX: same body box as the MiTo/Panda/600/595
      (x=34..596 in the 630x288 side sprite), long wheelbase
      with wheels at x=174/514, y=242 -- calipers at the
@@ -1640,13 +1742,14 @@
   <div class="hero win story-top story-normal-top" id="storyNormalTop" hidden>
     <img class="bg" id="storyNormalBg" src="assets/menu-bg-tomiya.png" alt="">
     <div class="car-wrap" id="storyNormalCar" data-brake="0">
-      <img class="car-sprite side" id="storyNormalCarImg" src="assets/car/sonica/sonica-side-a0-t0-v2.png" onerror="this.onerror=null;this.src='assets/sonica-side-a0-t0-v2.png'" alt="">
+      <img class="car-sprite side" id="storyNormalCarImg" src="assets/car/freedspike/freedspike-side-a0-t0.png" alt="">
       <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
+      <div class="decal-layer" id="storyDecals" aria-hidden="true"></div>
     </div>
     <div class="car-nameplate menu-plate">
-      <span class="maker" data-car="maker">ダイハツ</span>
-      <span class="cname" data-car="name">ソニカ</span>
-      <span class="grade" data-car="grade">RSリミテッド（青・FF）</span>
+      <span class="maker" data-car="maker">ホンダ</span>
+      <span class="cname" data-car="name">フリードスパイク</span>
+      <span class="grade" data-car="grade">（黒）</span>
     </div>
   </div>
   <div class="win story-home story-normal-mid" id="storyNormalMid" hidden>
@@ -1716,13 +1819,14 @@
     <div class="hero win story-top" id="topWindow">
       <img class="bg" id="menuBgImg" src="assets/menu-bg-tomiya.png" alt="富谷しんまちの白壁土蔵と熊野神社の鳥居、七ッ森の山並みのドット絵背景">
       <div class="car-wrap" id="heroCar" data-brake="0">
-        <img class="car-sprite side" id="heroCarImg" src="assets/car/sonica/sonica-side-a0-t0-v2.png" onerror="this.onerror=null;this.src='assets/sonica-side-a0-t0-v2.png'" alt="青いダイハツ・ソニカの粗いドット絵（横向き）">
+        <img class="car-sprite side" id="heroCarImg" src="assets/car/freedspike/freedspike-side-a0-t0.png" alt="黒いホンダ・フリードスパイクの粗いドット絵（横向き）">
         <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
+        <div class="decal-layer" id="heroDecals" aria-hidden="true"></div>
       </div>
       <div class="car-nameplate menu-plate">
-        <span class="maker" data-car="maker">ダイハツ</span>
-        <span class="cname" data-car="name">ソニカ</span>
-        <span class="grade" data-car="grade">RSリミテッド（青・FF）</span>
+        <span class="maker" data-car="maker">ホンダ</span>
+        <span class="cname" data-car="name">フリードスパイク</span>
+        <span class="grade" data-car="grade">（黒）</span>
       </div>
       <button class="car-switch-btn" type="button" id="carSwitchBtn" hidden></button>
     </div>
@@ -1757,7 +1861,7 @@
         <button class="cmd-btn" type="button" data-go="touge" aria-label="峠に行く（峠アタック）">峠に行く<span class="new-badge" hidden>NEW</span></button>
         <button class="cmd-btn" type="button" data-go="baito" aria-label="バイトに行く（お金稼ぎミニゲーム）">バイトに行く<span class="new-badge" hidden>NEW</span></button>
         <button class="cmd-btn" type="button" data-go="grass" aria-label="草レースに行く（賞金レース）">草レース</button>
-        <button class="cmd-btn" type="button" data-go="garage" aria-label="ガレージ展示を見る（所有車のラインアップ）">ガレージ展示</button>
+        <button class="cmd-btn" type="button" data-go="garage" aria-label="ガレージに行く（全車展示・乗り換え・デカール貼り）">ガレージ</button>
       </nav>
       <p class="baito-cap-note" id="baitoCapNote" hidden></p>
       <nav class="cmd-menu" id="baitoCmds" aria-label="バイトの選択" style="display:none">
@@ -1812,18 +1916,19 @@
       <div class="garage-layout">
         <div class="tendency garage-left" aria-live="polite">
           <div class="car-nameplate shop-plate">
-            <span class="maker" data-car="maker">ダイハツ</span><span class="cname" data-car="name">ソニカ</span>
-            <span class="grade" data-car="grade">RSリミテッド（青・FF）</span>
+            <span class="maker" data-car="maker">ホンダ</span><span class="cname" data-car="name">フリードスパイク</span>
+            <span class="grade" data-car="grade">（黒）</span>
           </div>
           <div class="garage-car">
             <div class="car-wrap" id="garageCar" data-brake="0">
-              <img class="car-sprite side" id="garageCarImg" src="assets/car/sonica/sonica-side-a0-t0-v2.png" onerror="this.onerror=null;this.src='assets/sonica-side-a0-t0-v2.png'" alt="青いダイハツ・ソニカの粗いドット絵（横向き）">
+              <img class="car-sprite side" id="garageCarImg" src="assets/car/freedspike/freedspike-side-a0-t0.png" alt="黒いホンダ・フリードスパイクの粗いドット絵（横向き）">
               <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
+              <div class="decal-layer" id="shopDecals" aria-hidden="true"></div>
             </div>
           </div>
           <span class="tlabel dot" id="tendencyLabel">いまの装備：ノーマル</span>
           <div class="radar-box">
-            <div id="radarChart" role="img" aria-label="ソニカのレーダーチャート（加速・最高速・峠グリップ・安定・操作性）"></div>
+            <div id="radarChart" role="img" aria-label="フリードスパイクのレーダーチャート（加速・最高速・峠グリップ・安定・操作性）"></div>
             <div class="radar-legend"><span class="sw" style="background:#8a93b8"></span>初期<span class="sw" style="background:#35d0e6"></span>いまの装備<span class="sw" style="background:#ff9f43"></span>全部Lv3</div>
             <div class="radar-note">軸MAX 160：これからの速い車用に余裕あり</div>
           </div>
@@ -1887,13 +1992,54 @@
     </section>
     </div>
 
-    <!-- ===== GARAGE EXHIBIT (ガレージ展示) ===== -->
+    <!-- ===== GARAGE (ガレージ: 全車展示・乗り換え・デカール貼り) ===== -->
     <div id="exhibitScreen" style="display:none">
       <div class="screen-head">
         <button class="back-btn" type="button" data-go="menu">◀ 戻る</button>
-        <span class="place-title dot">ガレージ展示</span>
+        <span class="place-title dot">ガレージ</span>
+        <span class="test-badge" id="testBadgeGarage" hidden>テストモード中</span>
       </div>
-      <section class="exhibit" aria-label="所有車の展示">
+      <div class="garage-tabs" role="tablist" aria-label="ガレージの切り替え">
+        <button type="button" id="garageTabExhibit" class="on" aria-pressed="true">全車展示・乗り換え</button>
+        <button type="button" id="garageTabDecal" aria-pressed="false">デカール貼り</button>
+      </div>
+      <section class="decal-editor" id="decalEditor" aria-label="デカール貼り" style="display:none">
+        <h2>デカール貼り</h2>
+        <p class="note" id="decalNote"></p>
+        <div class="decal-car-row" id="decalCarRow" aria-label="デカールを貼る車（乗り換え）"></div>
+        <div class="decal-view-row" aria-label="貼る面の切り替え">
+          <button type="button" id="decalViewSide" class="on" aria-pressed="true">サイド</button>
+          <button type="button" id="decalViewRear" aria-pressed="false">リア</button>
+        </div>
+        <div class="decal-stage" id="decalStage">
+          <div class="car-wrap" id="decalCarWrap" data-brake="0">
+            <img class="car-sprite side" id="decalCarImg" src="assets/car/freedspike/freedspike-side-a0-t0.png" alt="">
+            <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
+            <div class="decal-layer" id="decalLayer"></div>
+          </div>
+        </div>
+        <p class="decal-msg" id="decalMsg" aria-live="polite"></p>
+        <div class="decal-palette" id="decalPalette" aria-label="デカール一覧（タップで貼る）"></div>
+        <div class="decal-controls" id="decalControls">
+          <span class="dc-title" id="decalSelTitle">貼ったデカールをタップすると選べます</span>
+          <div class="decal-slider">
+            <label for="decalSize">大きさ</label>
+            <input type="range" id="decalSize" min="4" max="90" step="1" value="28" disabled>
+            <span class="dc-val" id="decalSizeVal">—</span>
+          </div>
+          <div class="decal-slider">
+            <label for="decalAngle">角度</label>
+            <input type="range" id="decalAngle" min="-180" max="180" step="1" value="0" disabled>
+            <span class="dc-val" id="decalAngleVal">—</span>
+          </div>
+          <div class="decal-btn-row">
+            <button type="button" id="decalAngleReset" disabled>角度を0に戻す</button>
+            <button type="button" id="decalDelete" class="danger" disabled>選んだデカールを剥がす</button>
+            <button type="button" id="decalClear" class="danger">この面を全消し</button>
+          </div>
+        </div>
+      </section>
+      <section class="exhibit" id="exhibitSection" aria-label="所有車の展示">
         <div class="exhibit-head">
           <h2 class="exhibit-title">TOMIYA CHASER</h2>
           <p class="exhibit-sub"><span class="nowrap">〜 公道の約束 〜</span>　<span class="nowrap">自車ラインアップ</span>　<b class="nowrap" id="exhibitCount"></b></p>
@@ -2310,46 +2456,50 @@ var RIVAL_CARS={
    next one in connect mode. */
 var RIVALS = [
   /* story first opponent (tutorial): NOT beatable in a stock
-     Sonica -- simulated stock perfect play ~40.0s against his
-     ~39.9s, so the first race is a lesson he always wins. A
-     slight tune turns it: turbo Lv1 with good play ~39.3s,
-     gear Lv1 good ~39.7s, aero Lv1 good ~39.7s, ECU Lv1
-     perfect ~39.8s. */
-  { id:"koji", area:"tomiya", face:"assets/story/koji-face.png", faceLose:"assets/story/koji-face-sad.png", radar:[45,45,40,42,40], name:"「モヒカンの」浩二", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
+     Freed Spike -- estimator good play ~45.2s against his
+     ~44.6s, so the first race is a lesson he always wins. A
+     slight tune turns it: the forced first purchase (aero
+     Lv1) brings good play to ~44.3s. The whole Tomiya field
+     was weakened when the Freed became the starting car
+     (2026-12-31): zero ~44.6/44.0/42.8/42.1s, touge
+     ~43.0/42.0/41.0s, matching the Freed's progression
+     (stock -> a few Lv1 parts -> Lv2) the way the old field
+     matched the Sonica's. */
+  { id:"koji", area:"tomiya", face:"assets/story/koji-face.png", faceLose:"assets/story/koji-face-sad.png", radar:[36,30,34,40,38], name:"「モヒカンの」浩二", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
     car:"オレンジのハッチバック（浩二の愛車）", carArt:"hatchOrange", img:"assets/rival-cars/hatch-orange.png", hint:"推奨：少しチューンしてから（ターボLv1など）。ノーマルではまず勝てないが、完璧な操作なら届く", reward:20000,
     quote:"「グヘヘ。待ってたぜ」",
     winQuote:"「グヘヘ……やるじゃねえか」", loseQuote:"「グヘヘヘヘ！よっっっわっっ！！！！！！！！！こんなに弱いやつと戦ったのは久しぶりだぜぇ」",
-    A:3.43, vmax:44, react:0.35 },
-  { id:"haruto", area:"tomiya", face:"assets/story/rival-face-haruto.png", faceLose:"assets/story/rival-face-haruto-lose.png", radar:[48,45,42,44,58], name:"「青シャツの」ハルト", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
+    A:2.655, vmax:40, react:0.35 },
+  { id:"haruto", area:"tomiya", face:"assets/story/rival-face-haruto.png", faceLose:"assets/story/rival-face-haruto-lose.png", radar:[38,32,36,42,52], name:"「青シャツの」ハルト", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
     car:"スズキ アルトワークス（白・チューニング済み）", carArt:"hatchWhite", img:"assets/rival-cars/hatch-white.png", hint:"推奨：ニトロ Lv1（初期は付いてない！）＋ピストンを決める。か、ターボ／ギア＋もう一品", reward:30000,
     quote:"「青信号の瞬間だけは、誰にも負けないつもりだよ」",
     winQuote:"「うわ、負けた……発進は勝ってたのに」", loseQuote:"「ほらね、青信号は俺のものだって」",
-    A:3.48, vmax:44, react:0.16 },
-  { id:"michiru", area:"tomiya", face:"assets/story/rival-face-michiru.png", faceLose:"assets/story/rival-face-michiru-lose.png", radar:[44,42,52,48,55], name:"「鼻歌の」ミチル", mode:"touge", tougeScene:"mountainUp", venue:"将監トンネル方面",
+    A:2.746, vmax:40, react:0.16 },
+  { id:"michiru", area:"tomiya", face:"assets/story/rival-face-michiru.png", faceLose:"assets/story/rival-face-michiru-lose.png", radar:[34,30,46,46,52], name:"「鼻歌の」ミチル", mode:"touge", tougeScene:"mountainUp", venue:"将監トンネル方面",
     car:"ダイハツ ミラジーノ（ピンク・チューニング済み）", carArt:"keiPink", img:"assets/rival-cars/kei-pink-rear.png", hint:"推奨：タイヤ Lv1 か 足回り Lv1", reward:45000,
     quote:"「エンジンの音、いい音階だね。鼻歌が合っちゃう」",
     winQuote:"「あれ、リズム崩されちゃった……」", loseQuote:"「ふふ、今日もいい音階だった」",
-    pace:35.25 },
-  { id:"gensan", area:"tomiya", face:"assets/story/rival-face-gensan.png", faceLose:"assets/story/rival-face-gensan-lose.png", radar:[58,47,38,50,44], name:"「軽トラの」源さん", mode:"zero", scene:"country", venue:"国道4号・富谷バイパス",
+    pace:33.25 },
+  { id:"gensan", area:"tomiya", face:"assets/story/rival-face-gensan.png", faceLose:"assets/story/rival-face-gensan-lose.png", radar:[42,34,34,46,40], name:"「軽トラの」源さん", mode:"zero", scene:"country", venue:"国道4号・富谷バイパス",
     car:"スズキ キャリイ（魔改造）", carArt:"carry", img:"assets/rival-carry.png", hint:"推奨：ターボ＋ECUのセット。攻めだけ盛るとゾーンが狭くてミス連発", reward:60000,
     quote:"「荷台は空っぽだ。積んでるのはターボだけだよ」",
     winQuote:"「まいった。明日は白菜積んで出直すよ」", loseQuote:"「軽トラ舐めんなよ、若いの」",
-    A:3.66, vmax:45, react:0.28 },
-  { id:"fumie", area:"tomiya", face:"assets/story/rival-face-fumie.png", faceLose:"assets/story/rival-face-fumie-lose.png", radar:[46,45,58,62,58], name:"「安全運転の」フミエ", mode:"touge", tougeScene:"mountainDown", venue:"大沢峠",
+    A:2.946, vmax:41, react:0.28 },
+  { id:"fumie", area:"tomiya", face:"assets/story/rival-face-fumie.png", faceLose:"assets/story/rival-face-fumie-lose.png", radar:[36,32,52,56,54], name:"「安全運転の」フミエ", mode:"touge", tougeScene:"mountainDown", venue:"大沢峠",
     car:"トヨタ ヴィッツ（黄・チューニング済み）", carArt:"vitz", img:"assets/rival-vitz-rear-v2.png", hint:"推奨：タイヤ＋足回り（エアロの針の暴れも消せる）、ブレーキでスポットも", reward:80000,
     quote:"「あらあら、急がなくても峠は逃げませんよ」",
     winQuote:"「まあまあ、上手になりましたねえ」", loseQuote:"「ブレーキを踏まないのが一番速いのよ」",
-    pace:36.15 },
-  { id:"yume", area:"tomiya", face:"assets/story/rival-face-yume.png", faceLose:"assets/story/rival-face-yume-lose.png", radar:[51,58,48,40,62], name:"「眠そうな」ユメ", mode:"zero", scene:"metro", venue:"国道4号・富谷バイパス",
+    pace:34.04 },
+  { id:"yume", area:"tomiya", face:"assets/story/rival-face-yume.png", faceLose:"assets/story/rival-face-yume-lose.png", radar:[40,40,42,38,56], name:"「眠そうな」ユメ", mode:"zero", scene:"metro", venue:"国道4号・富谷バイパス",
     car:"ホンダ ビート（黄・フルチューン）", carArt:"keiYellow", img:"assets/rival-cars/kei-yellow.png", hint:"推奨：攻め＋制御パーツ（ECU／クラッチ）＋完璧なシフトとニトロ", reward:100000,
     quote:"「……ん。スタートの瞬間だけ、起こして」",
     winQuote:"「……負けた。じゃあ、寝るね」", loseQuote:"「……勝った。じゃあ、寝るね」",
-    A:3.54, vmax:48.5, react:0.12 },
-  { id:"iwao", area:"tomiya", face:"assets/story/rival-face-iwao.png", faceLose:"assets/story/rival-face-iwao-lose.png", radar:[56,54,66,60,56], name:"「鉄壁の」岩男", mode:"touge", tougeScene:"coastUp", boss:true, venue:"大沢峠〜将監トンネル",
+    A:2.781, vmax:44, react:0.12 },
+  { id:"iwao", area:"tomiya", face:"assets/story/rival-face-iwao.png", faceLose:"assets/story/rival-face-iwao-lose.png", radar:[44,38,58,54,50], name:"「鉄壁の」岩男", mode:"touge", tougeScene:"coastUp", boss:true, venue:"大沢峠〜将監トンネル",
     car:"スバル インプレッサ WRX（青・フルチューン）", carArt:"rallyBlue", img:"assets/rival-cars/rally-blue-rear.png", hint:"推奨：タイヤ・足回り・ブレーキを上げて、エアロ／ECUで伸びも", reward:150000,
     quote:"「富谷の峠は、そう簡単には通さん」",
     winQuote:"「……見事だ。富谷の峠は、お前に預ける」", loseQuote:"「まだまだだ。出直してこい」",
-    pace:37.0 }
+    pace:34.87 }
 ];
 /* The rival's car sprite for their discipline: side view for
    drag, straight rear for touge, resolved through RIVAL_CARS
@@ -2467,8 +2617,30 @@ function rivalImg(r){
    and the model it protects are documented at the top of
    newZeroRace. *** */
 var CARS={
-  sonica:{ maker:"ダイハツ", name:"ソニカ", grade:"RSリミテッド（青・FF）",
+  /* Freed Spike (black): the starting car in story and
+     connect (new saves). Stock top ~135km/h, full tune
+     ~170km/h; a full-tune Freed lands around the Sonica's
+     middle (all-Lv2 Sonica: accel index ~187, top ~173km/h
+     vs full Freed ~192 / 170km/h). Simulated 2026-12-31
+     with the estimators: Freed stock/Lv1/Lv2/full zero
+     ~45.6/40.8/37.3/34.1s, touge ~43.8/40.2/37.5/35.1s --
+     every stage slower than the same-stage Sonica, and the
+     Tomiya rivals were weakened to match (Koji ~44.6s:
+     stock Freed good play ~45.2s loses, aero Lv1 ~44.3s
+     wins). topScale > 1 because 135 -> 170 is a bigger
+     ratio than the later cars' steps. */
+  freedspike:{ maker:"ホンダ", name:"フリードスパイク", grade:"（黒）",
     price:0,
+    perf:{ topStockKmh:135, topScale:1.127, powerBase:0.90,
+           accelBase:0.87, tuneScale:1, tougeStockKmh:120 },
+    radarBase:{ grip:32, stable:44, oper:50 },
+    sprite:{ dir:"assets/car/freedspike/", file:"freedspike", suffix:"",
+      side:{ w:630, h:288, bodyX:34, bodyW:562, bodyH:239,
+             wheels:[[115,247],[495,247]], rimR:27, discR:22 },
+      rear:{ w:460, h:448, bodyY:30, bodyH:418 } },
+    unlock:function(){ return true; } },
+  sonica:{ maker:"ダイハツ", name:"ソニカ", grade:"RSリミテッド（青・FF）",
+    price:500000,
     perf:{ topStockKmh:150.22, topScale:1, powerBase:1, accelBase:1,
            tuneScale:1, tougeStockKmh:126 },
     radarBase:{ grip:36, stable:48, oper:52 },
@@ -2595,8 +2767,8 @@ var CARS={
        can always test-buy and drive it. */
     unlock:function(){ return false; } }
 };
-var CAR_ORDER=["sonica","charade","insight","sfr","mito","panda","fiat600","abarth595","lexusrx"];
-function currentCar(){ return CARS[state.carId]||CARS.sonica; }
+var CAR_ORDER=["freedspike","sonica","charade","insight","sfr","mito","panda","fiat600","abarth595","lexusrx"];
+function currentCar(){ return CARS[state.carId]||CARS.freedspike; }
 function carFullName(car){ return car.maker+" "+car.name+car.grade; }
 function freshTune(){
   return { ecu:0, turbo:0, muffler:0, tire:0, susp:0, brake:0,
@@ -2605,10 +2777,62 @@ function freshTune(){
 }
 function freshCarState(owned){
   return { owned:!!owned, testOwned:false, ownedParts:{},
-           tune:freshTune() };
+           tune:freshTune(),
+           /* pasted decals per view: [{id,x,y,size,angle}]
+              x/y = centre as a fraction of the body box,
+              size = width as a fraction of the body width,
+              angle = degrees clockwise. Colour is the art's
+              own and never changes. */
+           decals:{ side:[], rear:[] } };
+}
+/* Decal catalogue: real maker / parts-maker logos, cut out
+   with transparency (assets/decals/logo-*.png), shown as-is
+   -- no icon substitutes, no recolouring. aspect = w/h of
+   the art. How decals are earned is not decided yet; for
+   now every decal is usable in test mode only (the garage
+   editor), and pasted decals show on the menu car, in the
+   exhibit and in races (side = drag, rear = touge). */
+var DECALS=[
+  { id:"daihatsu", name:"ダイハツ",     src:"assets/decals/logo-daihatsu.png", aspect:320/265 },
+  { id:"toyota",   name:"トヨタ",       src:"assets/decals/logo-toyota.png",   aspect:320/201 },
+  { id:"lexus",    name:"レクサス",     src:"assets/decals/logo-lexus.png",    aspect:320/58 },
+  { id:"fiat",     name:"フィアット",   src:"assets/decals/logo-fiat.png",     aspect:1 },
+  { id:"abarth",   name:"アバルト",     src:"assets/decals/logo-abarth.png",   aspect:85/88 },
+  { id:"brembo",   name:"ブレンボ",     src:"assets/decals/logo-brembo.png",   aspect:320/75 },
+  { id:"hks",      name:"HKS",          src:"assets/decals/logo-hks.png",      aspect:291/107 },
+  { id:"recaro",   name:"レカロ",       src:"assets/decals/logo-recaro.png",   aspect:320/58 }
+];
+var DECAL_BY_ID={};
+DECALS.forEach(function(d){ DECAL_BY_ID[d.id]=d; });
+var DECAL_MAX=30; /* per view, per car */
+function carDecals(id,view){
+  var cs=carState(id);
+  if(!cs.decals) cs.decals={ side:[], rear:[] };
+  if(!Array.isArray(cs.decals[view])) cs.decals[view]=[];
+  return cs.decals[view];
+}
+/* sanitise a saved decal list (unknown ids dropped, values
+   clamped to the ranges the editor can produce) */
+function sanitizeDecals(src){
+  var out={ side:[], rear:[] };
+  if(!src||typeof src!=="object") return out;
+  ["side","rear"].forEach(function(view){
+    var list=Array.isArray(src[view])?src[view]:[];
+    list.slice(0,DECAL_MAX).forEach(function(d){
+      if(!d||!DECAL_BY_ID[d.id]) return;
+      out[view].push({
+        id:d.id,
+        x:clamp(+d.x||0,-0.1,1.1),
+        y:clamp(+d.y||0,-0.1,1.1),
+        size:clamp(+d.size||0.28,0.04,0.9),
+        angle:clamp(Math.round(+d.angle||0),-180,180)
+      });
+    });
+  });
+  return out;
 }
 function carState(id){
-  if(!state.cars[id]) state.cars[id]=freshCarState(id==="sonica");
+  if(!state.cars[id]) state.cars[id]=freshCarState(id==="freedspike");
   return state.cars[id];
 }
 /* state.owned / state.tune alias the current car (see above) */
@@ -2762,7 +2986,7 @@ function baitoLinkedMode(){
   return false;
 }
 var state = {
-  carId:"sonica", areaId:"tomiya",
+  carId:"freedspike", areaId:"tomiya",
   heroName:"", story:{ opening:false, kojiMet:false, kojiTutorial:false,
                        kojiAfter:false, shopFirst:false },
   /* destination unlocks (story gating): town is always open;
@@ -2778,7 +3002,8 @@ var state = {
   baitoDaily:{ date:"", total:0 },
   /* per-car ownership + parts; owned/tune alias the current
      car's objects via syncCarAlias() right below */
-  cars:{ sonica:freshCarState(true), charade:freshCarState(false),
+  cars:{ freedspike:freshCarState(true),
+         sonica:freshCarState(false), charade:freshCarState(false),
          insight:freshCarState(false),
          sfr:freshCarState(false),
          mito:freshCarState(false),
@@ -3253,7 +3478,8 @@ function saveData(){
   CAR_ORDER.forEach(function(id){
     var cs=carState(id);
     cars[id]={ owned:cs.owned, testOwned:cs.testOwned,
-               ownedParts:cs.ownedParts, tune:cs.tune };
+               ownedParts:cs.ownedParts, tune:cs.tune,
+               decals:cs.decals||{ side:[], rear:[] } };
   });
   return { version:3, mode:gameMode,
     carId:state.carId, areaId:state.areaId,
@@ -3303,7 +3529,7 @@ function enforceModeRules(forceFree){
     });
   });
   if(!carDrivable(state.carId)){
-    state.carId="sonica";
+    state.carId="freedspike";
     syncCarAlias();
   }
 }
@@ -3311,7 +3537,7 @@ function enforceModeRules(forceFree){
    starts with every destination open; story/test start
    gated (test shows everything via destAllOpen anyway). */
 function freshState(mode){
-  state.carId="sonica"; state.areaId="tomiya";
+  state.carId="freedspike"; state.areaId="tomiya";
   state.heroName="";
   state.story={ opening:false, kojiMet:false, kojiTutorial:false,
                 kojiAfter:false, shopFirst:false };
@@ -3325,7 +3551,8 @@ function freshState(mode){
   state.cleared={}; state.wins={};
   state.claimedIncome={}; state.freeMode=false;
   state.baitoDaily={ date:"", total:0 };
-  state.cars={ sonica:freshCarState(true),
+  state.cars={ freedspike:freshCarState(true),
+               sonica:freshCarState(false),
                charade:freshCarState(false),
                insight:freshCarState(false),
                sfr:freshCarState(false),
@@ -3371,11 +3598,19 @@ function applySave(d){
   /* per-car parts (v2); a v1 save's owned/tune belong to the
      Sonica, and the Charade starts unowned and stock */
   state.cars={};
+  /* a save from before the Freed existed has no freedspike
+     entry: its Sonica (and everything else) stays exactly
+     as it was, and the Freed is simply added as owned so
+     the player can switch to it -- nothing is taken away.
+     New saves carry the Freed as the owned starting car
+     and the Sonica as the purchasable second car. */
+  var legacySave=!(d.cars&&typeof d.cars==="object"
+                   &&d.cars.freedspike);
   CAR_ORDER.forEach(function(id){
     var src=(d.cars&&typeof d.cars==="object")?d.cars[id]:null;
-    var cs=freshCarState(id==="sonica");
+    var cs=freshCarState(id==="freedspike");
     if(src&&typeof src==="object"){
-      cs.owned=id==="sonica"?true:!!src.owned;
+      cs.owned=!!src.owned;
       cs.testOwned=!!src.testOwned;
       PARTS.forEach(function(part){
         cs.ownedParts[part.id]=clamp(
@@ -3385,7 +3620,11 @@ function applySave(d){
       });
       cs.tune.nitro=NITRO_TYPES[(src.tune||{}).nitro]
         ?src.tune.nitro:"mid";
+      cs.decals=sanitizeDecals(src.decals);
+    }else if(id==="freedspike"&&legacySave){
+      cs.owned=true; /* added to a pre-Freed save, see above */
     }else if(id==="sonica"){
+      cs.owned=true; /* v1 save: the Sonica was the starting car */
       PARTS.forEach(function(part){
         cs.ownedParts[part.id]=clamp(
           Math.floor(+(d.owned||{})[part.id]||0),0,3);
@@ -3418,7 +3657,7 @@ function applySave(d){
   Object.keys(claimed).forEach(function(k){
     if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&claimed[k]) state.claimedIncome[k]=true;
   });
-  state.carId=CARS[d.carId]?d.carId:"sonica";
+  state.carId=CARS[d.carId]?d.carId:"freedspike";
   state.areaId=AREAS[d.areaId]?d.areaId:"tomiya";
   state.heroName=typeof d.heroName==="string"
     &&/^[ぁ-んァ-ヶー]{1,4}$/.test(d.heroName)?d.heroName:"";
@@ -3465,9 +3704,9 @@ function applySave(d){
   if(state.story.kojiAfter===null)
     state.story.kojiAfter=!!state.unlocks.shop;
   if(state.story.shopFirst===null)
-    state.story.shopFirst=(carState("sonica").ownedParts.aero||0)>=1;
+    state.story.shopFirst=CAR_ORDER.some(function(id){ return (carState(id).ownedParts.aero||0)>=1; });
   if(state.story.kojiAfter&&!state.story.shopFirst
-     &&(carState("sonica").ownedParts.aero||0)>=1)
+     &&CAR_ORDER.some(function(id){ return (carState(id).ownedParts.aero||0)>=1; }))
     state.story.shopFirst=true;
   /* baito stays closed in the story until its unlock timing
      is decided, and never opens in connect (salary only);
@@ -3479,7 +3718,7 @@ function applySave(d){
   state.freeMode=!!d.freeMode;
   /* never wake up in a car that cannot be driven now (e.g. a
      test-bought Charade loaded with test mode off) */
-  if(!carDrivable(state.carId)) state.carId="sonica";
+  if(!carDrivable(state.carId)) state.carId="freedspike";
   syncCarAlias();
   var bd=d.baitoDaily||{};
   state.baitoDaily={ date:/^\d{4}-\d{2}-\d{2}$/.test(bd.date||"")?bd.date:"",
@@ -3760,7 +3999,7 @@ var INFO_STATIC={
   howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速く、<b>ど真ん中を糸で通すようにキープ</b>するとさらに伸びる。はみ出すと失速する。画面下の<b>ハンドリングパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。中心に近いほど<b>GOOD→GREAT→PERFECT</b>と判定が上がり、区間出口の<b>ブースト</b>が細かく強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
   garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。お金の稼ぎ方はモードで違います。コネクトモードではVenu 3の歩数・睡眠・活動で稼いだお給料（起動時に明細が出ます）だけです（バイトも草レースもライバルの賞金もありません。勝つと撃破バッジとエリア解放が進みます）。ストーリーモードではバイトと草レースの賞金とライバル報酬です。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。テストモードでは、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（店画面上部のスイッチでOFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>"
-    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。5台目の<b>アルファロメオ ミト（パールホワイト）</b>は価格450万円、純正最高速235km/h前後・フルチューン285km/h前後で、S-FRのフルチューンがミトの中間くらいの性能です。6台目の<b>フィアット パンダ（青・後期型）</b>は価格550万円、純正最高速255km/h前後・フルチューン305km/h前後で、ミトのフルチューンがパンダの中間くらいの性能です。7台目の<b>フィアット 600（オレンジ）</b>は価格650万円、純正最高速275km/h前後・フルチューン325km/h前後で、パンダのフルチューンが600の中間くらいの性能です。8台目の<b>アバルト 595（グレイ）</b>は価格750万円、純正最高速295km/h前後・フルチューン345km/h前後で、600のフルチューンが595の中間くらいの性能です。9台目の<b>レクサス RX Fスポーツ（白）</b>は価格850万円、純正最高速315km/h前後・フルチューン365km/h前後で、595のフルチューンがRXの中間くらいの性能です。ストーリーモードでは解放タイミングがまだ未定なので、いずれも近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。メイン画面の<b>「ガレージ展示」</b>では、所有車をスポットライトの下に並べて眺められ（未所有はシルエット＋？）、そこから乗り換えもできます。</p>" },
+    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。はじまりの一台は<b>ホンダ フリードスパイク（黒）</b>で、純正最高速135km/h前後・フルチューン170km/h前後。2台目の<b>ダイハツ ソニカ（青）</b>は価格50万円、純正最高速150km/h前後・フルチューン185km/h前後で、フリードスパイクのフルチューンがソニカの中間くらいの性能です。ソニカは店で最初から購入できます。3台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。4台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。5台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。6台目の<b>アルファロメオ ミト（パールホワイト）</b>は価格450万円、純正最高速235km/h前後・フルチューン285km/h前後で、S-FRのフルチューンがミトの中間くらいの性能です。7台目の<b>フィアット パンダ（青・後期型）</b>は価格550万円、純正最高速255km/h前後・フルチューン305km/h前後で、ミトのフルチューンがパンダの中間くらいの性能です。8台目の<b>フィアット 600（オレンジ）</b>は価格650万円、純正最高速275km/h前後・フルチューン325km/h前後で、パンダのフルチューンが600の中間くらいの性能です。9台目の<b>アバルト 595（グレイ）</b>は価格750万円、純正最高速295km/h前後・フルチューン345km/h前後で、600のフルチューンが595の中間くらいの性能です。10台目の<b>レクサス RX Fスポーツ（白）</b>は価格850万円、純正最高速315km/h前後・フルチューン365km/h前後で、595のフルチューンがRXの中間くらいの性能です。シャレード以降はストーリーモードでの解放タイミングがまだ未定なので、近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。メイン画面の行先<b>「ガレージ」</b>では、所有車をスポットライトの下に並べて眺められ（未所有はシルエット＋？）、そこから乗り換えもできます。ガレージの「デカール貼り」では、メーカーやパーツメーカーのロゴデカールを車のサイドとリアに貼れます（場所・大きさ・角度は自由、色は変えられません）。いま貼れるのはテストモードだけで、入手方法はまだ決まっていません。貼ったデカールは車ごとに保存され、メイン画面とレースにも表示されます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。カードには勝負前の顔・車・自分の車とのレーダーチャート比較・ざっくり勝率・この車で倒した回数が表示されます。勝つと結果画面で、相手の敗戦後の顔と悔しがりのセリフが見られます。</p>"
     +"<p>勝率はいまの車と装備でふつうに走った場合の目安です。判定を細かく決めれば、勝率の低い格上にも勝てます。コネクトモードでは賞金はなく、初撃破で撃破バッジが付き、エリアの全員を倒すと次のエリアが開きます（ストーリー／テストでは初回報酬があります）。</p>" },
   areas:{ title:"エリア拡大", body:"<p>コネクトモードは<b>富谷市</b>から始まります。エリアのライバルを<b>全員</b>倒すと、次の宮城の市区町村エリアが解放されます（大和町・大衡村→仙台市泉区→利府町・松島町→大崎市→塩竈市・多賀城市→仙台市中心部→石巻市→隣県方面）。</p>"
@@ -4121,7 +4360,7 @@ function showGrass(){
    place carries a NEW badge until it is first visited;
    both the unlock and the badge live in the save. */
 var DEST_LABELS={ shop:"店に行く", touge:"峠に行く", baito:"バイトに行く",
-                  grass:"草レース" };
+                  grass:"草レース", garage:"ガレージ" };
 function destAllOpen(){ return gameMode==="test"||state.freeMode; }
 function destUnlocked(place){
   if(place==="town"||place==="menu"||place==="garage") return true;
@@ -4247,7 +4486,7 @@ function showPlace(place){
     syncShopStoryUI(); renderParts(); renderTendency();
   }
   if(place==="town"||place==="touge") renderHome();
-  if(place==="garage") renderExhibit();
+  if(place==="garage") renderGarage();
   if(onMenu){ updateWallet(); renderCmdUnlocks(); }
   window.scrollTo(0,0);
   syncGearBtn();
@@ -5153,6 +5392,9 @@ function renderCarShop(){
       +'" alt="'+carFullName(car)+'の粗いドット絵（横向き）">'
       +'<span class="caliper rear" aria-hidden="true"></span>'
       +'<span class="caliper front" aria-hidden="true"></span>'
+      +'<div class="decal-layer" style="height:'
+      +decalLayerHeight(id,"side")+'" aria-hidden="true">'
+      +decalItemsHTML(id,"side",-1)+'</div>'
       +'</div></div>'
       +'<div class="cplate"><span class="maker">'+car.maker+'</span>'
       +'<span class="cname">'+car.name+'</span> '
@@ -5217,7 +5459,7 @@ function renderCarShop(){
     : "パーツの所有・装備は車ごとに別々です。乗り換えても前の車のチューンはそのまま残ります。"
       +(function(){
           var soon=CAR_ORDER.filter(function(id){
-            return id!=="sonica"&&!carState(id).owned; });
+            return !carState(id).owned&&!carUnlocked(id); });
           return soon.length
             ? soon.map(function(id){
                 return carFullName(CARS[id]); }).join("／")
@@ -5227,13 +5469,16 @@ function renderCarShop(){
   var future=$("futureLine");
   if(future){
     var coming=CAR_ORDER.filter(function(id){
-      return id!=="sonica"&&!carState(id).owned; });
+      return !carState(id).owned
+        &&(gameMode!=="story"||!carUnlocked(id)); });
     future.innerHTML=!coming.length
       ? "中古車屋の入荷予告：次の入荷をお楽しみに。"
       : gameMode==="story"
       ? "中古車屋の入荷予告："+coming.map(function(id){
           return "<b>"+carFullName(CARS[id])+"</b>"; }).join("／")
         +"。店で近日公開予定です。"
+        +(!carState("sonica").owned
+          ? " <b>ダイハツ ソニカ</b>は店で購入できます（50万円）。" : "")
       : "中古車屋の在庫："+coming.map(function(id){
           return "<b>"+carFullName(CARS[id])+"</b>"; }).join("／")
         +"。店で購入できます。";
@@ -5289,6 +5534,9 @@ function renderExhibit(){
                         :"未所有の車のシルエット")+'">'
       +'<span class="caliper rear" aria-hidden="true"></span>'
       +'<span class="caliper front" aria-hidden="true"></span>'
+      +(owned?'<div class="decal-layer" style="height:'
+        +decalLayerHeight(id,"side")+'" aria-hidden="true">'
+        +decalItemsHTML(id,"side",-1)+'</div>':"")
       +'</div>'
       +(owned?"":'<span class="exhibit-q" aria-hidden="true">？</span>')
       +'</div>'
@@ -5297,7 +5545,7 @@ function renderExhibit(){
       html+='<div class="exhibit-maker">'+car.maker+'</div>'
         +'<h3 class="exhibit-name">'+car.name+car.grade+'</h3>'
         +'<div class="exhibit-gold">'
-        +(id==="sonica"?"はじまりの一台"
+        +(id==="freedspike"?"はじまりの一台"
           :(car.price/10000)+"万円")
         +(state.freeMode&&cs.testOwned&&!cs.owned?"（テスト所有）":"")
         +'</div>'
@@ -5355,6 +5603,300 @@ function renderExhibit(){
   });
   grid.querySelectorAll("[data-exhibit-shop]").forEach(function(btn){
     btn.addEventListener("click",function(){ showPlace("shop"); });
+  });
+}
+
+/* ---- decals (デカール貼り) ----
+   One coordinate system everywhere: a decal's centre x/y and
+   width size are fractions of the car BODY box (side: the
+   560px-wide body inside the 630px sprite; rear: the full
+   460px width, body height from the sprite geometry). The
+   DOM layer below covers exactly that box, and the race
+   canvas draws into the same box, so a decal never moves
+   between the editor, the menu, the exhibit and the race.
+   Editing is test-mode only for now (how decals are earned
+   is undecided); pasted decals display in every mode. */
+function decalEditable(){ return gameMode==="test"||state.freeMode; }
+function decalLayerHeight(carId,view){
+  var geo=CARS[carId].sprite[view];
+  return (geo.bodyH/geo.h*100).toFixed(2)+"%";
+}
+function decalItemsHTML(carId,view,selIdx){
+  return carDecals(carId,view).map(function(d,i){
+    var art=DECAL_BY_ID[d.id]; if(!art) return "";
+    return '<div class="decal-item'+(i===selIdx?" sel":"")+'"'
+      +' data-decal-idx="'+i+'" style="left:'+(d.x*100).toFixed(2)
+      +'%;top:'+(d.y*100).toFixed(2)+'%;width:'+(d.size*100).toFixed(2)
+      +'%;transform:translate(-50%,-50%) rotate('+d.angle+'deg)">'
+      +'<img src="'+art.src+'" alt="" draggable="false"></div>';
+  }).join("");
+}
+function paintDecalLayer(el,carId,view,selIdx){
+  if(!el) return;
+  el.style.height=decalLayerHeight(carId,view);
+  el.innerHTML=decalItemsHTML(carId,view,selIdx);
+}
+/* menu hero + shop car follow the current car's side decals */
+function refreshCarDecalLayers(){
+  paintDecalLayer($("heroDecals"),state.carId,"side",-1);
+  paintDecalLayer($("shopDecals"),state.carId,"side",-1);
+  paintDecalLayer($("storyDecals"),state.carId,"side",-1);
+}
+
+var garageTab="exhibit";   /* "exhibit" | "decal" */
+var decalView="side";      /* "side" | "rear" */
+var decalSel=-1;           /* selected index in the current view */
+var decalEditorReady=false;
+function renderGarage(){
+  initDecalEditor(); /* binds the tabs on first entry */
+  var badge=$("testBadgeGarage");
+  if(badge) badge.hidden=!state.freeMode;
+  var onDecal=garageTab==="decal";
+  $("garageTabExhibit").classList.toggle("on",!onDecal);
+  $("garageTabExhibit").setAttribute("aria-pressed",!onDecal?"true":"false");
+  $("garageTabDecal").classList.toggle("on",onDecal);
+  $("garageTabDecal").setAttribute("aria-pressed",onDecal?"true":"false");
+  $("exhibitSection").style.display=onDecal?"none":"";
+  $("decalEditor").style.display=onDecal?"":"none";
+  if(onDecal) renderDecalEditor();
+  else renderExhibit();
+}
+function decalMsg(text){ var m=$("decalMsg"); if(m) m.textContent=text||""; }
+function renderDecalEditor(){
+  initDecalEditor();
+  var car=currentCar(), editable=decalEditable();
+  $("decalNote").innerHTML=editable
+    ? "下のデカールをタップすると<b>"+carFullName(car)
+      +"</b>の"+(decalView==="side"?"サイド":"リア")
+      +"に貼れます。貼ったデカールはドラッグで場所、スライダーで大きさと角度を変えられます。色は変えられません。車ごとに保存され、メイン画面とレース（ドラッグ＝サイド／峠＝リア）にも表示されます。"
+    : "デカールの入手方法はまだ決まっていないので、いま貼れるのは<b>テストモード</b>だけです。貼ったデカールは車ごとに保存され、メイン画面とレースにも表示されます。";
+  /* car switcher: every drivable car, current one lit */
+  var row=$("decalCarRow"), html="";
+  CAR_ORDER.forEach(function(id){
+    if(!carDrivable(id)&&!editable) return;
+    html+='<button type="button" data-decal-car="'+id+'"'
+      +(id===state.carId?' class="on" aria-pressed="true"'
+                        :' aria-pressed="false"')
+      +'>'+CARS[id].name+'</button>';
+  });
+  row.innerHTML=html;
+  row.querySelectorAll("[data-decal-car]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var id=btn.getAttribute("data-decal-car");
+      if(id!==state.carId){
+        var testBought=false;
+        if(!carDrivable(id)&&decalEditable()){
+          carState(id).testOwned=true; /* free test purchase */
+          testBought=true;
+        }
+        if(switchCar(id)){
+          decalSel=-1;
+          decalMsg(carFullName(CARS[id])+"に乗り換えました"
+            +(testBought?"（テスト購入）":""));
+        }
+      }
+      renderDecalEditor();
+    });
+  });
+  $("decalViewSide").classList.toggle("on",decalView==="side");
+  $("decalViewSide").setAttribute("aria-pressed",
+    decalView==="side"?"true":"false");
+  $("decalViewRear").classList.toggle("on",decalView==="rear");
+  $("decalViewRear").setAttribute("aria-pressed",
+    decalView==="rear"?"true":"false");
+  /* stage car: side or rear sprite with the same body-box
+     alignment as everywhere else */
+  var stage=$("decalStage"), wrap=$("decalCarWrap"), img=$("decalCarImg");
+  stage.classList.toggle("rear",decalView==="rear");
+  wrap.setAttribute("data-brake",decalView==="side"?state.tune.brake:0);
+  wrap.setAttribute("data-car-id",state.carId);
+  img.alt=carFullName(car)+"の粗いドット絵（"
+    +(decalView==="side"?"横向き":"真後ろ")+"）";
+  if(decalView==="side"){
+    var geo=car.sprite.side;
+    img.className="car-sprite side";
+    img.style.width=(geo.w/geo.bodyW*100).toFixed(2)+"%";
+    img.style.marginLeft=(-geo.bodyX/geo.bodyW*100).toFixed(2)+"%";
+    setImgSrc(img,playerSideSrc());
+  }else{
+    img.className="car-sprite";
+    img.style.width="100%";
+    img.style.marginLeft="0";
+    setImgSrc(img,playerRearSrc());
+  }
+  paintDecalLayer($("decalLayer"),state.carId,decalView,decalSel);
+  bindDecalDrag();
+  /* palette: the art itself, tap to paste (test mode only) */
+  var pal=$("decalPalette");
+  pal.style.display=editable?"":"none";
+  if(editable&&!pal.childNodes.length){
+    pal.innerHTML=DECALS.map(function(d){
+      return '<button type="button" data-decal-add="'+d.id+'"'
+        +' aria-label="'+d.name+'のデカールを貼る">'
+        +'<img src="'+d.src+'" alt="" draggable="false">'
+        +'<span class="dname">'+d.name+'</span></button>';
+    }).join("");
+    pal.querySelectorAll("[data-decal-add]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        addDecal(btn.getAttribute("data-decal-add"));
+      });
+    });
+  }
+  syncDecalControls();
+}
+function syncDecalControls(){
+  var list=carDecals(state.carId,decalView);
+  if(decalSel>=list.length) decalSel=-1;
+  var d=decalSel>=0?list[decalSel]:null;
+  var editable=decalEditable();
+  $("decalSelTitle").textContent=d
+    ? DECAL_BY_ID[d.id].name+"のデカールを選択中（この面に"
+      +list.length+"枚）"
+    : list.length
+      ? "貼ったデカールをタップすると選べます（この面に"
+        +list.length+"枚）"
+      : "まだ貼っていません。下のデカールをタップして貼ろう";
+  var size=$("decalSize"), angle=$("decalAngle");
+  size.disabled=!d||!editable;
+  angle.disabled=!d||!editable;
+  if(d){
+    size.value=Math.round(d.size*100);
+    angle.value=d.angle;
+    $("decalSizeVal").textContent=Math.round(d.size*100)+"%";
+    $("decalAngleVal").textContent=d.angle+"°";
+  }else{
+    $("decalSizeVal").textContent="—";
+    $("decalAngleVal").textContent="—";
+  }
+  $("decalAngleReset").disabled=!d||!editable;
+  $("decalDelete").disabled=!d||!editable;
+  $("decalClear").disabled=!editable||!list.length;
+  $("decalClear").textContent=(decalView==="side"?"サイド":"リア")
+    +"を全消し";
+}
+/* every edit saves at once and refreshes the other screens */
+function decalChanged(){
+  saveGame();
+  refreshCarDecalLayers();
+  paintDecalLayer($("decalLayer"),state.carId,decalView,decalSel);
+  bindDecalDrag();
+  syncDecalControls();
+}
+function addDecal(id){
+  if(!decalEditable()||!DECAL_BY_ID[id]) return;
+  var list=carDecals(state.carId,decalView);
+  if(list.length>=DECAL_MAX){
+    decalMsg("この面には"+DECAL_MAX+"枚までしか貼れません");
+    return;
+  }
+  /* paste near the middle of the body, nudged per paste so
+     repeated taps do not stack invisibly */
+  var n=list.length;
+  list.push({ id:id,
+    x:clamp(0.5+((n%5)-2)*0.045,0.05,0.95),
+    y:clamp(0.46+((n%3)-1)*0.07,0.05,0.95),
+    size:decalView==="side"?0.28:0.36, angle:0 });
+  decalSel=list.length-1;
+  decalMsg(DECAL_BY_ID[id].name+"のデカールを貼りました。"
+    +"ドラッグで場所を決めよう");
+  decalChanged();
+}
+/* drag a pasted decal around the body box (pointer events,
+   so mouse and touch share one path; touch-action:none in
+   CSS keeps the page from scrolling mid-drag) */
+function bindDecalDrag(){
+  var layer=$("decalLayer"); if(!layer) return;
+  layer.querySelectorAll(".decal-item").forEach(function(el){
+    el.addEventListener("pointerdown",function(e){
+      if(!decalEditable()) return;
+      var idx=+el.getAttribute("data-decal-idx");
+      var list=carDecals(state.carId,decalView);
+      var d=list[idx]; if(!d) return;
+      decalSel=idx;
+      layer.querySelectorAll(".decal-item").forEach(function(other){
+        other.classList.toggle("sel",other===el);
+      });
+      syncDecalControls();
+      var target=el;
+      var rect=layer.getBoundingClientRect();
+      var startX=e.clientX, startY=e.clientY;
+      var origX=d.x, origY=d.y, moved=false;
+      try{ target.setPointerCapture(e.pointerId); }catch(err){}
+      function onMove(ev){
+        var nx=clamp(origX+(ev.clientX-startX)/rect.width,-0.05,1.05);
+        var ny=clamp(origY+(ev.clientY-startY)/rect.height,-0.05,1.05);
+        if(nx!==d.x||ny!==d.y) moved=true;
+        d.x=nx; d.y=ny;
+        target.style.left=(nx*100).toFixed(2)+"%";
+        target.style.top=(ny*100).toFixed(2)+"%";
+      }
+      function onUp(){
+        target.removeEventListener("pointermove",onMove);
+        target.removeEventListener("pointerup",onUp);
+        target.removeEventListener("pointercancel",onUp);
+        if(moved){ saveGame(); refreshCarDecalLayers(); }
+      }
+      target.addEventListener("pointermove",onMove);
+      target.addEventListener("pointerup",onUp);
+      target.addEventListener("pointercancel",onUp);
+      e.preventDefault();
+    });
+  });
+}
+function initDecalEditor(){
+  if(decalEditorReady) return;
+  decalEditorReady=true;
+  DECALS.forEach(function(d){ loadSprite(d.src); });
+  $("garageTabExhibit").addEventListener("click",function(){
+    garageTab="exhibit"; renderGarage();
+  });
+  $("garageTabDecal").addEventListener("click",function(){
+    garageTab="decal"; renderGarage();
+  });
+  $("decalViewSide").addEventListener("click",function(){
+    decalView="side"; decalSel=-1; renderDecalEditor();
+  });
+  $("decalViewRear").addEventListener("click",function(){
+    decalView="rear"; decalSel=-1; renderDecalEditor();
+  });
+  $("decalSize").addEventListener("input",function(){
+    var d=carDecals(state.carId,decalView)[decalSel];
+    if(!d) return;
+    d.size=clamp(+this.value/100,0.04,0.9);
+    decalChanged();
+  });
+  $("decalAngle").addEventListener("input",function(){
+    var d=carDecals(state.carId,decalView)[decalSel];
+    if(!d) return;
+    d.angle=clamp(Math.round(+this.value),-180,180);
+    decalChanged();
+  });
+  $("decalAngleReset").addEventListener("click",function(){
+    var d=carDecals(state.carId,decalView)[decalSel];
+    if(!d) return;
+    d.angle=0; decalChanged();
+  });
+  $("decalDelete").addEventListener("click",function(){
+    var list=carDecals(state.carId,decalView);
+    if(decalSel<0||decalSel>=list.length) return;
+    var name=DECAL_BY_ID[list[decalSel].id].name;
+    list.splice(decalSel,1);
+    decalSel=-1;
+    decalMsg(name+"のデカールを剥がしました");
+    decalChanged();
+  });
+  $("decalClear").addEventListener("click",function(){
+    var list=carDecals(state.carId,decalView);
+    if(!list.length) return;
+    list.length=0;
+    decalSel=-1;
+    decalMsg((decalView==="side"?"サイド":"リア")
+      +"のデカールを全部剥がしました");
+    decalChanged();
+  });
+  /* no long-press search/context dialog while pasting */
+  $("decalStage").addEventListener("contextmenu",function(ev){
+    ev.preventDefault();
   });
 }
 /* car purchase uses the same preview dialog as parts:
@@ -5672,7 +6214,7 @@ function bindTuning(){
         });
       });
       if(!carDrivable(state.carId)){
-        state.carId="sonica";
+        state.carId="freedspike";
         syncCarAlias();
       }
     }
@@ -5714,7 +6256,7 @@ var SPRITES={};
    same variant, then the Sonica's old flat path. */
 function spriteFallbacks(src){
   var m=String(src).match(
-    /^assets\/car\/(sonica|charade|insight|sfr|mito|panda|fiat600|abarth595|lexusrx)\/(.+)$/);
+    /^assets\/car\/(freedspike|sonica|charade|insight|sfr|mito|panda|fiat600|abarth595|lexusrx)\/(.+)$/);
   if(!m) return [];
   var car=m[1], file=m[2], out=[];
   var old=file.replace(/-m\d\.png$/,".png");
@@ -5723,7 +6265,7 @@ function spriteFallbacks(src){
     out.push("assets/car/"+car+"/"+old);
   }
   if(car!=="sonica"){
-    var sonica=old.replace(/^(charade|insight|sfr|mito|panda|fiat600|abarth595|lexusrx)/,"sonica");
+    var sonica=old.replace(/^(freedspike|charade|insight|sfr|mito|panda|fiat600|abarth595|lexusrx)/,"sonica");
     if(!/-v2\.png$/.test(sonica))
       sonica=sonica.replace(/\.png$/,"-v2.png");
     out.push("assets/car/sonica/"+sonica,"assets/"+sonica);
@@ -5802,6 +6344,7 @@ RIVALS.forEach(function(r){
   if(r.faceLose) preloadFace(r.faceLose);
 });
 for(var nv=1;nv<=3;nv++) loadSprite("assets/parts/nitro-"+nv+".png");
+DECALS.forEach(function(d){ loadSprite(d.src); });
 /* Nitro piston parts (approved sprites, drawn as-is): the unit
    is head + rod rising above it (84x150, head occupies the
    bottom 74..150px), the frame is a hollow cylinder (144x191,
@@ -6248,6 +6791,7 @@ function updateHeroCar(){
     w.setAttribute("data-car-id",state.carId);
   });
   renderCarSwitchBtn();
+  refreshCarDecalLayers();
 }
 /* menu hero button: cycles to the next drivable car; hidden
    while only the Sonica can be driven */
@@ -6280,6 +6824,24 @@ function drawSprite(src,cx,groundY,w){
   ctx.drawImage(im,Math.round(cx-w/2),Math.round(groundY-h),Math.round(w),Math.round(h));
   return {left:cx-w/2, top:groundY-h, w:w, h:h};
 }
+/* pasted decals on the race canvas: same body-box fractions
+   as the DOM editor (see carDecals). The art is drawn as-is
+   -- original colours, pixelated like the car sprite. */
+function drawDecalsCanvas(view,left,top,w,h){
+  var list=carDecals(state.carId,view);
+  for(var i=0;i<list.length;i++){
+    var d=list[i], art=DECAL_BY_ID[d.id]; if(!art) continue;
+    var im=loadSprite(art.src);
+    if(!im.complete||!im.naturalWidth) continue;
+    var dw=d.size*w, dh=dw/art.aspect;
+    ctx.save();
+    ctx.translate(left+d.x*w,top+d.y*h);
+    if(d.angle) ctx.rotate(d.angle*Math.PI/180);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(im,-dw/2,-dh/2,dw,dh);
+    ctx.restore();
+  }
+}
 /* player side variant: w is the BODY width (560px in the image);
    the full 630x281 canvas is drawn around it */
 function drawPlayerSide(cx,groundY,w,rot){
@@ -6293,6 +6855,8 @@ function drawPlayerSide(cx,groundY,w,rot){
   ctx.drawImage(im,Math.round(cx-w/2-geo.bodyX*s),
                 Math.round(groundY-geo.h*s),
                 Math.round(geo.w*s),Math.round(geo.h*s));
+  /* side decals sit on the body, under the wheel overlay */
+  drawDecalsCanvas("side",cx-w/2,groundY-geo.bodyH*s,w,geo.bodyH*s);
   /* Rotating wheel overlay (the sprite itself is untouched):
      the rim interior is redrawn as brake disc -> caliper ->
      spokes, in that order. The caliper therefore sits BEHIND
@@ -6361,6 +6925,8 @@ function drawPlayerRear(cx,groundY,w){
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(im,Math.round(cx-w/2),Math.round(groundY-geo.h*s),
                 Math.round(geo.w*s),Math.round(geo.h*s));
+  /* rear decals on the body box */
+  drawDecalsCanvas("rear",cx-w/2,groundY-geo.bodyH*s,w,geo.bodyH*s);
   return {left:cx-w/2, top:groundY-geo.bodyH*s, w:w, h:geo.bodyH*s};
 }
 /* ---- pixel particles (chunky squares, no interpolation) ---- */
@@ -7117,6 +7683,11 @@ function showResult(rival, win, rankText, linesHtml, pre){
     + '<img class="car-sprite'+(rival.mode==="touge"?"":" side")+'" id="resultCarImg" src="'+(rival.mode==="touge"?playerRearSrc():playerSideSrc())
     + '" alt="'+carFullName(currentCar())+'の粗いドット絵（'+(rival.mode==="touge"?"真後ろ":"横向き")+'）">'
     + (rival.mode==="touge"?"":'<span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>')
+    + '<div class="decal-layer" style="height:'
+    + decalLayerHeight(state.carId,rival.mode==="touge"?"rear":"side")
+    + '" aria-hidden="true">'
+    + decalItemsHTML(state.carId,rival.mode==="touge"?"rear":"side",-1)
+    + '</div>'
     + '</div>'
     + '</div>';
   setImgSrc($("resultCarImg"),
@@ -13535,7 +14106,8 @@ function startKojiAfterStory(){
 function storyShopPending(){
   return gameMode==="story"&&!state.freeMode&&!shopStoryPurchase
     &&state.story.kojiAfter&&!state.story.shopFirst
-    &&(carState("sonica").ownedParts.aero||0)===0;
+    &&!CAR_ORDER.some(function(id){
+         return (carState(id).ownedParts.aero||0)>=1; });
 }
 function startShopStory(){
   currentPlace="story";
