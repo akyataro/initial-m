@@ -640,6 +640,15 @@
   .car-wrap[data-car-id="fiat600"] .caliper{ top:79.5%; height:9.1%; }
   .car-wrap[data-car-id="fiat600"] .caliper.rear{ left:12.1%; }
   .car-wrap[data-car-id="fiat600"] .caliper.front{ left:77.3%; }
+  /* Abarth 595: same body box as the MiTo/Panda/600
+     (x=34..596 in the 630x288 side sprite), wheels at
+     x=117/491, y=241, rims 66x64 -- calipers at the disc
+     edges */
+  .car-wrap[data-car-id="abarth595"] img.car-sprite.side{
+    width:112.1%; margin-left:-6.05%; }
+  .car-wrap[data-car-id="abarth595"] .caliper{ top:79.2%; height:9.0%; }
+  .car-wrap[data-car-id="abarth595"] .caliper.rear{ left:11.0%; }
+  .car-wrap[data-car-id="abarth595"] .caliper.front{ left:77.5%; }
 
   /* ---- command menu / place screens (ゼロヨンチャンプ風) ---- */
   .cmd-menu{ margin-top:14px; background:#05070f; border:3px solid #fff;
@@ -2343,6 +2352,20 @@ function rivalImg(r){
    316km/h -- never pinned at the cap; last-type nitro
    peaks ~328km/h briefly, then decays to ~315km/h at
    the goal.
+   Abarth 595 (8th car) stock ~295km/h, full tune ~345km/h,
+   price 7,500,000 yen; a full-tune 600 lands around the
+   595's middle (all-Lv2 595: accel index ~593, top
+   ~328km/h vs full 600 ~617 / 325km/h). Simulated
+   2026-12-31 on the 1200m course, perfect and good shifts,
+   nitro off and all three types: every stage is faster
+   than the same-stage 600 in both disciplines (drag
+   perfect ~20.0/18.9/17.8/16.8s vs 600 ~21.4/20.1/18.9/
+   17.8s; touge top 166/168/171/173km/h vs 600 162/164/
+   167/169km/h), 8th engages at ~822-930m, 95% of cap
+   only at ~976-1065m (perfect, nitro off; good play
+   later or not at all), goal speed 284/300/317/335km/h
+   -- never pinned at the cap; last-type nitro peaks
+   ~349km/h briefly, then decays to ~335km/h at the goal.
    tuneScale/topScale damp how much of the
    parts' raw gain the stronger base car keeps, so the same
    12 parts never explode the numbers on later cars.
@@ -2454,9 +2477,24 @@ var CARS={
        近日公開 and cannot sell it; connect mode sells it
        from the start and test mode can always test-buy and
        drive it. */
+    unlock:function(){ return false; } },
+  abarth595:{ maker:"アバルト", name:"595", grade:"（グレイ）",
+    price:7500000,
+    perf:{ topStockKmh:295, topScale:0.737, powerBase:2.13,
+           accelBase:2.20, tuneScale:0.34, tougeStockKmh:166 },
+    radarBase:{ grip:66, stable:42, oper:48 },
+    sprite:{ dir:"assets/car/abarth595/", file:"abarth595", suffix:"",
+      side:{ w:630, h:288, bodyX:34, bodyW:562, bodyH:240,
+             wheels:[[117,241],[491,241]], rimR:33, discR:28 },
+      rear:{ w:460, h:448, bodyY:30, bodyH:418 } },
+    /* Unlock timing is NOT decided yet (same as the Charade,
+       Insight, S-FR, MiTo, Panda and Fiat 600): the story
+       shop shows 近日公開 and cannot sell it; connect mode
+       sells it from the start and test mode can always
+       test-buy and drive it. */
     unlock:function(){ return false; } }
 };
-var CAR_ORDER=["sonica","charade","insight","sfr","mito","panda","fiat600"];
+var CAR_ORDER=["sonica","charade","insight","sfr","mito","panda","fiat600","abarth595"];
 function currentCar(){ return CARS[state.carId]||CARS.sonica; }
 function carFullName(car){ return car.maker+" "+car.name+car.grade; }
 function freshTune(){
@@ -2642,7 +2680,8 @@ var state = {
          sfr:freshCarState(false),
          mito:freshCarState(false),
          panda:freshCarState(false),
-         fiat600:freshCarState(false) },
+         fiat600:freshCarState(false),
+         abarth595:freshCarState(false) },
   owned:{}, tune:freshTune(),
   sound:true
 };
@@ -2840,8 +2879,8 @@ function computeTune(t,carId){
     power: power,
     accelMult: accelMult,
     topMult: topMult,
-    topCapKmh: 148*1.015*topMult, /* Sonica 150/185; Charade 175/210; Insight 195/235; S-FR 215/260; MiTo 235/285; Panda 255/305; Fiat 600 275/325 */
-    accelIndex: power*accelMult*100, /* stock: Sonica 100, Charade ~150, Insight ~201, S-FR ~258, MiTo ~315, Panda ~370, Fiat 600 ~422 */
+    topCapKmh: 148*1.015*topMult, /* Sonica 150/185; Charade 175/210; Insight 195/235; S-FR 215/260; MiTo 235/285; Panda 255/305; Fiat 600 275/325; Abarth 595 295/345 */
+    accelIndex: power*accelMult*100, /* stock: Sonica 100, Charade ~150, Insight ~201, S-FR ~258, MiTo ~315, Panda ~370, Fiat 600 ~422, Abarth 595 ~469 */
     aeroPen: aeroPen, tirePen: tirePen, brakePen: brakePen,
     /* shift gauge: ease = needle surge through the zones,
        durScale = time per gear, zoneAdj narrows/widens zones */
@@ -2882,7 +2921,7 @@ function computeTune(t,carId){
     spotBoostPer: 0.028 + 0.004*brake,
     needleShake: 2.0*Math.max(0,aero-susp)+1.2*lightNet,
     /* touge top speed: own-stock ratio for display, absolute
-       km/h for the race (stock: Sonica 126, Charade 136, Insight 143, S-FR 149, MiTo 154, Panda 158, Fiat 600 162) */
+       km/h for the race (stock: Sonica 126, Charade 136, Insight 143, S-FR 149, MiTo 154, Panda 158, Fiat 600 162, Abarth 595 166) */
     tougeMaxMult: 1+(0.006*ecu+0.010*turbo+0.004*muffler
                    +0.008*aero-0.003*tirePen+0.012*light)*perf.tuneScale,
     tougeMaxKmh: perf.tougeStockKmh*(1+(0.006*ecu+0.010*turbo
@@ -2970,7 +3009,7 @@ function carSpec(id){
    mid type 39.76s vs 39.67s before, so rival staging holds.
    Full-tune peaks: last type exceeds the cap (Sonica
    189>185, Charade 214>210, Insight 238>235, S-FR 262>260,
-   MiTo 288>285, Fiat 600 328>325 km/h), then settles ~10km/h below the peak
+   MiTo 288>285, Fiat 600 328>325, Abarth 595 349>345 km/h), then settles ~10km/h below the peak
    within ~4s. */
 var NITRO_TYPES={
   front:{ name:"前半ショット型", gear:2, lo:0.09, hi:0.17, add:2.80, dur:2.4, decay:3.0,
@@ -3188,7 +3227,8 @@ function freshState(mode){
                sfr:freshCarState(false),
                mito:freshCarState(false),
                panda:freshCarState(false),
-               fiat600:freshCarState(false) };
+               fiat600:freshCarState(false),
+               abarth595:freshCarState(false) };
   syncCarAlias();
   tatsutoFlash=null;
   shopStoryPurchase=false;
@@ -3603,7 +3643,7 @@ var INFO_STATIC={
   howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速く、<b>ど真ん中を糸で通すようにキープ</b>するとさらに伸びる。はみ出すと失速する。画面下の<b>ハンドリングパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。中心に近いほど<b>GOOD→GREAT→PERFECT</b>と判定が上がり、区間出口の<b>ブースト</b>が細かく強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
   garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。お金の稼ぎ方はモードで違います。コネクトモードではVenu 3の歩数・睡眠・活動で稼いだお給料（起動時に明細が出ます）だけです（バイトもライバルの賞金もありません。勝つと撃破バッジとエリア解放が進みます）。ストーリーモードではバイトとライバル報酬だけです。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。テストモードでは、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（店画面上部のスイッチでOFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>"
-    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。5台目の<b>アルファロメオ ミト（パールホワイト）</b>は価格450万円、純正最高速235km/h前後・フルチューン285km/h前後で、S-FRのフルチューンがミトの中間くらいの性能です。ストーリーモードでは解放タイミングがまだ未定なので、いずれも近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。メイン画面の<b>「ガレージ展示」</b>では、所有車をスポットライトの下に並べて眺められ（未所有はシルエット＋？）、そこから乗り換えもできます。</p>" },
+    +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。5台目の<b>アルファロメオ ミト（パールホワイト）</b>は価格450万円、純正最高速235km/h前後・フルチューン285km/h前後で、S-FRのフルチューンがミトの中間くらいの性能です。6台目の<b>フィアット パンダ（青・後期型）</b>は価格550万円、純正最高速255km/h前後・フルチューン305km/h前後で、ミトのフルチューンがパンダの中間くらいの性能です。7台目の<b>フィアット 600（オレンジ）</b>は価格650万円、純正最高速275km/h前後・フルチューン325km/h前後で、パンダのフルチューンが600の中間くらいの性能です。8台目の<b>アバルト 595（グレイ）</b>は価格750万円、純正最高速295km/h前後・フルチューン345km/h前後で、600のフルチューンが595の中間くらいの性能です。ストーリーモードでは解放タイミングがまだ未定なので、いずれも近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。メイン画面の<b>「ガレージ展示」</b>では、所有車をスポットライトの下に並べて眺められ（未所有はシルエット＋？）、そこから乗り換えもできます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。カードには勝負前の顔・車・自分の車とのレーダーチャート比較・ざっくり勝率・この車で倒した回数が表示されます。勝つと結果画面で、相手の敗戦後の顔と悔しがりのセリフが見られます。</p>"
     +"<p>勝率はいまの車と装備でふつうに走った場合の目安です。判定を細かく決めれば、勝率の低い格上にも勝てます。コネクトモードでは賞金はなく、初撃破で撃破バッジが付き、エリアの全員を倒すと次のエリアが開きます（ストーリー／テストでは初回報酬があります）。</p>" },
   areas:{ title:"エリア拡大", body:"<p>コネクトモードは<b>富谷市</b>から始まります。エリアのライバルを<b>全員</b>倒すと、次の宮城の市区町村エリアが解放されます（大和町・大衡村→仙台市泉区→利府町・松島町→大崎市→塩竈市・多賀城市→仙台市中心部→石巻市→隣県方面）。</p>"
@@ -4932,7 +4972,8 @@ $("buyConfirm").addEventListener("click",function(){
    ~235km/h, full ~285km/h) and the Panda the sixth
    (5,500,000 yen, stock ~255km/h, full ~305km/h) and the
    Fiat 600 the seventh (6,500,000 yen, stock ~275km/h,
-   full ~325km/h). Their
+   full ~325km/h) and the Abarth 595 the eighth
+   (7,500,000 yen, stock ~295km/h, full ~345km/h). Their
    story unlock timing is
    not decided, so in the story the card only says 近日公開;
    test mode can test-buy it for free and drive it, but a
@@ -5521,7 +5562,7 @@ var SPRITES={};
    same variant, then the Sonica's old flat path. */
 function spriteFallbacks(src){
   var m=String(src).match(
-    /^assets\/car\/(sonica|charade|insight|sfr|mito|panda|fiat600)\/(.+)$/);
+    /^assets\/car\/(sonica|charade|insight|sfr|mito|panda|fiat600|abarth595)\/(.+)$/);
   if(!m) return [];
   var car=m[1], file=m[2], out=[];
   var old=file.replace(/-m\d\.png$/,".png");
@@ -5530,7 +5571,7 @@ function spriteFallbacks(src){
     out.push("assets/car/"+car+"/"+old);
   }
   if(car!=="sonica"){
-    var sonica=old.replace(/^(charade|insight|sfr|mito|panda|fiat600)/,"sonica");
+    var sonica=old.replace(/^(charade|insight|sfr|mito|panda|fiat600|abarth595)/,"sonica");
     if(!/-v2\.png$/.test(sonica))
       sonica=sonica.replace(/\.png$/,"-v2.png");
     out.push("assets/car/sonica/"+sonica,"assets/"+sonica);
