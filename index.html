@@ -2613,9 +2613,12 @@ function baitoLinkedMode(){
   /* baito pay tables: the linked table pays less per run
      because the salary is the main income; in the story baito
      is a main income source, so it pays the higher unlinked
-     table. Connect mode has no baito at all (salary only);
-     only the test mode still reaches baito with linked pay. */
-  return gameMode==="test";
+     table. Connect mode has no baito at all (salary only).
+     Test mode pays the same unlinked table as the story
+     (2026-12-31 request), so no mode uses the linked table
+     for now; the daily cap (BAITO_DAILY_CAP) is likewise
+     the same in test as in the story. */
+  return false;
 }
 var state = {
   carId:"sonica", areaId:"tomiya",
@@ -3359,9 +3362,10 @@ function applySave(d){
 })();
 
 /* ================= baito (part-time minigames) =================
-   Health-linked rates: one run pays roughly up to 2,500 yen at
-   the normal tier, and all baito together pay at most 6,000 yen
-   per day. The daily total lives in the save so the cap holds
+   Unlinked rates (story and test alike): one run pays roughly
+   up to 5,500 yen at the normal tier, and all baito together
+   pay at most 6,000 yen per day in both modes. The daily
+   total lives in the save so the cap holds
    across reloads; awardBaitoPay is the only place baito pay
    reaches the wallet, and each minigame calls it exactly once
    from its finish(). */
