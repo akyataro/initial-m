@@ -881,47 +881,35 @@
   .tatsuto-box .meta{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
   .tatsuto-box .progress{ font-size:12px; color:var(--sub); }
   .part.recommended{ border-color:var(--yellow); box-shadow:0 0 0 1px var(--yellow); }
-  /* story first purchase: only the aero part is on sale and
-     its Lv1 frame glows until it is bought */
-  .part.story-pick{ border-color:var(--yellow);
-    animation:story-pick-glow 1.1s ease-in-out infinite; }
-  .part.story-pick .lvbtns button[data-lv="1"],
-  .part.story-pick .buybtn{ outline:3px solid var(--yellow);
-    outline-offset:1px; animation:story-pick-glow 1.1s ease-in-out infinite; }
-  @keyframes story-pick-glow{
-    0%,100%{ box-shadow:0 0 0 1px var(--yellow), 0 0 6px rgba(255,210,63,.45); }
-    50%{ box-shadow:0 0 0 2px var(--yellow), 0 0 22px rgba(255,210,63,.95); } }
+  /* story first purchase: only the aero part is on sale.
+     The card itself does not blink -- only the next level's
+     segment does (see .next-buy below, all modes alike);
+     the static yellow border just marks the lone shelf. */
+  .part.story-pick{ border-color:var(--yellow); }
+  /* purchase target: the next level on sale now (tier
+     unlocked, not yet MAX) -- ONLY that level's segment
+     (the Lv1/2/3 button) breathes soft blue, never the
+     whole part card, so exactly which level to buy next
+     reads at a glance. Locked-beyond levels and MAX parts
+     keep plain segments. The segment is a disabled/locked
+     button in normal modes, so opacity is restored here
+     or the glow would be dimmed away. */
+  .part .lvbtns button.next-buy{ position:relative; z-index:1;
+    opacity:1; animation:next-buy-glow 1.6s ease-in-out infinite; }
+  @keyframes next-buy-glow{
+    0%,100%{ border-color:#4da3ff; background-color:#16265c;
+      color:#bfe0ff;
+      box-shadow:0 0 0 1px rgba(77,163,255,.55),
+                 0 0 8px rgba(77,163,255,.45); }
+    50%{ border-color:#bfe0ff; background-color:#2456a8;
+      color:#ffffff;
+      box-shadow:0 0 0 2px rgba(159,208,255,.90),
+                 0 0 18px rgba(77,163,255,.95); } }
   @media (prefers-reduced-motion: reduce){
-    .part.story-pick, .part.story-pick .lvbtns button[data-lv="1"],
-    .part.story-pick .buybtn{ animation:none;
-      box-shadow:0 0 0 2px var(--yellow); }
-  }
-  /* purchase target: the next level is on sale now (tier
-     unlocked, not yet MAX) -- its frame breathes soft blue
-     so what can be bought next reads at a glance. Locked
-     levels and MAX parts keep the plain frame. The glow is
-     deliberately strong (bright blue ring inside AND out,
-     wide halo, faint blue wash over the card): the plain
-     frame colour is already blue-grey, so a faint 2px border
-     alone was indistinguishable from it on a phone. */
-  .part.buy-target{ position:relative; z-index:1;
-    border-color:#6db4ff;
-    animation:buy-target-glow 1.6s ease-in-out infinite; }
-  @keyframes buy-target-glow{
-    0%,100%{ border-color:#4da3ff; background-color:#1e2a5e;
-      box-shadow:inset 0 0 0 1px rgba(109,180,255,.75),
-                 0 0 0 1px rgba(77,163,255,.65),
-                 0 0 10px rgba(77,163,255,.55); }
-    50%{ border-color:#bfe0ff; background-color:#27407e;
-      box-shadow:inset 0 0 0 2px rgba(159,208,255,.95),
-                 0 0 0 2px rgba(109,180,255,.90),
-                 0 0 26px rgba(77,163,255,.95); } }
-  @media (prefers-reduced-motion: reduce){
-    .part.buy-target{ animation:none; border-color:#8fc6ff;
-      background-color:#22366e;
-      box-shadow:inset 0 0 0 2px rgba(159,208,255,.95),
-                 0 0 0 2px rgba(109,180,255,.90),
-                 0 0 18px rgba(77,163,255,.80); }
+    .part .lvbtns button.next-buy{ animation:none;
+      border-color:#8fc6ff; background-color:#1d3a78; color:#fff;
+      box-shadow:0 0 0 2px rgba(159,208,255,.90),
+                 0 0 14px rgba(77,163,255,.80); }
   }
   .rec-badge{ background:var(--yellow); color:#10162e; font-size:11px; padding:1px 7px;
     margin-left:6px; vertical-align:2px; font-family:"DotGothic16",sans-serif; white-space:nowrap; }
@@ -1984,7 +1972,7 @@
       </div>
     <section class="panel" aria-label="カーショップ「パーツの達人」">
       <h2>パーツ一覧<button class="plus-btn" type="button" data-info="garage" aria-label="店の詳しい説明">＋</button></h2>
-      <p class="note" id="garageNote">速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。青くぼんやり点滅している枠が、いま買える次のレベルのパーツです。</p>
+      <p class="note" id="garageNote">速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。青くぼんやり点滅しているLvボタンが、いま買える次のレベルです。</p>
       <div class="car-shop" id="carShop">
         <h3 id="carShopTitle">愛車（購入・乗り換え）</h3>
         <div class="car-shop-cards" id="carShopCards"></div>
@@ -6358,19 +6346,20 @@ function renderParts(){
     var owned=ownedLv(part.id);
     var imgLv=Math.max(1,lv);
     /* purchase target: next level on sale now (not MAX, tier
-       unlocked) -- blue breathing frame (see .buy-target).
-       Shown in test/free mode too (judged by the owned Lv, so
-       it marks what the next normal purchase would be);
-       hiding it there read as "not reflected" when the shop
-       was checked from test mode. The story first purchase
-       keeps its yellow glow instead. tierUnlocked() returns
-       true for everything in free mode, so the tier rule is
+       unlocked) -- only that level's segment breathes soft
+       blue (see .next-buy), never the whole part card.
+       Shown in every mode (story first purchase, connect,
+       test/free): judged by the owned Lv, so in test mode it
+       marks what the next normal purchase would be; hiding
+       it there read as "not reflected" when the shop was
+       checked from test mode. tierUnlocked() returns true
+       for everything in free mode, so the tier rule is
        spelled out here rather than reused. */
     var nextBuyLv=owned+1;
-    var buyTarget=!shopStoryPurchase&&owned<3
+    var buyTarget=owned<3
       &&(nextBuyLv<=1||ownedCountAtLeast(nextBuyLv-1)>=PARTS.length);
     html += '<div class="part'+(lv>0?" equipped":"")+(part.id===recId?" recommended":"")
-      +(shopStoryPurchase?" story-pick":"")+(buyTarget?" buy-target":"")+'">'
+      +(shopStoryPurchase?" story-pick":"")+'">'
       + '<div class="pimgwrap"><img class="pimg'+(lv===0?" stock":"")+'" src="assets/parts/'+part.img+'-'+imgLv+'.png" alt="'+part.label+' '+part.names[imgLv]+'のドット絵"></div>'
       + '<div class="pname dot">'+part.label
       + '<span class="prole '+part.role+'">'+part.roleLabel+'</span>'
@@ -6382,11 +6371,12 @@ function renderParts(){
       + '<div class="lvbtns" role="group" aria-label="'+part.label+'の段階">';
     for(var i=0;i<=3;i++){
       var locked=!state.freeMode&&i>owned;
+      var isNextBuy=buyTarget&&i===nextBuyLv;
       html += '<button type="button" data-part="'+part.id+'" data-lv="'+i+'"'
-        + ' class="'+(locked?"locked":"")+(i===lv?" on":"")+'"'
-        + (locked?' disabled title="未所持"':"")
+        + ' class="'+(locked?"locked":"")+(i===lv?" on":"")+(isNextBuy?" next-buy":"")+'"'
+        + (locked?' disabled title="'+(isNextBuy?"次に買えるレベル":"未所持")+'"':"")
         + (i===lv?' aria-pressed="true"':' aria-pressed="false"')
-        + ' aria-label="'+part.label+' '+(i===0?(part.id==="nitroLv"?"なし":"ノーマル"):"Lv"+i)+'"'
+        + ' aria-label="'+part.label+' '+(i===0?(part.id==="nitroLv"?"なし":"ノーマル"):"Lv"+i)+(isNextBuy?"（次に買えるレベル）":"")+'"'
         + '>'+(i===0?(part.id==="nitroLv"?"なし":"純正"):"Lv"+i)+'</button>';
     }
     html += '</div>';
@@ -6554,8 +6544,8 @@ function renderModeControls(){
     $(id).style.display=state.freeMode?"":"none";
   });
   $("garageNote").innerHTML=state.freeMode
-    ? '<b>テストモード中</b>：全パーツ付け替え放題。車もテスト購入・乗り換えできます。所持金・所有Lvは変わりません。青くぼんやり点滅している枠は、通常の購入で次に買えるレベルのパーツです。'
-    : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。青くぼんやり点滅している枠が、いま買える次のレベルのパーツです。'
+    ? '<b>テストモード中</b>：全パーツ付け替え放題。車もテスト購入・乗り換えできます。所持金・所有Lvは変わりません。青くぼんやり点滅しているLvボタンは、通常の購入で次に買えるレベルです。'
+    : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。青くぼんやり点滅しているLvボタンが、いま買える次のレベルです。'
       +(gameMode==="connect"
         ? '<br>コネクトモードのお金は<b>歩数・睡眠・アクティビティのお給料のみ</b>です。'
         : '');
