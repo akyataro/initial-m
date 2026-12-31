@@ -620,20 +620,54 @@
     font-family:"DotGothic16",sans-serif; font-size:17px; }
   .decal-view-row button.on{ background:var(--yellow); color:#10162e;
     border-color:var(--yellow); }
+  /* the stage is a viewport: .decal-zoom carries the car
+     (pinch / buttons zoom + background-drag pan) and the
+     decals ride on top of it, so zooming never changes a
+     decal's saved fractions. touch-action:none keeps pinch
+     and drags ours (no page zoom / scroll / long-press
+     search dialog) while editing. */
   .decal-stage{ position:relative; overflow:hidden;
     background:radial-gradient(420px 150px at 50% 78%, #2a3568 0%, #10162e 78%);
-    border:2px solid var(--line); padding:18px 10px 8px; }
+    border:2px solid var(--line); padding:18px 10px 8px;
+    touch-action:none; -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none; }
+  .decal-zoom{ transform-origin:50% 50%; will-change:transform; }
   .decal-stage .car-wrap{ width:min(92%,680px); margin:0 auto; }
   .decal-stage.rear .car-wrap{ width:min(62%,380px); }
+  .decal-stage img{ -webkit-user-drag:none; pointer-events:none; }
   .decal-stage .decal-layer{ pointer-events:none; }
   .decal-stage .decal-item{ pointer-events:auto; cursor:grab;
     touch-action:none; -webkit-user-select:none; user-select:none;
     -webkit-touch-callout:none; }
+  /* fat invisible hit area so small decals stay tappable */
+  .decal-stage .decal-item::after{ content:""; position:absolute;
+    inset:-16px; }
   .decal-stage .decal-item:active{ cursor:grabbing; }
   .decal-stage .decal-item.sel{ outline:2px dashed var(--cyan);
-    outline-offset:3px; }
+    outline-offset:3px; z-index:2; }
   .decal-stage .decal-item img{ pointer-events:none;
     -webkit-user-drag:none; }
+  .decal-zoombar{ position:absolute; right:8px; bottom:8px; z-index:5;
+    display:flex; align-items:stretch; gap:6px; }
+  .decal-zoombar button{ min-width:52px; min-height:52px; padding:4px 10px;
+    background:rgba(5,8,24,.9); color:var(--yellow);
+    border:2px solid var(--yellow); font-family:"DotGothic16",sans-serif;
+    font-size:20px; touch-action:manipulation;
+    -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none; }
+  .decal-zoombar button:active{ background:var(--yellow); color:#10162e; }
+  .decal-zoombar .dz-val{ display:flex; align-items:center;
+    padding:0 4px; color:var(--sub); font-size:13px;
+    font-family:"DotGothic16",sans-serif; }
+  .decal-editor, .decal-editor *{ -webkit-touch-callout:none; }
+  .decal-palette button, .decal-controls button{
+    -webkit-user-select:none; user-select:none; }
+  .decal-palette img{ pointer-events:none; -webkit-user-drag:none; }
+  .decal-step{ flex:0 0 44px; min-height:48px; background:var(--panel2);
+    color:var(--ink); border:2px solid var(--line);
+    font-family:"DotGothic16",sans-serif; font-size:18px;
+    touch-action:manipulation; }
+  .decal-step:disabled{ opacity:.38; }
   .decal-msg{ min-height:1.6em; margin:8px 0 0; font-size:13px;
     color:var(--cyan); }
   .decal-palette{ display:grid; grid-template-columns:repeat(4,1fr);
@@ -655,13 +689,13 @@
     border:2px solid var(--line); padding:12px 14px; }
   .decal-controls .dc-title{ font-size:15px; color:var(--yellow);
     font-family:"DotGothic16",sans-serif; }
-  .decal-slider{ display:flex; align-items:center; gap:12px;
+  .decal-slider{ display:flex; align-items:center; gap:6px;
     margin-top:10px; }
-  .decal-slider label{ flex:0 0 4.6em; font-size:14px; color:var(--sub);
+  .decal-slider label{ flex:0 0 3em; font-size:14px; color:var(--sub);
     font-family:"DotGothic16",sans-serif; }
   .decal-slider input[type="range"]{ flex:1; min-width:0; height:44px;
     accent-color:var(--yellow); }
-  .decal-slider .dc-val{ flex:0 0 4.2em; text-align:right;
+  .decal-slider .dc-val{ flex:0 0 3em; text-align:right;
     font-size:14px; color:var(--ink); }
   .decal-btn-row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
   .decal-btn-row button{ flex:1; min-width:min(150px,100%);
@@ -2012,24 +2046,35 @@
           <button type="button" id="decalViewRear" aria-pressed="false">リア</button>
         </div>
         <div class="decal-stage" id="decalStage">
-          <div class="car-wrap" id="decalCarWrap" data-brake="0">
-            <img class="car-sprite side" id="decalCarImg" src="assets/car/freedspike/freedspike-side-a0-t0.png" alt="">
-            <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
-            <div class="decal-layer" id="decalLayer"></div>
+          <div class="decal-zoom" id="decalZoom">
+            <div class="car-wrap" id="decalCarWrap" data-brake="0">
+              <img class="car-sprite side" id="decalCarImg" src="assets/car/freedspike/freedspike-side-a0-t0.png" alt="" draggable="false">
+              <span class="caliper rear" aria-hidden="true"></span><span class="caliper front" aria-hidden="true"></span>
+              <div class="decal-layer" id="decalLayer"></div>
+            </div>
+          </div>
+          <div class="decal-zoombar" aria-label="車画像の拡大縮小">
+            <button type="button" id="decalZoomOut" aria-label="車画像を縮小">−</button>
+            <span class="dz-val" id="decalZoomVal">100%</span>
+            <button type="button" id="decalZoomIn" aria-label="車画像を拡大">＋</button>
+            <button type="button" id="decalZoomReset" aria-label="車画像を全体表示に戻す">全体</button>
           </div>
         </div>
         <p class="decal-msg" id="decalMsg" aria-live="polite"></p>
-        <div class="decal-palette" id="decalPalette" aria-label="デカール一覧（タップで貼る）"></div>
         <div class="decal-controls" id="decalControls">
           <span class="dc-title" id="decalSelTitle">貼ったデカールをタップすると選べます</span>
           <div class="decal-slider">
             <label for="decalSize">大きさ</label>
-            <input type="range" id="decalSize" min="4" max="90" step="1" value="28" disabled>
+            <button type="button" class="decal-step" id="decalSizeDown" aria-label="デカールを小さく" disabled>−</button>
+            <input type="range" id="decalSize" aria-label="デカールの大きさ" min="4" max="90" step="1" value="28" disabled>
+            <button type="button" class="decal-step" id="decalSizeUp" aria-label="デカールを大きく" disabled>＋</button>
             <span class="dc-val" id="decalSizeVal">—</span>
           </div>
           <div class="decal-slider">
             <label for="decalAngle">角度</label>
-            <input type="range" id="decalAngle" min="-180" max="180" step="1" value="0" disabled>
+            <button type="button" class="decal-step" id="decalAngleDown" aria-label="デカールを左に15度回す" disabled>↺</button>
+            <input type="range" id="decalAngle" aria-label="デカールの角度" min="-180" max="180" step="1" value="0" disabled>
+            <button type="button" class="decal-step" id="decalAngleUp" aria-label="デカールを右に15度回す" disabled>↻</button>
             <span class="dc-val" id="decalAngleVal">—</span>
           </div>
           <div class="decal-btn-row">
@@ -2038,6 +2083,7 @@
             <button type="button" id="decalClear" class="danger">この面を全消し</button>
           </div>
         </div>
+        <div class="decal-palette" id="decalPalette" aria-label="デカール一覧（タップで貼る）"></div>
       </section>
       <section class="exhibit" id="exhibitSection" aria-label="所有車の展示">
         <div class="exhibit-head">
@@ -5668,7 +5714,7 @@ function renderDecalEditor(){
   $("decalNote").innerHTML=editable
     ? "下のデカールをタップすると<b>"+carFullName(car)
       +"</b>の"+(decalView==="side"?"サイド":"リア")
-      +"に貼れます。貼ったデカールはドラッグで場所、スライダーで大きさと角度を変えられます。色は変えられません。車ごとに保存され、メイン画面とレース（ドラッグ＝サイド／峠＝リア）にも表示されます。"
+      +"に貼れます。車画像はピンチか右下の＋−で拡大でき、背景ドラッグで移動できます。貼ったデカールはドラッグで場所、デカールの上で2本指ピンチ／回転、または車のすぐ下のスライダーで大きさと角度を変えられます。色は変えられません。車ごとに保存され、メイン画面とレース（ドラッグ＝サイド／峠＝リア）にも表示されます。"
     : "デカールの入手方法はまだ決まっていないので、いま貼れるのは<b>テストモード</b>だけです。貼ったデカールは車ごとに保存され、メイン画面とレースにも表示されます。";
   /* car switcher: every drivable car, current one lit */
   var row=$("decalCarRow"), html="";
@@ -5726,6 +5772,7 @@ function renderDecalEditor(){
   }
   paintDecalLayer($("decalLayer"),state.carId,decalView,decalSel);
   bindDecalDrag();
+  resetDecalZoom(); /* car/view switch starts from 全体表示 */
   /* palette: the art itself, tap to paste (test mode only) */
   var pal=$("decalPalette");
   pal.style.display=editable?"":"none";
@@ -5770,6 +5817,8 @@ function syncDecalControls(){
   }
   $("decalAngleReset").disabled=!d||!editable;
   $("decalDelete").disabled=!d||!editable;
+  ["decalSizeDown","decalSizeUp","decalAngleDown","decalAngleUp"]
+    .forEach(function(id){ $(id).disabled=!d||!editable; });
   $("decalClear").disabled=!editable||!list.length;
   $("decalClear").textContent=(decalView==="side"?"サイド":"リア")
     +"を全消し";
@@ -5801,47 +5850,208 @@ function addDecal(id){
     +"ドラッグで場所を決めよう");
   decalChanged();
 }
-/* drag a pasted decal around the body box (pointer events,
-   so mouse and touch share one path; touch-action:none in
-   CSS keeps the page from scrolling mid-drag) */
+/* ---- car zoom / pan + decal gestures ----
+   The stage is a viewport. .decal-zoom (car + decals) is
+   scaled/translated for viewing only; a decal's saved x/y/
+   size/angle fractions never change with zoom.
+   Gestures (pointer events, mouse + touch one path):
+   - pinch on the background, ＋/−/全体 buttons, ctrl+wheel,
+     double-tap: zoom the car; background drag: pan.
+   - drag a decal: move it.
+   - two fingers starting on a decal: pinch = its size,
+     twist = its angle, midpoint move = drag it.
+   touch-action:none (CSS) + contextmenu/selectstart/
+   dragstart/gesturestart prevention keep the page zoom,
+   scroll and the long-press search dialog out of the way. */
+var decalZoom={ z:1, tx:0, ty:0 };
+var decalGestureReady=false;
+function applyDecalZoom(){
+  var stage=$("decalStage"), zoomEl=$("decalZoom");
+  if(!stage||!zoomEl) return;
+  decalZoom.z=clamp(decalZoom.z,1,4);
+  var r=stage.getBoundingClientRect();
+  var mx=(decalZoom.z-1)*r.width/2+48;
+  var my=(decalZoom.z-1)*r.height/2+48;
+  decalZoom.tx=clamp(decalZoom.tx,-mx,mx);
+  decalZoom.ty=clamp(decalZoom.ty,-my,my);
+  zoomEl.style.transform="translate("+decalZoom.tx.toFixed(1)+"px,"
+    +decalZoom.ty.toFixed(1)+"px) scale("+decalZoom.z.toFixed(3)+")";
+  var val=$("decalZoomVal");
+  if(val) val.textContent=Math.round(decalZoom.z*100)+"%";
+}
+/* zoom to nz keeping the stage point (fx,fy, client coords)
+   pinned under the fingers/cursor */
+function zoomDecalAt(nz,fx,fy){
+  var stage=$("decalStage"); if(!stage) return;
+  var r=stage.getBoundingClientRect();
+  var cx=r.left+r.width/2, cy=r.top+r.height/2;
+  nz=clamp(nz,1,4);
+  var k=nz/decalZoom.z;
+  decalZoom.tx=(fx-cx)-k*((fx-cx)-decalZoom.tx);
+  decalZoom.ty=(fy-cy)-k*((fy-cy)-decalZoom.ty);
+  decalZoom.z=nz;
+  if(nz<=1.001){ decalZoom.z=1; decalZoom.tx=0; decalZoom.ty=0; }
+  applyDecalZoom();
+}
+function resetDecalZoom(){
+  decalZoom.z=1; decalZoom.tx=0; decalZoom.ty=0;
+  applyDecalZoom();
+}
+function selectedDecalEl(){
+  if(decalSel<0) return null;
+  return $("decalLayer").querySelector(
+    '.decal-item[data-decal-idx="'+decalSel+'"]');
+}
+/* live-update the selected decal's element + readouts
+   without repainting the layer (slider/gesture path, so
+   the control being dragged is never rebuilt under the
+   finger) */
+function paintSelectedDecal(){
+  var d=carDecals(state.carId,decalView)[decalSel];
+  var el=selectedDecalEl();
+  if(!d||!el) return;
+  el.style.left=(d.x*100).toFixed(2)+"%";
+  el.style.top=(d.y*100).toFixed(2)+"%";
+  el.style.width=(d.size*100).toFixed(2)+"%";
+  el.style.transform="translate(-50%,-50%) rotate("+d.angle+"deg)";
+  $("decalSize").value=Math.round(d.size*100);
+  $("decalAngle").value=d.angle;
+  $("decalSizeVal").textContent=Math.round(d.size*100)+"%";
+  $("decalAngleVal").textContent=d.angle+"°";
+}
+function commitDecalEdit(){
+  saveGame();
+  refreshCarDecalLayers();
+  syncDecalControls();
+}
 function bindDecalDrag(){
-  var layer=$("decalLayer"); if(!layer) return;
-  layer.querySelectorAll(".decal-item").forEach(function(el){
-    el.addEventListener("pointerdown",function(e){
-      if(!decalEditable()) return;
-      var idx=+el.getAttribute("data-decal-idx");
-      var list=carDecals(state.carId,decalView);
-      var d=list[idx]; if(!d) return;
-      decalSel=idx;
-      layer.querySelectorAll(".decal-item").forEach(function(other){
-        other.classList.toggle("sel",other===el);
-      });
-      syncDecalControls();
-      var target=el;
-      var rect=layer.getBoundingClientRect();
-      var startX=e.clientX, startY=e.clientY;
-      var origX=d.x, origY=d.y, moved=false;
-      try{ target.setPointerCapture(e.pointerId); }catch(err){}
-      function onMove(ev){
-        var nx=clamp(origX+(ev.clientX-startX)/rect.width,-0.05,1.05);
-        var ny=clamp(origY+(ev.clientY-startY)/rect.height,-0.05,1.05);
-        if(nx!==d.x||ny!==d.y) moved=true;
-        d.x=nx; d.y=ny;
-        target.style.left=(nx*100).toFixed(2)+"%";
-        target.style.top=(ny*100).toFixed(2)+"%";
+  if(decalGestureReady) return;
+  decalGestureReady=true;
+  var stage=$("decalStage"), layer=$("decalLayer");
+  if(!stage||!layer) return;
+  var pointers=new Map(); /* pointerId -> {x,y} client coords */
+  var mode=null;          /* "pan" | "decal" | "pinch-car" | "pinch-decal" */
+  var start=null;         /* gesture snapshot */
+  var lastTap={ t:0, x:0, y:0 };
+  function pts(){ return Array.from(pointers.values()); }
+  function dist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+  function ang(a,b){ return Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI; }
+  function mid(a,b){ return { x:(a.x+b.x)/2, y:(a.y+b.y)/2 }; }
+  function snapshot(){
+    var p=pts(), d=carDecals(state.carId,decalView)[decalSel];
+    start={ p:p.map(function(q){ return {x:q.x,y:q.y}; }),
+      tx:decalZoom.tx, ty:decalZoom.ty, z:decalZoom.z,
+      rect:layer.getBoundingClientRect(),
+      d:d?{ x:d.x, y:d.y, size:d.size, angle:d.angle }:null,
+      changed:false };
+  }
+  stage.addEventListener("pointerdown",function(e){
+    if(e.target.closest&&e.target.closest(".decal-zoombar")) return;
+    e.preventDefault();
+    try{ stage.setPointerCapture(e.pointerId); }catch(err){}
+    var first=pointers.size===0;
+    pointers.set(e.pointerId,{ x:e.clientX, y:e.clientY });
+    if(first){
+      var item=e.target.closest?e.target.closest(".decal-item"):null;
+      if(item&&decalEditable()){
+        decalSel=+item.getAttribute("data-decal-idx");
+        layer.querySelectorAll(".decal-item").forEach(function(other){
+          other.classList.toggle("sel",other===item);
+        });
+        syncDecalControls();
+        mode="decal";
+      }else{
+        mode="pan";
       }
-      function onUp(){
-        target.removeEventListener("pointermove",onMove);
-        target.removeEventListener("pointerup",onUp);
-        target.removeEventListener("pointercancel",onUp);
-        if(moved){ saveGame(); refreshCarDecalLayers(); }
-      }
-      target.addEventListener("pointermove",onMove);
-      target.addEventListener("pointerup",onUp);
-      target.addEventListener("pointercancel",onUp);
-      e.preventDefault();
-    });
+      snapshot();
+    }else if(pointers.size===2){
+      /* second finger: on a decal -> resize/rotate it,
+         on the background -> zoom the car */
+      mode=(mode==="decal"&&decalEditable())?"pinch-decal":"pinch-car";
+      snapshot();
+    }
   });
+  stage.addEventListener("pointermove",function(e){
+    if(!pointers.has(e.pointerId)||!start) return;
+    e.preventDefault();
+    pointers.set(e.pointerId,{ x:e.clientX, y:e.clientY });
+    var p=pts(), s=start;
+    if(mode==="pan"&&p.length===1){
+      decalZoom.tx=s.tx+(p[0].x-s.p[0].x);
+      decalZoom.ty=s.ty+(p[0].y-s.p[0].y);
+      applyDecalZoom();
+    }else if(mode==="decal"&&p.length===1&&s.d){
+      var d=carDecals(state.carId,decalView)[decalSel];
+      if(!d) return;
+      d.x=clamp(s.d.x+(p[0].x-s.p[0].x)/s.rect.width,-0.05,1.05);
+      d.y=clamp(s.d.y+(p[0].y-s.p[0].y)/s.rect.height,-0.05,1.05);
+      if(d.x!==s.d.x||d.y!==s.d.y) s.changed=true;
+      paintSelectedDecal();
+    }else if(mode==="pinch-car"&&p.length>=2){
+      var m0=mid(s.p[0],s.p[1]), m1=mid(p[0],p[1]);
+      var nz=clamp(s.z*dist(p[0],p[1])/Math.max(1,dist(s.p[0],s.p[1])),1,4);
+      /* restore snapshot, then zoom about the old midpoint
+         and follow the midpoint's travel (pan while pinching) */
+      decalZoom.z=s.z; decalZoom.tx=s.tx; decalZoom.ty=s.ty;
+      zoomDecalAt(nz,m0.x,m0.y);
+      decalZoom.tx+=m1.x-m0.x; decalZoom.ty+=m1.y-m0.y;
+      if(decalZoom.z<=1.001){ decalZoom.tx=0; decalZoom.ty=0; }
+      applyDecalZoom();
+    }else if(mode==="pinch-decal"&&p.length>=2&&s.d){
+      var d2=carDecals(state.carId,decalView)[decalSel];
+      if(!d2) return;
+      var mm0=mid(s.p[0],s.p[1]), mm1=mid(p[0],p[1]);
+      d2.size=clamp(s.d.size*dist(p[0],p[1])
+        /Math.max(1,dist(s.p[0],s.p[1])),0.04,0.9);
+      var da=ang(p[0],p[1])-ang(s.p[0],s.p[1]);
+      while(da>180) da-=360;
+      while(da<-180) da+=360;
+      d2.angle=clamp(Math.round(s.d.angle+da),-180,180);
+      d2.x=clamp(s.d.x+(mm1.x-mm0.x)/s.rect.width,-0.05,1.05);
+      d2.y=clamp(s.d.y+(mm1.y-mm0.y)/s.rect.height,-0.05,1.05);
+      s.changed=true;
+      paintSelectedDecal();
+    }
+  });
+  function endPointer(e){
+    if(!pointers.has(e.pointerId)) return;
+    var wasMode=mode, changed=start&&start.changed;
+    var p0=pointers.get(e.pointerId);
+    pointers.delete(e.pointerId);
+    if(pointers.size===0){
+      mode=null;
+      if(decalZoom.z<=1.001) resetDecalZoom(); /* snap home */
+      if((wasMode==="decal"||wasMode==="pinch-decal")&&changed)
+        commitDecalEdit();
+      /* double-tap the background toggles 100% <-> 200% */
+      if(wasMode==="pan"&&p0){
+        var now=Date.now();
+        if(now-lastTap.t<350
+           &&Math.hypot(p0.x-lastTap.x,p0.y-lastTap.y)<40){
+          if(decalZoom.z>1.01) resetDecalZoom();
+          else zoomDecalAt(2,p0.x,p0.y);
+          lastTap.t=0;
+        }else{
+          lastTap={ t:now, x:p0.x, y:p0.y };
+        }
+      }
+      start=null;
+    }else if(pointers.size===1){
+      /* one finger left after a pinch: keep going as a
+         drag/pan from here, no jump */
+      mode=(wasMode==="pinch-decal")?"decal":"pan";
+      snapshot();
+      if(start) start.changed=changed;
+    }
+  }
+  stage.addEventListener("pointerup",endPointer);
+  stage.addEventListener("pointercancel",endPointer);
+  stage.addEventListener("wheel",function(e){
+    if(!e.ctrlKey&&!e.metaKey) return; /* plain wheel scrolls */
+    e.preventDefault();
+    zoomDecalAt(decalZoom.z*(e.deltaY<0?1.15:1/1.15),
+      e.clientX,e.clientY);
+  },{ passive:false });
 }
 function initDecalEditor(){
   if(decalEditorReady) return;
@@ -5859,18 +6069,60 @@ function initDecalEditor(){
   $("decalViewRear").addEventListener("click",function(){
     decalView="rear"; decalSel=-1; renderDecalEditor();
   });
-  $("decalSize").addEventListener("input",function(){
+  /* sliders/step buttons update the decal in place (no
+     layer repaint while the finger is on the control) and
+     save on release */
+  function editSelected(fn){
     var d=carDecals(state.carId,decalView)[decalSel];
-    if(!d) return;
-    d.size=clamp(+this.value/100,0.04,0.9);
-    decalChanged();
+    if(!d||!decalEditable()) return;
+    fn(d);
+    paintSelectedDecal();
+  }
+  $("decalSize").addEventListener("input",function(){
+    var v=+this.value;
+    editSelected(function(d){ d.size=clamp(v/100,0.04,0.9); });
   });
   $("decalAngle").addEventListener("input",function(){
-    var d=carDecals(state.carId,decalView)[decalSel];
-    if(!d) return;
-    d.angle=clamp(Math.round(+this.value),-180,180);
-    decalChanged();
+    var v=+this.value;
+    editSelected(function(d){
+      d.angle=clamp(Math.round(v),-180,180);
+    });
   });
+  ["decalSize","decalAngle"].forEach(function(id){
+    $(id).addEventListener("change",commitDecalEdit);
+  });
+  $("decalSizeDown").addEventListener("click",function(){
+    editSelected(function(d){
+      d.size=clamp(Math.round(d.size*100-2)/100,0.04,0.9);
+    });
+    commitDecalEdit();
+  });
+  $("decalSizeUp").addEventListener("click",function(){
+    editSelected(function(d){
+      d.size=clamp(Math.round(d.size*100+2)/100,0.04,0.9);
+    });
+    commitDecalEdit();
+  });
+  $("decalAngleDown").addEventListener("click",function(){
+    editSelected(function(d){
+      d.angle=clamp(d.angle-15,-180,180);
+    });
+    commitDecalEdit();
+  });
+  $("decalAngleUp").addEventListener("click",function(){
+    editSelected(function(d){
+      d.angle=clamp(d.angle+15,-180,180);
+    });
+    commitDecalEdit();
+  });
+  /* car zoom buttons (zoom about the stage centre) */
+  function zoomStep(k){
+    var r=$("decalStage").getBoundingClientRect();
+    zoomDecalAt(decalZoom.z*k,r.left+r.width/2,r.top+r.height/2);
+  }
+  $("decalZoomIn").addEventListener("click",function(){ zoomStep(1.4); });
+  $("decalZoomOut").addEventListener("click",function(){ zoomStep(1/1.4); });
+  $("decalZoomReset").addEventListener("click",resetDecalZoom);
   $("decalAngleReset").addEventListener("click",function(){
     var d=carDecals(state.carId,decalView)[decalSel];
     if(!d) return;
@@ -5894,10 +6146,16 @@ function initDecalEditor(){
       +"のデカールを全部剥がしました");
     decalChanged();
   });
-  /* no long-press search/context dialog while pasting */
-  $("decalStage").addEventListener("contextmenu",function(ev){
-    ev.preventDefault();
-  });
+  /* no long-press search/context dialog, text selection,
+     image drag or browser pinch-zoom while pasting */
+  var editor=$("decalEditor");
+  ["contextmenu","selectstart","dragstart","gesturestart"]
+    .forEach(function(type){
+      editor.addEventListener(type,function(ev){
+        if(ev.target.closest&&ev.target.closest("input")) return;
+        ev.preventDefault();
+      });
+    });
 }
 /* car purchase uses the same preview dialog as parts:
    current car (current equipment) vs the new car stock */
