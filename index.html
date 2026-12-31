@@ -899,18 +899,29 @@
   /* purchase target: the next level is on sale now (tier
      unlocked, not yet MAX) -- its frame breathes soft blue
      so what can be bought next reads at a glance. Locked
-     levels and MAX parts keep the plain frame. */
-  .part.buy-target{ border-color:#6db4ff;
-    animation:buy-target-glow 1.8s ease-in-out infinite; }
+     levels and MAX parts keep the plain frame. The glow is
+     deliberately strong (bright blue ring inside AND out,
+     wide halo, faint blue wash over the card): the plain
+     frame colour is already blue-grey, so a faint 2px border
+     alone was indistinguishable from it on a phone. */
+  .part.buy-target{ position:relative; z-index:1;
+    border-color:#6db4ff;
+    animation:buy-target-glow 1.6s ease-in-out infinite; }
   @keyframes buy-target-glow{
-    0%,100%{ border-color:rgba(77,163,255,.45);
-      box-shadow:0 0 3px rgba(77,163,255,.20); }
-    50%{ border-color:#8fc6ff;
-      box-shadow:0 0 0 1px rgba(109,180,255,.55),
-                 0 0 16px rgba(77,163,255,.60); } }
+    0%,100%{ border-color:#4da3ff; background-color:#1e2a5e;
+      box-shadow:inset 0 0 0 1px rgba(109,180,255,.75),
+                 0 0 0 1px rgba(77,163,255,.65),
+                 0 0 10px rgba(77,163,255,.55); }
+    50%{ border-color:#bfe0ff; background-color:#27407e;
+      box-shadow:inset 0 0 0 2px rgba(159,208,255,.95),
+                 0 0 0 2px rgba(109,180,255,.90),
+                 0 0 26px rgba(77,163,255,.95); } }
   @media (prefers-reduced-motion: reduce){
-    .part.buy-target{ animation:none; border-color:#6db4ff;
-      box-shadow:0 0 0 1px rgba(109,180,255,.55); }
+    .part.buy-target{ animation:none; border-color:#8fc6ff;
+      background-color:#22366e;
+      box-shadow:inset 0 0 0 2px rgba(159,208,255,.95),
+                 0 0 0 2px rgba(109,180,255,.90),
+                 0 0 18px rgba(77,163,255,.80); }
   }
   .rec-badge{ background:var(--yellow); color:#10162e; font-size:11px; padding:1px 7px;
     margin-left:6px; vertical-align:2px; font-family:"DotGothic16",sans-serif; white-space:nowrap; }
@@ -6348,10 +6359,16 @@ function renderParts(){
     var imgLv=Math.max(1,lv);
     /* purchase target: next level on sale now (not MAX, tier
        unlocked) -- blue breathing frame (see .buy-target).
-       Free/test mode sells nothing, and the story first
-       purchase keeps its yellow glow instead. */
-    var buyTarget=!state.freeMode&&!shopStoryPurchase
-      &&owned<3&&tierUnlocked(owned+1);
+       Shown in test/free mode too (judged by the owned Lv, so
+       it marks what the next normal purchase would be);
+       hiding it there read as "not reflected" when the shop
+       was checked from test mode. The story first purchase
+       keeps its yellow glow instead. tierUnlocked() returns
+       true for everything in free mode, so the tier rule is
+       spelled out here rather than reused. */
+    var nextBuyLv=owned+1;
+    var buyTarget=!shopStoryPurchase&&owned<3
+      &&(nextBuyLv<=1||ownedCountAtLeast(nextBuyLv-1)>=PARTS.length);
     html += '<div class="part'+(lv>0?" equipped":"")+(part.id===recId?" recommended":"")
       +(shopStoryPurchase?" story-pick":"")+(buyTarget?" buy-target":"")+'">'
       + '<div class="pimgwrap"><img class="pimg'+(lv===0?" stock":"")+'" src="assets/parts/'+part.img+'-'+imgLv+'.png" alt="'+part.label+' '+part.names[imgLv]+'のドット絵"></div>'
@@ -6537,7 +6554,7 @@ function renderModeControls(){
     $(id).style.display=state.freeMode?"":"none";
   });
   $("garageNote").innerHTML=state.freeMode
-    ? '<b>テストモード中</b>：全パーツ付け替え放題。車もテスト購入・乗り換えできます。所持金・所有Lvは変わりません。'
+    ? '<b>テストモード中</b>：全パーツ付け替え放題。車もテスト購入・乗り換えできます。所持金・所有Lvは変わりません。青くぼんやり点滅している枠は、通常の購入で次に買えるレベルのパーツです。'
     : '速くなる代わりにクセが強くなる<b>「攻め」</b>と、それを落ち着かせる<b>「制御」</b>のセット。Lv1を全部揃えるとLv2、Lv2を全部揃えるとLv3が買えます。「買う」を押すと購入後の変化を確認してから買えます。付け替えは無料です。青くぼんやり点滅している枠が、いま買える次のレベルのパーツです。'
       +(gameMode==="connect"
         ? '<br>コネクトモードのお金は<b>歩数・睡眠・アクティビティのお給料のみ</b>です。'
