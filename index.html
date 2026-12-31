@@ -946,6 +946,21 @@
   .result .lines{ font-size:14px; color:var(--sub); line-height:1.9; margin:10px 0 0; }
   .result .lines b{ color:var(--ink); }
   .result .quote{ font-size:14.5px; margin:12px 0 0; }
+  /* rival face + their line: the defeated face on a win,
+     the pre-race face when they beat you */
+  .result .rival-line{ display:flex; gap:12px; align-items:center;
+    justify-content:center; margin-top:12px; text-align:left; }
+  .result .rival-face{ flex:0 0 92px; width:92px; height:92px;
+    border:3px solid #c8a45f; outline:2px solid #000;
+    background:#fff; overflow:hidden; }
+  .result .rival-face img{ display:block; width:100%; height:100%;
+    object-fit:cover; object-position:50% 30%;
+    image-rendering:pixelated; }
+  .result .rival-line .quote{ margin:0; flex:1; min-width:0;
+    max-width:340px; line-height:1.7; }
+  @media (max-width:480px){
+    .result .rival-face{ flex-basis:76px; width:76px; height:76px; }
+  }
   .result .rewardline{ color:var(--yellow); font-size:15px; overflow-wrap:anywhere; margin-top:8px; font-family:"DotGothic16",sans-serif; }
   .result .unlockline{ color:#fff; background:rgba(255,82,82,.16);
     border:2px solid var(--red); font-size:15px; line-height:1.6;
@@ -2147,10 +2162,59 @@
    tire+suspension Lv1 ~40.7s (still loses to Fumie ~40.4s),
    Lv2+Lv2 ~39.9s (beats Fumie, loses to Iwao ~39.6s), +ECU Lv2
    ~39.1s (beats Iwao). */
-/* face: portrait shown on the battle card (Koji reuses his
-   story face; the others are coarse-dot portraits in the same
-   style). radar: the rival car's five axes on the player's
-   radar scale (加速/最高速/峠グリップ/安定/操作性, axis max
+/* Rival car art (assets/rival-cars/, uploaded 2026-12-31):
+   genre sprites in side view (drag) and/or straight rear view
+   (touge), registered here so the battle card and both race
+   renderers resolve a rival's car through rivalImg() and a
+   future area's rival only needs carArt:"<key>" (plus its own
+   car name) to use one. Six cars have both views; hatchOrange
+   and suvBlue are side-only, keiPink and rallyBlue rear-only,
+   so a rival using one of those must be in the matching mode.
+   carry / vitz are the older model-specific sprites kept for
+   Gensan (no kei truck in the new set) and Fumie (the new
+   white hatch rear is Haruto's Alto, so her yellow Vitz stays).
+   Unused so far, ready for the next area: coupeRed,
+   minivanSilver, sedanBlack, suvBlue, wagonGreen. */
+var RIVAL_CARS={
+  hatchWhite:{ label:"白い軽ハッチ",
+    side:"assets/rival-cars/hatch-white.png",
+    rear:"assets/rival-cars/hatch-white-rear.png" },
+  coupeRed:{ label:"赤いクーペ",
+    side:"assets/rival-cars/coupe-red.png",
+    rear:"assets/rival-cars/coupe-red-rear.png" },
+  hatchOrange:{ label:"オレンジのハッチバック",
+    side:"assets/rival-cars/hatch-orange.png", rear:null },
+  keiYellow:{ label:"黄色い軽スポーツ",
+    side:"assets/rival-cars/kei-yellow.png",
+    rear:"assets/rival-cars/kei-yellow-rear.png" },
+  keiPink:{ label:"ピンクの軽ワゴン",
+    side:null, rear:"assets/rival-cars/kei-pink-rear.png" },
+  rallyBlue:{ label:"青いラリー車",
+    side:null, rear:"assets/rival-cars/rally-blue-rear.png" },
+  minivanSilver:{ label:"シルバーのミニバン",
+    side:"assets/rival-cars/minivan-silver.png",
+    rear:"assets/rival-cars/minivan-silver-rear.png" },
+  sedanBlack:{ label:"黒いセダン",
+    side:"assets/rival-cars/sedan-black.png",
+    rear:"assets/rival-cars/sedan-black-rear.png" },
+  suvBlue:{ label:"青いSUV",
+    side:"assets/rival-cars/suv-blue.png", rear:null },
+  wagonGreen:{ label:"緑の軽ワゴン",
+    side:"assets/rival-cars/wagon-green.png",
+    rear:"assets/rival-cars/wagon-green-rear.png" },
+  carry:{ label:"軽トラック",
+    side:"assets/rival-carry.png", rear:null },
+  vitz:{ label:"黄色いヴィッツ",
+    side:null, rear:"assets/rival-vitz-rear-v2.png" }
+};
+/* face: portrait shown on the battle card before the race
+   (confident / looking down on the player; Koji reuses his
+   story face). faceLose: the same rival after losing --
+   shown on the result screen when the player wins (Koji's
+   is his story sad face). The six uploaded pairs live at
+   assets/story/rival-face-<id>.png / -lose.png, each rival
+   with a different expression. radar: the rival car's five
+   axes on the player's radar scale (加速/最高速/峠グリップ/安定/操作性, axis max
    160), estimated from A/vmax (straight) or pace (touge) so
    the card can overlay it on the player's own chart.
    area: which municipality area the rival belongs to (see
@@ -2162,44 +2226,54 @@ var RIVALS = [
      ~39.9s, so the first race is a lesson he always wins. A
      slight tune turns it: turbo Lv1 with good play ~39.3s,
      gear Lv1 good ~39.7s, aero Lv1 good ~39.7s, ECU Lv1
-     perfect ~39.8s. Car sprite is a stand-in until his own
-     car is decided. */
-  { id:"koji", area:"tomiya", face:"assets/story/koji-face.png", radar:[45,45,40,42,40], name:"「モヒカンの」浩二", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
-    car:"モヒカンの浩二の愛車", img:"assets/rival-alto.png", hint:"推奨：少しチューンしてから（ターボLv1など）。ノーマルではまず勝てないが、完璧な操作なら届く", reward:20000,
+     perfect ~39.8s. */
+  { id:"koji", area:"tomiya", face:"assets/story/koji-face.png", faceLose:"assets/story/koji-face-sad.png", radar:[45,45,40,42,40], name:"「モヒカンの」浩二", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
+    car:"オレンジのハッチバック（浩二の愛車）", carArt:"hatchOrange", img:"assets/rival-cars/hatch-orange.png", hint:"推奨：少しチューンしてから（ターボLv1など）。ノーマルではまず勝てないが、完璧な操作なら届く", reward:20000,
     quote:"「グヘヘ。待ってたぜ」",
     winQuote:"「グヘヘ……やるじゃねえか」", loseQuote:"「グヘヘヘヘ！よっっっわっっ！！！！！！！！！こんなに弱いやつと戦ったのは久しぶりだぜぇ」",
     A:3.43, vmax:44, react:0.35 },
-  { id:"haruto", area:"tomiya", face:"assets/story/rival-face-haruto.png", radar:[48,45,42,44,58], name:"「青シャツの」ハルト", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
-    car:"スズキ アルトワークス（チューニング済み）", img:"assets/rival-alto.png", hint:"推奨：ニトロ Lv1（初期は付いてない！）＋ピストンを決める。か、ターボ／ギア＋もう一品", reward:30000,
+  { id:"haruto", area:"tomiya", face:"assets/story/rival-face-haruto.png", faceLose:"assets/story/rival-face-haruto-lose.png", radar:[48,45,42,44,58], name:"「青シャツの」ハルト", mode:"zero", scene:"residential", venue:"国道4号・富谷バイパス",
+    car:"スズキ アルトワークス（白・チューニング済み）", carArt:"hatchWhite", img:"assets/rival-cars/hatch-white.png", hint:"推奨：ニトロ Lv1（初期は付いてない！）＋ピストンを決める。か、ターボ／ギア＋もう一品", reward:30000,
     quote:"「青信号の瞬間だけは、誰にも負けないつもりだよ」",
     winQuote:"「うわ、負けた……発進は勝ってたのに」", loseQuote:"「ほらね、青信号は俺のものだって」",
     A:3.48, vmax:44, react:0.16 },
-  { id:"michiru", area:"tomiya", face:"assets/story/rival-face-michiru.png", radar:[44,42,52,48,55], name:"「鼻歌の」ミチル", mode:"touge", tougeScene:"mountainUp", venue:"将監トンネル方面",
-    car:"ダイハツ ミラジーノ（チューニング済み）", img:"assets/rival-gino-rear-v2.png", hint:"推奨：タイヤ Lv1 か 足回り Lv1", reward:45000,
+  { id:"michiru", area:"tomiya", face:"assets/story/rival-face-michiru.png", faceLose:"assets/story/rival-face-michiru-lose.png", radar:[44,42,52,48,55], name:"「鼻歌の」ミチル", mode:"touge", tougeScene:"mountainUp", venue:"将監トンネル方面",
+    car:"ダイハツ ミラジーノ（ピンク・チューニング済み）", carArt:"keiPink", img:"assets/rival-cars/kei-pink-rear.png", hint:"推奨：タイヤ Lv1 か 足回り Lv1", reward:45000,
     quote:"「エンジンの音、いい音階だね。鼻歌が合っちゃう」",
     winQuote:"「あれ、リズム崩されちゃった……」", loseQuote:"「ふふ、今日もいい音階だった」",
     pace:35.25 },
-  { id:"gensan", area:"tomiya", face:"assets/story/rival-face-gensan.png", radar:[58,47,38,50,44], name:"「軽トラの」源さん", mode:"zero", scene:"country", venue:"国道4号・富谷バイパス",
-    car:"スズキ キャリイ（魔改造）", img:"assets/rival-carry.png", hint:"推奨：ターボ＋ECUのセット。攻めだけ盛るとゾーンが狭くてミス連発", reward:60000,
+  { id:"gensan", area:"tomiya", face:"assets/story/rival-face-gensan.png", faceLose:"assets/story/rival-face-gensan-lose.png", radar:[58,47,38,50,44], name:"「軽トラの」源さん", mode:"zero", scene:"country", venue:"国道4号・富谷バイパス",
+    car:"スズキ キャリイ（魔改造）", carArt:"carry", img:"assets/rival-carry.png", hint:"推奨：ターボ＋ECUのセット。攻めだけ盛るとゾーンが狭くてミス連発", reward:60000,
     quote:"「荷台は空っぽだ。積んでるのはターボだけだよ」",
     winQuote:"「まいった。明日は白菜積んで出直すよ」", loseQuote:"「軽トラ舐めんなよ、若いの」",
     A:3.66, vmax:45, react:0.28 },
-  { id:"fumie", area:"tomiya", face:"assets/story/rival-face-fumie.png", radar:[46,45,58,62,58], name:"「安全運転の」フミエ", mode:"touge", tougeScene:"mountainDown", venue:"大沢峠",
-    car:"トヨタ ヴィッツ（チューニング済み）", img:"assets/rival-vitz-rear-v2.png", hint:"推奨：タイヤ＋足回り（エアロの針の暴れも消せる）、ブレーキでスポットも", reward:80000,
+  { id:"fumie", area:"tomiya", face:"assets/story/rival-face-fumie.png", faceLose:"assets/story/rival-face-fumie-lose.png", radar:[46,45,58,62,58], name:"「安全運転の」フミエ", mode:"touge", tougeScene:"mountainDown", venue:"大沢峠",
+    car:"トヨタ ヴィッツ（黄・チューニング済み）", carArt:"vitz", img:"assets/rival-vitz-rear-v2.png", hint:"推奨：タイヤ＋足回り（エアロの針の暴れも消せる）、ブレーキでスポットも", reward:80000,
     quote:"「あらあら、急がなくても峠は逃げませんよ」",
     winQuote:"「まあまあ、上手になりましたねえ」", loseQuote:"「ブレーキを踏まないのが一番速いのよ」",
     pace:36.15 },
-  { id:"yume", area:"tomiya", face:"assets/story/rival-face-yume.png", radar:[51,58,48,40,62], name:"「眠そうな」ユメ", mode:"zero", scene:"metro", venue:"国道4号・富谷バイパス",
-    car:"ホンダ ビート（フルチューン）", img:"assets/rival-beat.png", hint:"推奨：攻め＋制御パーツ（ECU／クラッチ）＋完璧なシフトとニトロ", reward:100000,
+  { id:"yume", area:"tomiya", face:"assets/story/rival-face-yume.png", faceLose:"assets/story/rival-face-yume-lose.png", radar:[51,58,48,40,62], name:"「眠そうな」ユメ", mode:"zero", scene:"metro", venue:"国道4号・富谷バイパス",
+    car:"ホンダ ビート（黄・フルチューン）", carArt:"keiYellow", img:"assets/rival-cars/kei-yellow.png", hint:"推奨：攻め＋制御パーツ（ECU／クラッチ）＋完璧なシフトとニトロ", reward:100000,
     quote:"「……ん。スタートの瞬間だけ、起こして」",
     winQuote:"「……負けた。じゃあ、寝るね」", loseQuote:"「……勝った。じゃあ、寝るね」",
     A:3.54, vmax:48.5, react:0.12 },
-  { id:"iwao", area:"tomiya", face:"assets/story/rival-face-iwao.png", radar:[56,54,66,60,56], name:"「鉄壁の」岩男", mode:"touge", tougeScene:"coastUp", boss:true, venue:"大沢峠〜将監トンネル",
-    car:"スバル インプレッサ WRX（フルチューン）", img:"assets/rival-impreza-rear-v2.png", hint:"推奨：タイヤ・足回り・ブレーキを上げて、エアロ／ECUで伸びも", reward:150000,
+  { id:"iwao", area:"tomiya", face:"assets/story/rival-face-iwao.png", faceLose:"assets/story/rival-face-iwao-lose.png", radar:[56,54,66,60,56], name:"「鉄壁の」岩男", mode:"touge", tougeScene:"coastUp", boss:true, venue:"大沢峠〜将監トンネル",
+    car:"スバル インプレッサ WRX（青・フルチューン）", carArt:"rallyBlue", img:"assets/rival-cars/rally-blue-rear.png", hint:"推奨：タイヤ・足回り・ブレーキを上げて、エアロ／ECUで伸びも", reward:150000,
     quote:"「富谷の峠は、そう簡単には通さん」",
     winQuote:"「……見事だ。富谷の峠は、お前に預ける」", loseQuote:"「まだまだだ。出直してこい」",
     pace:37.0 }
 ];
+/* The rival's car sprite for their discipline: side view for
+   drag, straight rear for touge, resolved through RIVAL_CARS
+   (r.img stays as the explicit fallback / preload path). */
+function rivalImg(r){
+  var art=r&&RIVAL_CARS[r.carArt];
+  if(art){
+    var src=r.mode==="touge"?art.rear:art.side;
+    if(src) return src;
+  }
+  return r?r.img:"";
+}
 /* Player cars: maker / model shown on the menu and shop name
    plates, performance base, sprite geometry and price.
    Parts (owned Lv + equipment) are stored PER CAR in
@@ -3487,7 +3561,7 @@ var INFO_STATIC={
   garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。お金の稼ぎ方はモードで違います。コネクトモードではVenu 3の歩数・睡眠・活動で稼いだお給料（起動時に明細が出ます）だけです（バイトもライバルの賞金もありません。勝つと撃破バッジとエリア解放が進みます）。ストーリーモードではバイトとライバル報酬だけです。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。テストモードでは、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（店画面上部のスイッチでOFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>"
     +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。5台目の<b>アルファロメオ ミト（パールホワイト）</b>は価格450万円、純正最高速235km/h前後・フルチューン285km/h前後で、S-FRのフルチューンがミトの中間くらいの性能です。ストーリーモードでは解放タイミングがまだ未定なので、いずれも近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。メイン画面の<b>「ガレージ展示」</b>では、所有車をスポットライトの下に並べて眺められ（未所有はシルエット＋？）、そこから乗り換えもできます。</p>" },
-  rivals:{ title:"ライバル", body:"<p>リトライは無制限。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。カードには顔・車・自分の車とのレーダーチャート比較・ざっくり勝率・この車で倒した回数が表示されます。</p>"
+  rivals:{ title:"ライバル", body:"<p>リトライは無制限。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。カードには勝負前の顔・車・自分の車とのレーダーチャート比較・ざっくり勝率・この車で倒した回数が表示されます。勝つと結果画面で、相手の敗戦後の顔と悔しがりのセリフが見られます。</p>"
     +"<p>勝率はいまの車と装備でふつうに走った場合の目安です。判定を細かく決めれば、勝率の低い格上にも勝てます。コネクトモードでは賞金はなく、初撃破で撃破バッジが付き、エリアの全員を倒すと次のエリアが開きます（ストーリー／テストでは初回報酬があります）。</p>" },
   areas:{ title:"エリア拡大", body:"<p>コネクトモードは<b>富谷市</b>から始まります。エリアのライバルを<b>全員</b>倒すと、次の宮城の市区町村エリアが解放されます（大和町・大衡村→仙台市泉区→利府町・松島町→大崎市→塩竈市・多賀城市→仙台市中心部→石巻市→隣県方面）。</p>"
     +"<p>解放されたエリアのライバルは順次追加予定で、それまでは「準備中」と表示されます。車の解放はエリアとは別条件です（コネクトモードでは車は店で最初から購入できます）。</p>" }
@@ -4642,7 +4716,7 @@ function renderHome(){
       + " ／ この車（"+currentCar().name+"）で倒した回数 <b>"+countThisCar+"回</b>"
       + '</div>'
       + '</div></div>'
-      + '<img class="carimg'+(r.mode==="touge"?" rear":"")+'" src="'+r.img+'" alt="'+r.car+'のドット絵（'+(r.mode==="touge"?"真後ろ":"横向き")+'）">'
+      + '<img class="carimg'+(r.mode==="touge"?" rear":"")+'" src="'+rivalImg(r)+'" alt="'+r.car+'のドット絵（'+(r.mode==="touge"?"真後ろ":"横向き")+'）">'
       + '<div class="compare">'
       + '<div class="radar-mini" role="img" aria-label="自分の車と'+r.name+'のレーダーチャート比較">'
       + rivalRadarSVG(r)
@@ -4658,6 +4732,10 @@ function renderHome(){
       + '</article>';
   });
   $("rivalList").innerHTML = html;
+  /* pre-race faces: hide cleanly if a file is not placed yet
+     (no broken icon / alt text in the face window) */
+  $("rivalList").querySelectorAll(".rival .face img")
+    .forEach(function(img){ attachFaceFallback(img); });
   var btns = $("rivalList").querySelectorAll("[data-rival]");
   for(var i=0;i<btns.length;i++){
     btns[i].addEventListener("click", function(){
@@ -5476,7 +5554,15 @@ preloadCarSprites(state.carId);
 CAR_ORDER.forEach(function(id){
   if(id!==state.carId) loadSprite(carSideSrc(id,0,0));
 });
-RIVALS.forEach(function(r){ loadSprite(r.img); });
+RIVALS.forEach(function(r){
+  loadSprite(rivalImg(r));
+  var art=RIVAL_CARS[r.carArt];
+  if(art){ if(art.side) loadSprite(art.side);
+           if(art.rear) loadSprite(art.rear); }
+  /* both expressions cached before the card / result shows */
+  preloadFace(r.face);
+  if(r.faceLose) preloadFace(r.faceLose);
+});
 for(var nv=1;nv<=3;nv++) loadSprite("assets/parts/nitro-"+nv+".png");
 /* Nitro piston parts (approved sprites, drawn as-is): the unit
    is head + rod rising above it (84x150, head occupies the
@@ -6748,8 +6834,21 @@ function showResult(rival, win, rankText, linesHtml, pre){
     + '<div class="rank dot">'+rankText+'</div>'
     + '<p class="lines">'+linesHtml+'</p>'
     /* the after-race conversation opens with Koji's line,
-       so the result card does not repeat it first */
-    + (storyAfter?'':'<p class="quote">'+rival.name+' '+ (win?rival.winQuote:rival.loseQuote) +'</p>')
+       so the result card does not repeat it first. Otherwise
+       the rival's face sits beside their line: the defeated
+       face (faceLose) when you win, their pre-race face when
+       they beat you. If the defeated face file is not placed
+       yet, data-fallback-src drops back to the pre-race face
+       instead of a broken image. */
+    + (storyAfter?''
+        : '<div class="rival-line"><span class="rival-face">'
+          + '<img id="resultRivalFace" src="'
+          + (win&&rival.faceLose?rival.faceLose:rival.face)
+          + '" data-fallback-src="'+rival.face+'" alt="'
+          + rival.name+(win?'の敗戦後の顔':'の顔')
+          + '（粗いドット絵）"></span>'
+          + '<p class="quote">'+rival.name+' '
+          + (win?rival.winQuote:rival.loseQuote)+'</p></div>')
     + (gameMode==="connect"
         ? (win ? '<div class="rewardline">'
             +(first?'撃破バッジ獲得！':'')
@@ -6784,6 +6883,7 @@ function showResult(rival, win, rankText, linesHtml, pre){
     + '</div>';
   setImgSrc($("resultCarImg"),
     rival.mode==="touge"?playerRearSrc():playerSideSrc());
+  if($("resultRivalFace")) attachFaceFallback($("resultRivalFace"));
   /* numbers count up for a small payoff */
   box.querySelectorAll(".countup").forEach(function(el){
     var target=parseFloat(el.getAttribute("data-val"))||0;
@@ -8086,12 +8186,12 @@ function drawZero(R){
   if(slowAmt>0){ /* frozen afterimages trailing behind */
     ctx.save();
     ctx.globalAlpha=0.10*slowAmt;
-    drawSprite(R.rival.img,rivalX-34,218+bobR,118);
+    drawSprite(rivalImg(R.rival),rivalX-34,218+bobR,118);
     ctx.globalAlpha=0.18*slowAmt;
-    drawSprite(R.rival.img,rivalX-17,218+bobR,118);
+    drawSprite(rivalImg(R.rival),rivalX-17,218+bobR,118);
     ctx.restore();
   }
-  drawSprite(R.rival.img,rivalX+revShake*0.5,218+bobR,118);
+  drawSprite(rivalImg(R.rival),rivalX+revShake*0.5,218+bobR,118);
   drawParts(R);
   /* player car: rev shake before launch, squat/dive pitch after */
   var pShake=(R.phase==="lights"||R.phase==="wait")?R.rev:0;
@@ -9940,7 +10040,7 @@ function drawTouge(R){
       }
     }
     var rBob=Math.sin(R.t*28)*0.7;
-    var rbox=drawSprite(R.rival.img,R.rivalX,R.rivalY+rBob,R.rivalW);
+    var rbox=drawSprite(rivalImg(R.rival),R.rivalX,R.rivalY+rBob,R.rivalW);
     if(rbox&&time!=="day"&&imgOk){ /* taillight glow after dark */
       ctx.fillStyle="rgba(255,60,60,.4)";
       ctx.beginPath();
