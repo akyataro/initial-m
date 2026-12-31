@@ -1396,7 +1396,10 @@
   .baito-game .pill b{ color:#ffd84d; }
   .baito-game [data-bid="tierRow"],
   .baito-game [data-bid="ctrlRow"],
-  .baito-game [data-bid="boxRow"]{ display:flex; gap:6px; margin-bottom:6px; }
+  .baito-game [data-bid="boxRow"],
+  .grass-game [data-gid="tierRow"],
+  .grass-game [data-gid="crackRow"],
+  .grass-game [data-gid="ctrlRow"]{ display:flex; gap:6px; margin-bottom:6px; }
   .baito-game button{ cursor:pointer; border-radius:10px; border:2px solid #33415e;
     background:#1c2233; color:#dbe6f5; padding:9px 6px; font-size:14px;
     font-weight:700; flex:1; min-height:44px; }
@@ -1410,6 +1413,19 @@
   .baito-game canvas{ width:100%; height:auto; display:block;
     border:3px solid #33415e; border-radius:14px;
     touch-action:none; user-select:none; -webkit-user-select:none; }
+  /* grass race (草レース): rank + 7-segment timer HUD over
+     the kart canvas; same no-select / no-callout rules as
+     the baito games via the shared .baito-game class */
+  .grass-hud{ display:flex; justify-content:space-between;
+    align-items:center; gap:6px; flex-wrap:wrap;
+    background:#101820; border:1px solid #33415e;
+    border-radius:10px; padding:8px 12px; margin-bottom:6px;
+    font-weight:bold; font-size:15px; color:#fff; }
+  .grass-hud [data-gid="rank"]{ font-size:26px; padding:2px 12px;
+    border-radius:8px; transition:background .2s; white-space:nowrap; }
+  .grass-game canvas[data-gid="timeCv"]{ width:104px; height:29px;
+    border:0; border-radius:6px; background:#000; }
+  #grass-game canvas[data-gid="cv"]{ background:#3f7d3a; }
   #baito-newspaper canvas{ background:#a8d8f5; }
   #baito-pit canvas{ background:#2a3040; }
   #baito-post canvas{ background:#f3e9d2; }
@@ -1727,6 +1743,7 @@
         <button class="cmd-btn" type="button" data-go="town" aria-label="街に行く（ドラッグレース）">街に行く</button>
         <button class="cmd-btn" type="button" data-go="touge" aria-label="峠に行く（峠アタック）">峠に行く<span class="new-badge" hidden>NEW</span></button>
         <button class="cmd-btn" type="button" data-go="baito" aria-label="バイトに行く（お金稼ぎミニゲーム）">バイトに行く<span class="new-badge" hidden>NEW</span></button>
+        <button class="cmd-btn" type="button" data-go="grass" aria-label="草レースに行く（賞金レース）">草レース</button>
         <button class="cmd-btn" type="button" data-go="garage" aria-label="ガレージ展示を見る（所有車のラインアップ）">ガレージ展示</button>
       </nav>
       <p class="baito-cap-note" id="baitoCapNote" hidden></p>
@@ -2013,6 +2030,47 @@
   </div>
   <div class="note">給料は所持金に加算されます（バイトは1日合計6,000円まで）。<br>
   メニューは3×3の9種類。お客が指定したメニューが1つずつ順番に光るので、覚えて光った順番通りにタップ。合っていれば接客完了。間違えたらその時点でそのお客の対応は終了で減点。バーは制限時間全体を表します。高単価ほど品数が増えて光る時間が短くなります。</div>
+    </section>
+  </div>
+
+  <!-- ===== GRASS RACE (草レース: story/test only, no
+       health link, prize straight into the wallet) ===== -->
+  <div id="grassScreen" style="display:none">
+    <div class="screen-head baito-head">
+      <button class="back-btn" type="button" id="grassBackBtn">◀ 戻る</button>
+      <span class="place-title dot">草レース</span>
+    </div>
+    <section class="baito-game grass-game" id="grass-game" aria-label="草レース">
+      <p class="baito-sub">急カーブの連続コースを、ドリフトで駆け抜けよう（約60秒・5台中5番手スタート）</p>
+  <div data-gid="tierRow">
+    <button type="button" data-tier="0" class="on">通常<br><small>賞金 ×1</small></button>
+    <button type="button" data-tier="1">高額<br><small>賞金 ×1.3</small></button>
+    <button type="button" data-tier="2">超高額<br><small>賞金 ×1.6</small></button>
+  </div>
+  <div data-gid="crackRow">
+    <button type="button" data-crack="on" class="on">ひびあり</button>
+    <button type="button" data-crack="off">ひびなし</button>
+  </div>
+  <div class="grass-hud">
+    <span data-gid="rank">5位 / 5台</span>
+    <canvas data-gid="timeCv" width="168" height="46" aria-label="タイム"></canvas>
+    <span class="pill">所持金 <b data-gid="wallet">0円</b></span>
+  </div>
+  <canvas data-gid="cv" role="img" aria-label="草レースのゲーム画面" width="430" height="560"></canvas>
+  <div data-gid="ctrlRow" style="margin-top:6px">
+    <button type="button" data-bid="startBtn" data-gid="startBtn">スタート</button>
+    <button type="button" data-gid="quitBtn">やめる</button>
+    <button type="button" data-gid="retryBtn">やり直す</button>
+  </div>
+  <div data-bid="result" data-gid="result">
+    <div class="rank" data-gid="resultRank">1位</div>
+    <div class="pay" data-gid="pay">賞金 +0円</div>
+    <div class="detail" data-gid="detail"></div>
+    <button type="button" data-bid="again" data-gid="again">もう一回走る</button>
+    <button type="button" data-gid="backBtn" class="baito-back-main">メインに戻る</button>
+  </div>
+  <div class="note">賞金は所持金に加算されます。1位9,000円／2位6,000円／3位4,000円／4位2,000円／5位800円（高額×1.3・超高額×1.6）。やめる・やり直すと賞金は出ません。<br>
+  車は自動で加速します。親指を左右にスワイプすると向きが変わり、慣性でドリフトします。急カーブでは向きを変えすぎるとコースアウト。CPUには速い車と遅い車がいて、CPU同士もぶつかります。ぶつかると相手もよろけます。</div>
     </section>
   </div>
 
@@ -2629,13 +2687,15 @@ var INITIAL_WALLET=40000;
 /* Three modes, picked on the title screen, each with its
    own save slot (see SAVE_KEYS):
    - "story":   the story game. No Venu 3 link; money comes
-                from baito and rival rewards only.
+                from baito, grass-race prizes and rival
+                rewards only.
    - "connect": the Venu 3 linked game. No story dialogue;
                 shop / town / touge are open from the start,
                 cars can be bought from the start, and money
                 comes ONLY from the salary (steps / sleep /
-                activity in income.json): no baito destination
-                and no rival prize money. Winning instead earns
+                activity in income.json): no baito or
+                grass-race destination and no rival prize
+                money. Winning instead earns
                 a defeat badge + per-car win count, and beating
                 every rival of an area unlocks the next Miyagi
                 municipality area (see AREA_ORDER).
@@ -3431,6 +3491,18 @@ function awardBaitoPay(pay){
   return { paid:paid, capped:paid<pay, todayTotal:state.baitoDaily.total };
 }
 
+/* Grass-race prize: straight into the wallet, no daily
+   cap and no health link. Story and test only -- the
+   destination never shows in connect (salary only), and
+   this guard keeps the prize out of connect regardless. */
+function awardGrassPrize(pay){
+  if(gameMode==="connect") return 0;
+  pay=Math.max(0,Math.floor(pay)||0);
+  state.wallet+=pay;
+  saveGame(); updateWallet();
+  return pay;
+}
+
 function activitySteps(minutes){
   var m=Math.max(0,+minutes||0);
   return Math.min(m,5)*800
@@ -3641,7 +3713,7 @@ function toggleSound(){
 var INFO_STATIC={
   howtoZero:{ title:"ドラッグレース", body:"<p>"+"全部<b>親指1本</b>、<b>画面のどこでも</b>操作できる。発進前は画面の<b>緑の円</b>の中に、慣性で滑る<b>小さい丸</b>をドラッグで留め続ける。丸が中心に近いほど回転数が適正で、<b>青信号で指を離して発進</b>（青前に離すとフライング。その分遅れて<b>自動で発進</b>するので、もう一度離す操作はいらない）。走行中は<b>タップ2回でシフト</b>。回転数は<b>画面下の長いゲージ</b>で上がっていき、<b>上端のゾーンで1回目</b>をタップすると今度はゲージが下がっていくので、<b>下端のゾーンで2回目</b>をタップしてギアを入れる。上下どちらのタップも、ゾーン中心に近いほど<b>NICE→GOOD→GREAT→PERFECT</b>と判定が上がり（PERFECTは中心のごく狭い部分、GREATはその外側）、2回の判定の組み合わせで加速の伸びが細かく変わる。GOOD以上の判定を決め続ければ、格上の相手にも勝てる。ゾーン外はミスで加速が鈍る。8速まであってシフトのタイミングはゴール直前まで続く。ターボやフライホイールなどピーキーな装備では針がさらに速く、ゾーン（特にPERFECT）も狭くなる。<b>ニトロ</b>は初期状態では付いていない。店で<b>ニトロボトルLv1</b>を買うと初めて使えるようになる（Lv1でピストン3回・Lv2で4回・Lv3で5回）。タイプで決まるギアの区間が近づくとボトルが光り始め、区間に入ると画面の縁が光って「今！」と知らせる。その間に<b>どの向きでもいいのでスワイプ</b>すると、時間がほぼ止まった超スローモーション＆白黒になって<b>ピストン</b>が順に落ちてくる。落下の速さも間隔も毎回少しずつ違うので、同じリズムの連打では決まらない。ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、ジャスト位置で一番小さくなって中心の円にぴったり重なる。その瞬間にタップして押し込むほど強いブーストになる。噴射中はそのギアの最高速を超えて伸び（終盤なら車の最高速も一時的に超える）、噴射が終わると使用直前の速度近くまで徐々に下がって落ち着く。発進からゴールまでノーマルで約40秒（チューンするほど短くなる）、白線が高速で流れる直線勝負。"+"</p>" },
   howtoTouge:{ title:"峠アタック", body:"<p>"+"<b>画面のどこでも、押している間は針が上がり続け、離すと下がっていく。</b>光る理想ラインの帯の中に針を保ち続けるほど速く走れる。帯の中心に近いほど速く、<b>ど真ん中を糸で通すようにキープ</b>するとさらに伸びる。はみ出すと失速する。画面下の<b>ハンドリングパネル</b>で、この先の帯が上に行くか下に行くか先読みできる。帯が大きく上がる所では道も右へ、大きく下がる所では左へ曲がるので、波を見れば次のカーブが分かる（約40秒勝負）。途中で4回、道がきつく曲がる<b>急カーブ区間</b>が来る。帯の中に<b>金色のスイートスポット</b>が5つ現れるので、針でその高さを通り抜けよう。中心に近いほど<b>GOOD→GREAT→PERFECT</b>と判定が上がり、区間出口の<b>ブースト</b>が細かく強くなる。ターボやエアロ・軽量化など<b>攻めパーツだけ</b>盛ると、針は押すとすぐ上がり離すとすぐ下がる鋭い反応になって、理想ラインの帯もすごく細くなる。<b>制御パーツ</b>（足回り／タイヤ／ブレーキ／ECU）を揃えると、針も帯も落ち着いて元に戻る。軽量化の不安定さにはエアロ＋足回りが効く。"+"</p>" },
-  garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。お金の稼ぎ方はモードで違います。コネクトモードではVenu 3の歩数・睡眠・活動で稼いだお給料（起動時に明細が出ます）だけです（バイトもライバルの賞金もありません。勝つと撃破バッジとエリア解放が進みます）。ストーリーモードではバイトとライバル報酬だけです。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。テストモードでは、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（店画面上部のスイッチでOFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
+  garage:{ title:"カーショップ「パーツの達人」", body:"<p>"+"ライバルは全員チューニング済みで、ノーマルの愛車ではまず勝てません。12カテゴリ×3段階。パーツは、速くなる代わりにクセが強くなる<b>「攻め」</b>と、そのクセを落ち着かせる<b>「制御」</b>のセットです。攻めだけ盛ると直線のシフトも峠の針も超難しくなって、かえって遅くなることもあります。お金の稼ぎ方はモードで違います。コネクトモードではVenu 3の歩数・睡眠・活動で稼いだお給料（起動時に明細が出ます）だけです（バイトも草レースもライバルの賞金もありません。勝つと撃破バッジとエリア解放が進みます）。ストーリーモードではバイトと草レースの賞金とライバル報酬です。店長の初野達人は、Lv1を全部揃えるまではLv2を、Lv2を全部揃えるまではLv3を売ってくれません（順番に揃えるのが一番速くなる、という理屈です）。「買う」を押すと、購入後のレーダーチャートと数値を確認してから買う／やめるを選べます。所有Lv以下の付け替えは無料で即時です。テストモードでは、所持・価格・Lv販売制限に関係なく全パーツを自由に装備変更できます（店画面上部のスイッチでOFFに戻すと通常の所持状態に戻ります）。エアロとタイヤとブレーキとマフラーは見た目にも反映されます（タイヤLv2ブロンズ／Lv3金ホイール、エアロでウイング、ブレーキLv2赤／Lv3黄のキャリパーがホイールの中に少し覗きます。峠の真後ろ姿にはウイングとマフラー（Lvで形状が変わります）が付きます）。"+"</p>"
     +"<p>数値が下がるデメリット（エアロの加速低下など）は、補完パーツを同Lvまで揃えると完全に帳消しになります。補完がなくても、デメリット単体で総合的には前より速くなる大きさに抑えてあります。操作が難しくなるデメリットは制御パーツで戻せます。</p>"
     +"<p><b>車の購入・乗り換え</b>はパーツ一覧の上の「愛車」から。2台目の<b>ダイハツ シャレード デ・トマソ（黒）</b>は価格150万円、純正最高速175km/h前後・フルチューン210km/h前後で、ソニカのフルチューンがシャレードの中間くらいの性能です。3台目の<b>ホンダ インサイト（赤・初代）</b>は価格250万円、純正最高速195km/h前後・フルチューン235km/h前後で、シャレードのフルチューンがインサイトの中間くらいの性能です。4台目の<b>トヨタ S-FR（黄・コンセプト）</b>は価格350万円、純正最高速215km/h前後・フルチューン260km/h前後で、インサイトのフルチューンがS-FRの中間くらいの性能です。5台目の<b>アルファロメオ ミト（パールホワイト）</b>は価格450万円、純正最高速235km/h前後・フルチューン285km/h前後で、S-FRのフルチューンがミトの中間くらいの性能です。6台目の<b>フィアット パンダ（青・後期型）</b>は価格550万円、純正最高速255km/h前後・フルチューン305km/h前後で、ミトのフルチューンがパンダの中間くらいの性能です。7台目の<b>フィアット 600（オレンジ）</b>は価格650万円、純正最高速275km/h前後・フルチューン325km/h前後で、パンダのフルチューンが600の中間くらいの性能です。8台目の<b>アバルト 595（グレイ）</b>は価格750万円、純正最高速295km/h前後・フルチューン345km/h前後で、600のフルチューンが595の中間くらいの性能です。ストーリーモードでは解放タイミングがまだ未定なので、いずれも近日公開表示のまま買えません。コネクトモードでは最初から購入でき、テストモードでは無料でテスト購入・乗り換えできます。パーツの所有・装備は車ごとに別々で、乗り換えても前の車のチューンは残ります。メイン画面の車ウインドウ右上のボタンでも乗り換えられます。メイン画面の<b>「ガレージ展示」</b>では、所有車をスポットライトの下に並べて眺められ（未所有はシルエット＋？）、そこから乗り換えもできます。</p>" },
   rivals:{ title:"ライバル", body:"<p>リトライは無制限。ライバルはドラッグレースか峠アタック、どちらか一方の専門です。カードには勝負前の顔・車・自分の車とのレーダーチャート比較・ざっくり勝率・この車で倒した回数が表示されます。勝つと結果画面で、相手の敗戦後の顔と悔しがりのセリフが見られます。</p>"
@@ -3936,11 +4008,12 @@ var BAITO_TITLES={ newspaper:"新聞配達バイト", pit:"ピット作業バイ
                    post:"郵便仕分けバイト",
                    burger:"バーガーショップ販売バイト" };
 var baitoGames=null, activeBaito=null;
+var grassGame=null;
 function initBaitoGames(){
   if(baitoGames) return;
   /* no long-press context menu / search dialog while playing */
   Array.prototype.forEach.call(
-    document.querySelectorAll(".baito-game,#raceScreen"),function(e){
+    document.querySelectorAll(".baito-game,#raceScreen,#grassScreen"),function(e){
       e.addEventListener("contextmenu",function(ev){ ev.preventDefault(); });
     });
   baitoGames={
@@ -3956,7 +4029,9 @@ function showBaito(id){
   if(activeBaito&&activeBaito!==id) baitoGames[activeBaito].close();
   activeBaito=id;
   currentPlace="baitoGame";
+  if(grassGame) grassGame.close();
   $("homeScreen").style.display="none";
+  $("grassScreen").style.display="none";
   $("baitoScreen").style.display="block";
   document.body.classList.remove("menu-mode","baito-pick");
   Object.keys(BAITO_TITLES).forEach(function(k){
@@ -3964,6 +4039,27 @@ function showBaito(id){
   });
   $("baitoTitle").textContent=BAITO_TITLES[id];
   baitoGames[id].open();
+  window.scrollTo(0,0);
+  syncGearBtn();
+}
+/* Grass race destination: separate from baito, story and
+   test modes only (connect is salary-only, so it never
+   shows there). No health link anywhere in it. */
+function showGrass(){
+  if(!destUnlocked("grass")){ showPlace("menu"); return; }
+  if(!grassGame){
+    grassGame=initGrassRace($("grass-game"));
+    $("grassScreen").addEventListener("contextmenu",
+      function(ev){ ev.preventDefault(); });
+  }
+  if(activeBaito&&baitoGames) baitoGames[activeBaito].close();
+  activeBaito=null;
+  currentPlace="grassGame";
+  $("homeScreen").style.display="none";
+  $("baitoScreen").style.display="none";
+  $("grassScreen").style.display="block";
+  document.body.classList.remove("menu-mode","baito-pick");
+  grassGame.open();
   window.scrollTo(0,0);
   syncGearBtn();
 }
@@ -3979,10 +4075,13 @@ function showBaito(id){
    only. Test shows everything. A newly opened
    place carries a NEW badge until it is first visited;
    both the unlock and the badge live in the save. */
-var DEST_LABELS={ shop:"店に行く", touge:"峠に行く", baito:"バイトに行く" };
+var DEST_LABELS={ shop:"店に行く", touge:"峠に行く", baito:"バイトに行く",
+                  grass:"草レース" };
 function destAllOpen(){ return gameMode==="test"||state.freeMode; }
 function destUnlocked(place){
   if(place==="town"||place==="menu"||place==="garage") return true;
+  /* grass race: story and test only, never connect */
+  if(place==="grass") return gameMode==="story"||gameMode==="test";
   /* baito: test mode only for now -- the story unlock timing
      is undecided and connect is salary-only, so the baito
      destination never shows in either */
@@ -4051,6 +4150,7 @@ function showPlace(place){
   /* locked destinations are hidden, but guard anyway so a
      stray navigation can never land on one early */
   if(!destUnlocked(place)) place="menu";
+  if(place==="grass"){ showGrass(); return; }
   /* first visit clears the NEW badge */
   if(state.unlockNew[place]){
     state.unlockNew[place]=false;
@@ -4058,6 +4158,7 @@ function showPlace(place){
   }
   if(activeBaito&&baitoGames) baitoGames[activeBaito].close();
   activeBaito=null;
+  if(grassGame) grassGame.close();
   currentPlace=place;
   if(place==="town") rivalMode="zero";
   if(place==="touge") rivalMode="touge";
@@ -4071,6 +4172,7 @@ function showPlace(place){
   }
   $("homeScreen").style.display="";
   $("baitoScreen").style.display="none";
+  $("grassScreen").style.display="none";
   $("menuScreen").style.display=onMenu?"":"none";
   document.body.classList.toggle("menu-mode",onMenu);
   document.body.classList.toggle("baito-pick",place==="baito");
@@ -4436,6 +4538,9 @@ function bindNav(){
   }
   $("baitoBackBtn").addEventListener("click",function(){
     showPlace("baito");
+  });
+  $("grassBackBtn").addEventListener("click",function(){
+    showPlace("menu");
   });
   /* ▶ cursor follows hover / focus / arrow keys on the menu */
   var cmds=document.querySelectorAll(".cmd-btn");
@@ -12490,6 +12595,608 @@ function initBaitoBurger(root){
   };
 }
 
+/* ---- 草レース (ported as-is from grass-race-v55.html;
+   ids are scoped to this section via data-gid, the prize
+   is awarded through awardGrassPrize. No health link and
+   no nitro: one-hand swipe steering with drift, random
+   sharp-corner courses with arrow warnings, CPU on the
+   same physics at the same straight-line speed, contact
+   wobbles both cars, crack option, rank always shown,
+   progress line, 7-segment timer, post-goal straight
+   then stop with the rank fixed, F1-style grid with the
+   player 5th, about 60 seconds, kart look and decor.
+   Quit / retry pay nothing.) ---- */
+function initGrassRace(root){
+  var grassActive=false, lastT=0;
+var cv=$("cv"),ctx=cv.getContext("2d");
+var W=430,H=560,ROAD=180;
+var ROAD_BY_TIER=[180,180,180];
+var SPEED_BY_TIER=[445,512,588];
+var SCALE_BY_TIER=[3.04,3.5,4.02];
+var TIERS=[{name:"通常",cpu:468,multi:1},{name:"高額",cpu:538,multi:1.3},{name:"超高額",cpu:618,multi:1.6}];
+/* course centreline with near-90-degree corners (world coords, y up = -) */
+var COURSES=[
+ [[0,0],[0,-400],[320,-520],[180,-860],[520,-1020],[420,-1400],
+  [40,-1300],[-140,-1660],[260,-1840],[560,-1720],[600,-2140],
+  [220,-2320],[-180,-2180],[-260,-2620],[160,-2840],[540,-2720],
+  [580,-3160],[180,-3360],[60,-3820]],
+ [[0,0],[0,-360],[300,-460],[120,-760],[480,-900],[560,-1280],
+  [180,-1420],[-160,-1240],[-240,-1640],[160,-1880],[560,-1760],
+  [640,-2180],[260,-2400],[-200,-2260],[-300,-2700],[120,-2960],
+  [560,-2840],[620,-3280],[220,-3520],[-120,-3360],[-160,-3820],[160,-4080]],
+ [[0,0],[0,-330],[280,-420],[90,-700],[470,-830],[580,-1200],
+  [170,-1360],[-180,-1160],[-270,-1560],[130,-1820],[570,-1680],
+  [660,-2120],[240,-2360],[-220,-2200],[-330,-2660],[90,-2940],
+  [570,-2800],[650,-3260],[200,-3520],[-160,-3340],[-210,-3820],[120,-4120]]
+];
+var PTS=[],CUM=[0],TOTAL=0,GOAL=0;
+var EXTRA=[
+ [[0,0],[0,-430],[-340,-560],[-420,-950],[-60,-1100],[120,-1420],
+  [-280,-1580],[-540,-1900],[-220,-2120],[200,-1980],[260,-2440],
+  [-140,-2680],[-520,-2540],[-560,-2980],[-120,-3160],[-40,-3620]],
+ [[0,0],[0,-390],[-300,-500],[-140,-830],[-520,-990],[-440,-1380],
+  [-20,-1280],[180,-1640],[-220,-1860],[-560,-1740],[-620,-2180],
+  [-200,-2360],[220,-2220],[300,-2680],[-120,-2900],[-540,-2780],
+  [-580,-3220],[-160,-3420],[-40,-3880]],
+ [[0,0],[0,-350],[-280,-440],[-80,-720],[-480,-850],[-600,-1240],
+  [-160,-1400],[200,-1180],[300,-1600],[-100,-1860],[-560,-1720],
+  [-680,-2160],[-220,-2400],[260,-2240],[360,-2700],[-60,-2980],
+  [-560,-2840],[-640,-3300],[-180,-3560],[180,-3380],[240,-3860],[-80,-4160]]
+];
+function buildCourse(tier){
+  ROAD=ROAD_BY_TIER[tier];
+  var pool=[COURSES[tier],EXTRA[tier],
+    COURSES[tier].map(function(pt){return [-pt[0],pt[1]];}),
+    EXTRA[tier].map(function(pt){return [-pt[0],pt[1]];})];
+  var chosen=pool[Math.floor(Math.random()*pool.length)];
+  var base=chosen.map(function(pt){return [pt[0]*SCALE_BY_TIER[tier],pt[1]*SCALE_BY_TIER[tier]];});
+  var RAW=[base[0]];
+  for(var bi=0;bi<base.length-1;bi++){
+    var ba=base[bi],bb=base[bi+1];
+    var bl=Math.hypot(bb[0]-ba[0],bb[1]-ba[1]);
+    if(bi>0 && bl>420){
+      var mx=(ba[0]+bb[0])/2,my=(ba[1]+bb[1])/2;
+      var px=-(bb[1]-ba[1])/bl,py=(bb[0]-ba[0])/bl;
+      var off=(bi%2?1:-1)*Math.min(150,bl*0.22);
+      RAW.push([mx+px*off,my+py*off]);
+    }
+    RAW.push(bb);
+  }
+  PTS=[];CUM=[0];
+  for(var i=0;i<RAW.length-1;i++){
+    var a=RAW[i],b=RAW[i+1];
+    var len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    var steps=Math.max(2,Math.round(len/14));
+    for(var j=(i?1:0);j<steps;j++)
+      PTS.push([a[0]+(b[0]-a[0])*j/steps,a[1]+(b[1]-a[1])*j/steps]);
+  }
+  PTS.push(RAW[RAW.length-1].slice());
+  var la=RAW[RAW.length-2],lb=RAW[RAW.length-1];
+  var ll=Math.hypot(lb[0]-la[0],lb[1]-la[1])||1;
+  var ext=[lb[0]+(lb[0]-la[0])/ll*1700,lb[1]+(lb[1]-la[1])/ll*1700];
+  for(var e=1;e<=60;e++)
+    PTS.push([lb[0]+(ext[0]-lb[0])*e/60,lb[1]+(ext[1]-lb[1])*e/60]);
+  for(var k=1;k<PTS.length;k++)
+    CUM.push(CUM[k-1]+Math.hypot(PTS[k][0]-PTS[k-1][0],PTS[k][1]-PTS[k-1][1]));
+  TOTAL=CUM[CUM.length-1]; GOAL=TOTAL-1700;
+}
+buildCourse(0);
+function ptAtDist(d){
+  if(d<0){
+    var a=ptAtDist(0),b=ptAtDist(60);
+    return {x:a.x+(a.x-b.x)*(-d)/60,y:a.y+(a.y-b.y)*(-d)/60,ang:a.ang,idx:0};
+  }
+  d=Math.min(TOTAL,d);
+  var lo=0,hi=CUM.length-1;
+  while(lo<hi){ var mid=(lo+hi)>>1; if(CUM[mid]<d)lo=mid+1; else hi=mid; }
+  var i=Math.max(1,lo),seg=CUM[i]-CUM[i-1]||1,t=(d-CUM[i-1])/seg;
+  return {x:PTS[i-1][0]+(PTS[i][0]-PTS[i-1][0])*t,
+          y:PTS[i-1][1]+(PTS[i][1]-PTS[i-1][1])*t,
+          ang:Math.atan2(PTS[i][1]-PTS[i-1][1],PTS[i][0]-PTS[i-1][0]),idx:i};
+}
+function nearest(x,y,aroundIdx){
+  var best=aroundIdx,bd=1e18;
+  for(var k=-30;k<=60;k++){
+    var i=aroundIdx+k; if(i<0||i>=PTS.length) continue;
+    var dx=PTS[i][0]-x,dy=PTS[i][1]-y,d=dx*dx+dy*dy;
+    if(d<bd){bd=d;best=i;}
+  }
+  return {idx:best,dist:Math.sqrt(bd),prog:CUM[best]};
+}
+var RIVAL_COLORS=["#d93a2b","#f2f2f2","#ffb02e","#8e5bd6"];
+var state=null,lastPointerX=null,touchStart=null;
+function $(id){return root.querySelector('[data-gid="'+id+'"]');}
+function newState(){
+  var tier=state?state.tier:0,cracks=state?state.cracks:true;
+  var offsets=[0,0,0,0];
+  var skills=[0.52,0.62,0.72,0.82];
+  for(var q=skills.length-1;q>0;q--){var w=Math.floor(Math.random()*(q+1));var u=skills[q];skills[q]=skills[w];skills[w]=u;}
+  for(var i=offsets.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));
+    var t=offsets[i];offsets[i]=offsets[j];offsets[j]=t;}
+  var rivals=[];
+  for(i=0;i<4;i++){
+    rivals.push({prog:-34-i*232,lane:(i%2?42:-42),speed:TIERS[tier].cpu,
+      base:TIERS[tier].cpu+offsets[i],color:RIVAL_COLORS[i],
+      wob:Math.random()*6.28,stagger:0,laneV:0,cool:0,passed:false,
+      x:(i%2?42:-42),y:34+i*232,vx:0,vy:-TIERS[tier].cpu,
+      heading:-Math.PI/2,idx:0,angle:-Math.PI/2,skill:skills[i]});
+  }
+  return {tier:tier,started:false,done:false,time:0,
+    player:{x:-42,y:962,vx:0,vy:0,heading:-Math.PI/2,idx:0,prog:-962},
+    rivals:rivals,smoke:[],sparks:[],shake:0,msg:"",msgT:0,
+    overtakes:0,wobble:0,prevRank:5,rankFlash:0,rankUp:false,decor:[],narrows:[],cracks:cracks};
+}
+
+var SEG={0:[1,1,1,1,1,1,0],1:[0,1,1,0,0,0,0],2:[1,1,0,1,1,0,1],
+3:[1,1,1,1,0,0,1],4:[0,1,1,0,0,1,1],5:[1,0,1,1,0,1,1],
+6:[1,0,1,1,1,1,1],7:[1,1,1,0,0,0,0],8:[1,1,1,1,1,1,1],
+9:[1,1,1,1,0,1,1]};
+function drawDigit(g,x,y,w,h,d){
+  var t=5,segs=SEG[d];
+  var polys=[
+    [[x+t,y],[x+w-t,y],[x+w-t-3,y+t],[x+t+3,y+t]],
+    [[x+w,y+t],[x+w,y+h/2-2],[x+w-t,y+h/2-5],[x+w-t,y+t+3]],
+    [[x+w,y+h/2+2],[x+w,y+h-t],[x+w-t,y+h-t-3],[x+w-t,y+h/2+5]],
+    [[x+t,y+h],[x+w-t,y+h],[x+w-t-3,y+h-t],[x+t+3,y+h-t]],
+    [[x,y+h/2+2],[x,y+h-t],[x+t,y+h-t-3],[x+t,y+h/2+5]],
+    [[x,y+t],[x,y+h/2-2],[x+t,y+h/2-5],[x+t,y+t+3]],
+    [[x+t+2,y+h/2],[x+t+6,y+h/2-t/2],[x+w-t-6,y+h/2-t/2],[x+w-t-2,y+h/2],[x+w-t-6,y+h/2+t/2],[x+t+6,y+h/2+t/2]]
+  ];
+  polys.forEach(function(poly,i){
+    if(!segs[i])return;
+    g.beginPath();
+    poly.forEach(function(pt,j){ j?g.lineTo(pt[0],pt[1]):g.moveTo(pt[0],pt[1]); });
+    g.closePath(); g.fill();
+  });
+}
+function drawTime(t){
+  var c=$("timeCv"); if(!c)return;
+  var g=c.getContext("2d");
+  g.fillStyle="#000"; g.fillRect(0,0,168,46);
+  g.fillStyle="#d9b83c";
+  var sec=Math.floor(t),cs=Math.floor((t-sec)*100);
+  var str=(sec<10?"0":"")+sec+"."+(cs<10?"0":"")+cs;
+  var x=6;
+  for(var i=0;i<str.length;i++){
+    if(str[i]==="."){ g.fillRect(x+2,38,6,6); x+=13; }
+    else{ drawDigit(g,x,4,26,38,+str[i]); x+=33; }
+  }
+}
+function rank(){
+  var r=1;
+  state.rivals.forEach(function(c){ if(c.prog>state.player.prog) r++; });
+  return r;
+}
+function update(dt){
+  var s=state; if(!s.started) return;
+  s.time+=dt;
+  var p=s.player;
+  var near=nearest(p.x,p.y,p.idx);
+  p.idx=near.idx; p.prog=near.prog-(near.idx===0?Math.hypot(p.x,p.y):0);
+  var roadDist=near.dist;
+  if(p.y>0) roadDist=Math.min(roadDist,Math.abs(p.x));
+  var offRoad=roadDist>ROAD/2;
+  var maxSpeed=offRoad?150:SPEED_BY_TIER[s.tier];
+  var onCrack=false;
+  s.narrows.forEach(function(n){ if(Math.hypot(n.x-p.x,n.y-p.y)<n.r) onCrack=true; });
+  if(onCrack){ maxSpeed*=0.55; s.shake=Math.max(s.shake,0.12); }
+  if(s.done&&s.time>s.finishTime+2.2)
+    maxSpeed=Math.max(0,maxSpeed-(s.time-s.finishTime-2.2)*160);
+  if(s.wobble>0){ s.wobble-=dt; p.heading+=Math.sin(s.time*30)*0.9*dt*s.wobble; }
+  var hx=Math.cos(p.heading),hy=Math.sin(p.heading);
+  p.vx+=hx*1250*dt; p.vy+=hy*1250*dt;
+  var fwd=p.vx*hx+p.vy*hy;
+  var sideX=p.vx-fwd*hx,sideY=p.vy-fwd*hy;
+  var grip=Math.exp(-1.25*dt);
+  p.vx=fwd*hx+sideX*grip;
+  p.vy=fwd*hy+sideY*grip;
+  var sp=Math.hypot(p.vx,p.vy);
+  if(sp>maxSpeed){p.vx*=maxSpeed/sp;p.vy*=maxSpeed/sp;sp=maxSpeed;}
+  p.x+=p.vx*dt; p.y+=p.vy*dt;
+  if(Math.hypot(sideX,sideY)>95&&sp>160&&Math.random()<0.5)
+    s.smoke.push({x:p.x,y:p.y,life:0.4,r:4+Math.random()*3});
+  s.smoke=s.smoke.filter(function(m){m.life-=dt;m.r+=20*dt;return m.life>0;});
+  s.sparks=s.sparks.filter(function(m){m.life-=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;return m.life>0;});
+  // rivals drive with the same physics as the player
+  s.rivals.forEach(function(c){
+    c.wob+=dt;
+    var cnear=nearest(c.x,c.y,c.idx);
+    c.idx=cnear.idx;
+    c.prog=cnear.prog-(cnear.idx===0?Math.hypot(c.x,c.y):0);
+    var look=ptAtDist(Math.max(0,c.prog)+240);
+    var tx=look.x+Math.cos(look.ang+Math.PI/2)*c.lane;
+    var ty=look.y+Math.sin(look.ang+Math.PI/2)*c.lane;
+    var desired=Math.atan2(ty-c.y,tx-c.x);
+    var diff=((desired-c.heading+Math.PI*3)%(Math.PI*2))-Math.PI;
+    var turnRate=1.5+c.skill*1.1;
+    c.heading+=Math.max(-turnRate*dt,Math.min(turnRate*dt,diff*3.2*dt));
+    if(c.stagger>0){ c.stagger-=dt; c.heading+=Math.sin(s.time*26)*0.5*dt; }
+    var ahead=ptAtDist(Math.max(0,c.prog)+330),here=ptAtDist(Math.max(0,c.prog));
+    var turn=Math.abs(((ahead.ang-here.ang+Math.PI*3)%(Math.PI*2))-Math.PI);
+    var cmax=c.base*(turn>0.7?c.skill:turn>0.3?(c.skill+1)/2:1);
+    var rubber=(p.prog-c.prog)*0.012;
+    cmax+=Math.max(-10,Math.min(10,rubber));
+    if(s.done&&s.time>s.finishTime+2.2)
+      cmax=Math.max(0,cmax-(s.time-s.finishTime-2.2)*190);
+    var chx=Math.cos(c.heading),chy=Math.sin(c.heading);
+    c.vx+=chx*1250*dt; c.vy+=chy*1250*dt;
+    var cfwd=c.vx*chx+c.vy*chy;
+    var csideX=c.vx-cfwd*chx,csideY=c.vy-cfwd*chy;
+    var cgrip=Math.exp(-1.25*dt);
+    c.vx=cfwd*chx+csideX*cgrip;
+    c.vy=cfwd*chy+csideY*cgrip;
+    var csp=Math.hypot(c.vx,c.vy);
+    if(csp>cmax){c.vx*=cmax/csp;c.vy*=cmax/csp;csp=cmax;}
+    c.speed=csp;
+    c.x+=c.vx*dt; c.y+=c.vy*dt;
+    c.angle=c.heading;
+    if(Math.hypot(csideX,csideY)>95&&csp>160&&Math.random()<0.5)
+      s.smoke.push({x:c.x,y:c.y,life:0.4,r:4+Math.random()*3});
+    if(c.cool>0)c.cool-=dt;
+    // hit by player: rectangle-vs-rectangle in the player's frame
+    var dx=c.x-p.x,dy=c.y-p.y;
+    var fx=Math.cos(p.heading),fy=Math.sin(p.heading);
+    var along=dx*fx+dy*fy, side=-dx*fy+dy*fx;
+    if(Math.abs(along)<47&&Math.abs(side)<27){
+      var penSide=27-Math.abs(side), penAlong=47-Math.abs(along);
+      if(penSide<penAlong){
+        var push=(side<0?1:-1)*penSide;
+        p.x+=-fy*push; p.y+=fx*push;
+        var vSide=-p.vx*fy+p.vy*fx;
+        p.vx-=-fy*vSide*1.4; p.vy-=fx*vSide*1.4;
+        c.vx+=(side<0?-1:1)*46; c.vy+=(side<0?1:-1)*20;
+      }else{
+        var push2=(along<0?1:-1)*penAlong;
+        p.x+=fx*push2; p.y+=fy*push2;
+        var vAlong=p.vx*fx+p.vy*fy;
+        p.vx-=fx*vAlong*0.55; p.vy-=fy*vAlong*0.55;
+        c.speed*=0.97;
+      }
+      if(c.stagger<=0){
+        c.speed*=0.96; c.stagger=0.5;
+        p.vx*=0.84; p.vy*=0.84; s.shake=0.45; s.wobble=0.9;
+        for(var sp2=0;sp2<14;sp2++){
+          var sa=Math.random()*6.28,sv=90+Math.random()*220;
+          s.sparks.push({x:(p.x+c.x)/2,y:(p.y+c.y)/2,
+            vx:Math.cos(sa)*sv,vy:Math.sin(sa)*sv,life:0.35});
+        }
+        
+      }
+    }
+    if(!c.passed&&p.prog>c.prog){ c.passed=true; s.overtakes++; }
+    if(c.passed&&c.prog>p.prog+30) c.passed=false;
+  });
+  // CPU vs CPU
+  for(var a=0;a<s.rivals.length;a++)for(var b=a+1;b<s.rivals.length;b++){
+    var ca=s.rivals[a],cb=s.rivals[b];
+    if(Math.hypot(ca.x-cb.x,ca.y-cb.y)<30&&ca.cool<=0&&cb.cool<=0){
+      ca.speed*=0.94; cb.speed*=0.94;
+      ca.stagger=Math.max(ca.stagger,0.45); cb.stagger=Math.max(cb.stagger,0.45);
+      ca.vx+=(ca.x<cb.x?-1:1)*40; cb.vx+=(ca.x<cb.x?1:-1)*40;
+      
+      ca.cool=0.9; cb.cool=0.9;
+    }
+  }
+  if(s.msgT>0)s.msgT-=dt;
+  if(s.shake>0)s.shake-=dt;
+  var nowRank=s.done&&s.finalRank?s.finalRank:rank();
+  if(nowRank!==s.prevRank){ s.rankUp=nowRank<s.prevRank; s.prevRank=nowRank; s.rankFlash=1.1; }
+  if(s.rankFlash>0)s.rankFlash-=dt;
+  $("rank").textContent=nowRank+"位 / 5台";
+  $("rank").style.background=s.rankFlash>0?(s.rankUp?"#1d7a3a":"#a02c22"):"transparent";
+  drawTime(s.done?s.finishTime:s.time);
+  if(!s.done&&p.prog>=GOAL-20) finish();
+}
+function drawCar(x,y,angle,color){
+  /* go-kart seen from above */
+  ctx.save(); ctx.translate(x,y); ctx.rotate(angle+Math.PI/2);
+  ctx.scale(0.88,0.88);
+  ctx.fillStyle="rgba(0,0,0,.35)";
+  ctx.beginPath(); ctx.ellipse(2,3,19,27,0,0,6.29); ctx.fill();
+  ctx.fillStyle="#141414";
+  [[-19,-20],[12,-20],[-20,10],[12,10]].forEach(function(w,i){
+    ctx.beginPath(); ctx.roundRect(w[0],w[1],i<2?7:8,i<2?12:15,3); ctx.fill();
+    ctx.fillStyle="#555";
+    ctx.beginPath(); ctx.arc(w[0]+(i<2?3.5:4),w[1]+(i<2?6:7.5),2.2,0,6.29); ctx.fill();
+    ctx.fillStyle="#141414";
+  });
+  ctx.strokeStyle="#333"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(-13,-14); ctx.lineTo(13,-14); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-13,16); ctx.lineTo(13,16); ctx.stroke();
+  var grad=ctx.createLinearGradient(-14,0,14,0);
+  grad.addColorStop(0,color); grad.addColorStop(0.5,"#ffffff");
+  grad.addColorStop(0.62,color); grad.addColorStop(1,color);
+  ctx.fillStyle=grad;
+  ctx.beginPath();
+  ctx.moveTo(-11,-25); ctx.quadraticCurveTo(0,-29,11,-25);
+  ctx.lineTo(13,-8); ctx.lineTo(9,2); ctx.lineTo(13,22);
+  ctx.quadraticCurveTo(0,26,-13,22);
+  ctx.lineTo(-9,2); ctx.lineTo(-13,-8);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.35)"; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle="rgba(255,255,255,.9)"; ctx.fillRect(-3,-26,6,15);
+  /* seat and driver */
+  ctx.fillStyle="#222";
+  ctx.beginPath(); ctx.roundRect(-10,4,20,17,5); ctx.fill();
+  ctx.fillStyle=color;
+  ctx.beginPath(); ctx.ellipse(0,10,8,9,0,0,6.29); ctx.fill();
+  ctx.fillStyle="#f5f5f5";
+  ctx.beginPath(); ctx.arc(0,3,7.5,0,6.29); ctx.fill();
+  ctx.fillStyle=color;
+  ctx.beginPath(); ctx.arc(0,3,7.5,Math.PI*1.05,Math.PI*1.95); ctx.fill();
+  ctx.fillStyle="#16222e";
+  ctx.beginPath(); ctx.roundRect(-6,-3,12,4,2); ctx.fill();
+  /* steering wheel */
+  ctx.strokeStyle="#222"; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.ellipse(0,-6,6,4,0,0,6.29); ctx.stroke();
+  ctx.restore();
+}
+function draw(){
+  var s=state,p=s.player;
+  var ZOOM=0.76;
+  var camX=p.x-W/2/ZOOM,camY=p.y-H*0.58/ZOOM;
+  ctx.save();
+  if(s.shake>0) ctx.translate((Math.random()-0.5)*7,(Math.random()-0.5)*7);
+  ctx.fillStyle="#3f7d3a"; ctx.fillRect(-8,-8,W+16,H+16);
+  ctx.scale(ZOOM,ZOOM);
+  ctx.translate(-camX,-camY);
+  // grass mowing stripes in world space
+  ctx.fillStyle="rgba(255,255,255,.05)";
+  var gy0=Math.floor(camY/90)*90;
+  for(var gy=gy0;gy<camY+H/ZOOM+90;gy+=180) ctx.fillRect(camX-10,gy,W/ZOOM+20,90);
+  function strokeRoad(width,color,dash){
+    var a0=ptAtDist(0),a1=ptAtDist(60),b0=ptAtDist(TOTAL),b1=ptAtDist(TOTAL-60);
+    ctx.beginPath();
+    ctx.moveTo(a0.x-(a1.x-a0.x)*40,a0.y-(a1.y-a0.y)*40);
+    PTS.forEach(function(pt,i){ ctx.lineTo(pt[0],pt[1]); });
+    ctx.lineTo(b0.x+(b0.x-b1.x)*8,b0.y+(b0.y-b1.y)*8);
+    ctx.strokeStyle=color; ctx.lineWidth=width;
+    ctx.lineJoin="round"; ctx.lineCap="round";
+    ctx.setLineDash(dash||[]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  s.decor.forEach(function(d){
+    if(d.kind===0){ /* tree */
+      ctx.fillStyle="#5a4028"; ctx.fillRect(d.x-3,d.y-2,6,10);
+      ctx.fillStyle=d.hue<0.5?"#2e6b2e":"#3c8a3c";
+      ctx.beginPath(); ctx.arc(d.x,d.y-d.r*0.4,d.r,0,6.29); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.18)";
+      ctx.beginPath(); ctx.arc(d.x-d.r*0.35,d.y-d.r*0.7,d.r*0.5,0,6.29); ctx.fill();
+    }else if(d.kind===1){ /* tyre stack */
+      for(var ti=0;ti<3;ti++){
+        var ty=d.y-ti*11;
+        ctx.fillStyle="#1c1c1c";
+        ctx.beginPath(); ctx.roundRect(d.x-17,ty-6,34,12,5); ctx.fill();
+        ctx.strokeStyle="#444"; ctx.lineWidth=2;
+        for(var tr=-12;tr<=12;tr+=6){
+          ctx.beginPath(); ctx.moveTo(d.x+tr,ty-5); ctx.lineTo(d.x+tr+3,ty+5); ctx.stroke();
+        }
+        ctx.fillStyle=ti===1?"#d93a2b":"#e8e8e8";
+        ctx.fillRect(d.x-17,ty-2,34,4);
+      }
+    }else if(d.kind===2){ /* flag */
+      ctx.strokeStyle="#ddd"; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(d.x,d.y+16); ctx.lineTo(d.x,d.y-26); ctx.stroke();
+      ctx.fillStyle=["#ff5a4d","#ffd84d","#3ac6ff","#3dff7a"][Math.floor(d.hue*4)];
+      ctx.beginPath();
+      ctx.moveTo(d.x,d.y-26); ctx.lineTo(d.x+24,d.y-19); ctx.lineTo(d.x,d.y-12);
+      ctx.closePath(); ctx.fill();
+    }else{ /* spectator */
+      var shirt=["#ff5a4d","#ffd84d","#3ac6ff","#3dff7a","#ff8fb2"][Math.floor(d.hue*5)];
+      ctx.fillStyle="#2c3a55";
+      ctx.fillRect(d.x-5,d.y+4,4,13); ctx.fillRect(d.x+1,d.y+4,4,13);
+      ctx.fillStyle=shirt;
+      ctx.beginPath(); ctx.roundRect(d.x-8,d.y-10,16,16,5); ctx.fill();
+      var wave=Math.sin(s.time*6+d.hue*20)*4;
+      ctx.strokeStyle=shirt; ctx.lineWidth=4; ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(d.x-7,d.y-6); ctx.lineTo(d.x-14,d.y-16+wave); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(d.x+7,d.y-6); ctx.lineTo(d.x+14,d.y-16-wave); ctx.stroke();
+      ctx.fillStyle="#f2c79b";
+      ctx.beginPath(); ctx.arc(d.x,d.y-16,6.5,0,6.29); ctx.fill();
+      ctx.fillStyle="#333";
+      ctx.beginPath(); ctx.arc(d.x,d.y-18,6.5,Math.PI,6.29); ctx.fill();
+    }
+  });
+  strokeRoad(ROAD+12,"#e8e8e8");
+  strokeRoad(ROAD,"#454e5c");
+  strokeRoad(4,"#f5d76e",[22,26]);
+  s.narrows.forEach(function(n){
+    ctx.strokeStyle="rgba(20,20,24,.85)"; ctx.lineWidth=3; ctx.lineCap="round";
+    for(var ci=0;ci<7;ci++){
+      var ca=n.seed+ci*0.9;
+      ctx.beginPath();
+      ctx.moveTo(n.x,n.y);
+      var cx=n.x,cy=n.y;
+      for(var cs=0;cs<4;cs++){
+        cx+=Math.cos(ca+Math.sin(n.seed+cs*2+ci)*0.7)*n.r*0.3;
+        cy+=Math.sin(ca+Math.sin(n.seed+cs*2+ci)*0.7)*n.r*0.3;
+        ctx.lineTo(cx,cy);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle="rgba(20,20,24,.35)";
+    ctx.beginPath(); ctx.ellipse(n.x,n.y,n.r*0.55,n.r*0.4,n.seed,0,6.29); ctx.fill();
+  });
+  // start / goal lines
+  [0,GOAL].forEach(function(d){
+    var pos=ptAtDist(d);
+    ctx.save(); ctx.translate(pos.x,pos.y); ctx.rotate(pos.ang);
+    for(var gx=0;gx<8;gx++)for(var gy2=0;gy2<2;gy2++){
+      ctx.fillStyle=(gx+gy2)%2?"#111":"#fff";
+      ctx.fillRect(-7+gy2*7,-ROAD/2+gx*(ROAD/8),7,ROAD/8);
+    }
+    ctx.restore();
+  });
+  s.smoke.forEach(function(m){
+    ctx.fillStyle="rgba(240,240,240,"+(m.life*0.45)+")";
+    ctx.beginPath(); ctx.arc(m.x,m.y,m.r,0,6.29); ctx.fill();
+  });
+  s.rivals.forEach(function(c){ drawCar(c.x,c.y,c.angle,c.color); });
+  ctx.strokeStyle="#ffd84d"; ctx.lineWidth=2.5;
+  s.sparks.forEach(function(m){
+    ctx.beginPath(); ctx.moveTo(m.x,m.y);
+    ctx.lineTo(m.x-m.vx*0.045,m.y-m.vy*0.045); ctx.stroke();
+  });
+  drawCar(p.x,p.y,p.heading,"#2e7dc9");
+  ctx.restore();
+  // HUD overlays
+  if(s.started&&!s.done){
+    var here=ptAtDist(Math.max(0,p.prog)),ahead=ptAtDist(Math.max(0,p.prog)+580);
+    var turn=((ahead.ang-here.ang+Math.PI*3)%(Math.PI*2))-Math.PI;
+    if(Math.abs(turn)>0.8&&Math.floor(s.time*3)%2===0){
+      var sharp=Math.abs(turn)>1.6;
+      ctx.font="bold 62px sans-serif"; ctx.textAlign="center";
+      ctx.fillStyle=sharp?"#ff3b30":"#ffd84d";
+      ctx.strokeStyle="#26324a"; ctx.lineWidth=7;
+      var arrow=turn>0?"➡":"⬅";
+      ctx.strokeText(arrow,W/2,84); ctx.fillText(arrow,W/2,84);
+    }
+  }
+  if(s.rankFlash>0){
+    var sc=1+Math.max(0,s.rankFlash-0.8)*1.4;
+    ctx.save(); ctx.translate(74,64); ctx.scale(sc*0.55,sc*0.55); ctx.globalAlpha=0.85;
+    ctx.fillStyle="rgba(10,16,24,.72)";
+    ctx.beginPath(); ctx.roundRect(-118,-72,236,118,22); ctx.fill();
+    ctx.font="bold 96px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillStyle=s.rankUp?"#3dff7a":"#ff5a4d";
+    ctx.strokeStyle="#101820"; ctx.lineWidth=10;
+    ctx.strokeText(s.prevRank+"位",0,-8); ctx.fillText(s.prevRank+"位",0,-8);
+    ctx.restore(); ctx.textBaseline="alphabetic";
+  }
+  // progress line with coloured dots for every car
+  var barY=H-18,barX0=26,barX1=W-26;
+  ctx.fillStyle="rgba(0,0,0,.45)";
+  ctx.beginPath(); ctx.roundRect(14,barY-13,W-28,26,13); ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.75)"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(barX0,barY); ctx.lineTo(barX1,barY); ctx.stroke();
+  function dot(prog,color,big){
+    var t=Math.max(0,Math.min(1,prog/GOAL));
+    var dx=barX0+(barX1-barX0)*t;
+    ctx.fillStyle=color;
+    ctx.strokeStyle="#fff"; ctx.lineWidth=big?3:2;
+    ctx.beginPath(); ctx.arc(dx,barY,big?9:7,0,6.29); ctx.fill(); ctx.stroke();
+  }
+  s.rivals.forEach(function(c){ dot(c.prog,c.color,false); });
+  dot(p.prog,"#2e7dc9",true);
+  if(!s.started&&!s.done){
+    ctx.font="bold 25px sans-serif"; ctx.textAlign="center";
+    ctx.fillStyle="#fff"; ctx.strokeStyle="#26324a"; ctx.lineWidth=6;
+    ctx.strokeText("スタートを押してね",W/2,H/2);
+    ctx.fillText("スタートを押してね",W/2,H/2);
+  }
+}
+function tick(t){
+  if(!grassActive) return;
+  requestAnimationFrame(tick);
+  var dt=Math.min(0.05,(t-lastT)/1000||0); lastT=t;
+  update(dt); draw();
+}
+function finish(){
+  var s=state; if(s.done) return; s.done=true; s.finishTime=s.time; s.finalRank=rank();
+  for(var ci=0;ci<90;ci++){
+    var ca=Math.random()*6.28,cv2=120+Math.random()*320;
+    s.sparks.push({x:s.player.x,y:s.player.y,
+      vx:Math.cos(ca)*cv2,vy:Math.sin(ca)*cv2-140,life:0.9});
+  }
+  var r=rank();
+  var prizes=[9000,6000,4000,2000,800];
+  var pay=Math.round(prizes[r-1]*TIERS[s.tier].multi/10)*10;
+  pay=awardGrassPrize(pay);
+  syncWallet();
+  $("resultRank").textContent=r+"位";
+  $("pay").textContent="賞金 +"+pay.toLocaleString("ja-JP")+"円";
+  $("detail").innerHTML=TIERS[s.tier].name+"（賞金 ×"+TIERS[s.tier].multi+"）<br>"+
+    "タイム "+s.finishTime.toFixed(1)+"秒・抜いた回数 "+s.overtakes+"回<br>"+
+    "所持金 "+baitoWallet().toLocaleString("ja-JP")+"円";
+  $("result").style.display="block";
+}
+function reset(){
+  buildCourse(state?state.tier:0);
+  state=newState();
+  var crackCount=state.cracks?[5,8,11][state.tier]:0;
+  var crackDists=[];
+  for(var ni=0;ni<crackCount;ni++){
+    var nd=0,tries=0;
+    do{ nd=GOAL*(0.12+0.8*Math.random()); tries++; }
+    while(tries<40&&crackDists.some(function(d){return Math.abs(d-nd)<GOAL*0.09;}));
+    crackDists.push(nd);
+    var np=ptAtDist(nd);
+    var lane=(Math.random()<0.5?-1:1)*(ROAD/2-34-Math.random()*14);
+    state.narrows.push({x:np.x+Math.cos(np.ang+Math.PI/2)*lane,
+      y:np.y+Math.sin(np.ang+Math.PI/2)*lane,r:14+Math.random()*7,
+      seed:Math.random()*10});
+  }
+  for(var di=0;di<150;di++){
+    var dd=Math.random()*GOAL;
+    var dp=ptAtDist(dd);
+    var side=Math.random()<0.5?-1:1;
+    var off=ROAD/2+45+Math.random()*230;
+    state.decor.push({x:dp.x+Math.cos(dp.ang+Math.PI/2)*off*side,
+      y:dp.y+Math.sin(dp.ang+Math.PI/2)*off*side,
+      kind:Math.floor(Math.random()*4),r:13+Math.random()*17,
+      hue:Math.random()});
+  }
+  lastPointerX=null;
+  $("result").style.display="none";
+  $("rank").textContent="5位 / 5台";
+  drawTime(0);
+  var keep=state.started; state.started=true; update(0.001); state.started=keep;
+}
+cv.addEventListener("pointerdown",function(e){
+  e.preventDefault();
+  var r=cv.getBoundingClientRect();
+  lastPointerX=(e.clientX-r.left)/r.width*W;
+  touchStart={x:e.clientX,y:e.clientY,t:performance.now(),used:false};
+});
+cv.addEventListener("pointermove",function(e){
+  e.preventDefault();
+  if(lastPointerX===null||!state.started||state.done) return;
+  var r=cv.getBoundingClientRect();
+  var x=(e.clientX-r.left)/r.width*W;
+  var dx=x-lastPointerX;
+  lastPointerX=x;
+  state.player.heading+=dx*0.017;
+});
+window.addEventListener("pointerup",function(){ lastPointerX=null; touchStart=null; });
+window.addEventListener("pointercancel",function(){ lastPointerX=null; touchStart=null; });
+function launch(){
+  state.started=true;
+  var p=state.player;
+  p.vx=Math.cos(p.heading)*SPEED_BY_TIER[state.tier];
+  p.vy=Math.sin(p.heading)*SPEED_BY_TIER[state.tier];
+}
+$("startBtn").addEventListener("click",function(){
+  if(state.done) reset();
+  if(!state.started) launch();
+});
+$("quitBtn").addEventListener("click",function(){ reset(); });
+$("retryBtn").addEventListener("click",function(){ reset(); launch(); });
+$("again").addEventListener("click",function(){ reset(); launch(); });
+$("backBtn").addEventListener("click",function(){ showPlace("menu"); });
+Array.prototype.forEach.call(root.querySelectorAll('[data-gid="crackRow"] button'),function(b){
+  b.onclick=function(){ state.cracks=b.dataset.crack==="on";
+    Array.prototype.forEach.call(root.querySelectorAll('[data-gid="crackRow"] button'),function(x){x.classList.toggle("on",x===b);});
+    reset(); };
+});
+Array.prototype.forEach.call(root.querySelectorAll('[data-gid="tierRow"] button'),function(b){
+  b.onclick=function(){ state.tier=+b.dataset.tier;
+    Array.prototype.forEach.call(root.querySelectorAll('[data-gid="tierRow"] button'),function(x){x.classList.toggle("on",x===b);});
+    reset(); };
+});
+function syncWallet(){
+  $("wallet").textContent=baitoWallet().toLocaleString("ja-JP")+"円";
+}
+state=newState(); reset(); syncWallet();
+
+  return {
+    open:function(){
+      reset(); syncWallet();
+      if(!grassActive){ grassActive=true; lastT=0;
+        requestAnimationFrame(tick); }
+    },
+    close:function(){ grassActive=false; reset(); }
+  };
+}
+
 /* ================= story dialogue =================
    Conversation overlay: tap to advance (tap while typing
    completes the page), typewriter text, hero mouth flaps
@@ -13714,7 +14421,7 @@ function initTitle(){
     titleMode=mode;
     $("titleSubTitle").textContent=MODE_LABELS[mode];
     $("titleSubDesc").textContent=mode==="story"
-      ? "バイトとライバル戦で稼ぐ物語モード（Venu 3連携なし）"
+      ? "バイト・草レースとライバル戦で稼ぐ物語モード（Venu 3連携なし）"
       : "お金は歩数・睡眠・アクティビティのお給料のみ。富谷市からエリアを広げていく";
     var has=modeSaveExists(mode);
     cont.disabled=!has;
