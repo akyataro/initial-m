@@ -3191,7 +3191,7 @@ var PARTS=[
    counter:"相性のいいパーツ：エアロ（ダウンフォース）／足回り（揃えると安定感がほぼ戻る）" },
  { id:"nitroLv", label:"ニトロボトル", short:"初期なし！ Lv1を買って初めて使える", img:"nitro", role:"reward", roleLabel:"ご褒美",
    names:["ニトロなし","大容量ボトル","高圧ボトル","特製ボトル"],
-   eff:"初期状態ではニトロ自体が付いていない。Lv1を買うと初めて使えるようになる。発動中は超スローの中でピストンをタップ（Lv1で3回・Lv2で4回・Lv3で5回）、ジャストで決めるほど強く長く噴く。噴射中はそのギアの最高速を超えて伸び（終盤なら車の最高速も一時的に超える）、噴射が終わると使用直前の速度近くまで徐々に落ち着いていく。発動タイミングは下のタイプで選ぶ。",
+   eff:"初期状態ではニトロ自体が付いていない。Lv1を買うと初めて使えるようになる。発動中は超スローの中でピストンをタップ（Lv1で3回・Lv2で4回・Lv3で5回）、ジャストで決めるほど強く噴く（噴射時間はタイプとボトルLvで決まり、判定では変わらない）。噴射中はそのギアの最高速を超えて伸び（終盤なら車の最高速も一時的に超える）、噴射が終わると使用直前の速度近くまで徐々に落ち着いていく。発動タイミングは下のタイプで選ぶ。",
    demerit:"デメリットなし。ただしピストンのジャスト判定は狭く、落下の速さも毎回変わる。峠では効かない。",
    counter:"組み合わせ：自由（ご褒美枠）" }
 ];
@@ -4270,8 +4270,13 @@ function nitroInfoHTML(){
     +"落下の速さ・加速のしかた・間隔は毎回少しずつ変わるので、見て反応してください。"
     +"ジャストエリアを中心に<b>円</b>が描かれ、ピストンが近づくほど円は縮んで、"
     +"ジャスト位置で一番小さくなって中心の円にぴったり重なります。その瞬間にタップしてください。"
-    +"ジャスト（PERFECT）で決めるほど、連続で決めるほど強いブーストになります"
-    +"（GREAT／GOOD／NICEでも段階的に噴きます）。</p>"
+    +"タップは中心に近い順に<b>PERFECT（ジャスト）／GREAT／GOOD／NICE／ミス</b>と判定され、"
+    +"1回ごとに点数が付いて（PERFECTが満点、GREAT・GOOD・NICEは段階的に下がり、ミスは0点）、"
+    +"全ピストンの平均で噴射の強さが決まります。全ミスでも弱くは噴きますが、"
+    +"<b>噴射時間は判定では変わりません</b>（タイプとボトルLvだけで決まります）。"
+    +"早すぎるタップも、通り過ぎてからのタップ（自動でミス）も同じミスです。"
+    +"対象ギアを過ぎてから発動すると、判定によらず強さが約半分（45％）に落ちるので、"
+    +"光っている区間の中でスワイプしてください。</p>"
     +"<p>噴射中はそのギアの最高速を超えて伸びます。終盤タイプなら車の最高速そのものを一時的に超えることもあります。"
     +"ただし噴射が終わると、超えた分は数秒かけて使用直前の速度近くまで下がって落ち着きます。"
     +"前半・中盤・終盤、どこで使っても同じです。落ち着く間もシフトすれば次のギアの伸びは得られます。</p>";
@@ -7589,19 +7594,30 @@ function syncHold(){
     !!(race && race.mode==="touge" && input.hold));
 }
 function clearHold(){ holdPointers={}; spaceHeld=false; syncHold(); }
-/* Race intro, the same for every race: fade to a black
-   screen, the race name slams in large in 玉ねぎ楷書激
-   (「ドラッグレース in TOMIYA」 / 「峠アタック in TOMIYA」,
-   area from AREAS), then fade into the race screen, and
-   after a short beat any conversation (Koji's tutorial)
-   begins. A tap during the intro skips straight to the
-   race. While the intro runs the race loop only draws, and
-   race gestures / keys are inert. */
+/* Race intro: fade to a black screen, the race name slams
+   in large in 玉ねぎ楷書激 (「ドラッグレース in TOMIYA」 /
+   「峠アタック in TOMIYA」, area from AREAS), then fade into
+   the race screen, and after a short beat any conversation
+   (Koji's tutorial) begins. A tap during the intro skips
+   straight to the race. While the intro runs the race loop
+   only draws, and race gestures / keys are inert.
+   A rematch from the result screen's 「もう一回」 (skipIntro)
+   shows no title at all and goes straight to the race --
+   the title is for arriving at the battle, not for retrying
+   it. Challenging from the rival list (and the story's
+   first Koji battle) keeps the title as before. */
 var raceIntro=null;
-function startRace(rival){
+function startRace(rival,skipIntro){
   if(raceIntro) return;
   audioInit();
   if(AC && AC.state==="suspended") AC.resume();
+  if(skipIntro){
+    setupRaceScreen(rival);
+    syncGearBtn(); /* visible again, disabled while racing */
+    if(race&&race.tutorial)
+      race.tutorialReadyAt=performance.now()+400;
+    return;
+  }
   var ov=$("raceIntro");
   var title=rival.mode==="zero"?"ドラッグレース":"峠アタック";
   $("raceIntroTitle").textContent=title;
@@ -8072,7 +8088,8 @@ function showResult(rival, win, rankText, linesHtml, pre){
     });
     if($("btnBack").focus) $("btnBack").focus({preventScroll:true});
   }else{
-    $("btnRetry").addEventListener("click",function(){ startRace(rival); });
+    /* rematch: no 「ドラッグレース in TOMIYA」 title card */
+    $("btnRetry").addEventListener("click",function(){ startRace(rival,true); });
     $("btnBack").addEventListener("click",endRaceToHome);
     if($("btnRetry").focus) $("btnRetry").focus({preventScroll:true});
   }
@@ -9347,7 +9364,17 @@ function drawZero(R){
   if((R.phase==="run"||R.phase==="done")&&!R.slow)
     flowLines(spdI,R.t,R.nitroT>0?"150,220,255":"255,255,255",246);
   var gapM=R.rx-R.x;
-  var rivalX=118+(gapM>=0?1:-1)*Math.min(360,Math.sqrt(Math.abs(gapM))*38);
+  /* gap -> screen offset: a SHIFTED square root, not a plain
+     one. sqrt(|gap|) has an infinite slope at gap 0, so at a
+     steady relative speed the rival visibly surged forward
+     (ぐぐいっと) exactly as it drew alongside, however smooth
+     its actual pace was. Shifting the root (55*(sqrt(|gap|
+     +2.25)-1.5)) keeps the same compressed far-gap reading
+     (9m ~102px, 25m ~205px, capped 360px) while the slope at
+     the pass is a finite ~18px/m easing down with distance,
+     so the rival crosses at the speed it is really gaining. */
+  var rivalX=118+(gapM>=0?1:-1)
+    *Math.min(360,55*(Math.sqrt(Math.abs(gapM)+2.25)-1.5));
   var revShake=(R.phase==="lights"||R.phase==="wait")?Math.sin(R.t*85)*0.9:0; /* ready: idling still */
   var bobR=R.slow?Math.sin(R.slow.age*5)*0.35
     :(R.phase==="run"||R.phase==="done")?Math.sin(R.t*30)*0.6:revShake*0.6;
@@ -10592,6 +10619,7 @@ function newTougeRace(rival){
     sharpMsg:"", sharpMsgT:0, sharpMsgColor:"#ffd23f",
     msg:"", msgT:0, shake:0,
     parts:[], carX:300, roll:0, rivalX:196, rivalY:258, rivalW:84,
+    rivalSide:0, rivalDrawT:0,
     tgScene:rival.tougeScene||"mountainUp",
     tgTime:["day","dusk","night"][Math.floor(Math.random()*3)],
     prevGap:0, passMsg:"", passMsgT:0, passCool:0, skirlAcc:0,
@@ -11166,33 +11194,63 @@ function drawTouge(R){
      the road, never one vanishing and reappearing. */
   var gap=R.rx-R.x;
   var err=Math.abs(R.needle-bandCenter(R.x));
-  var tx,ty,tw,showRival=true;
+  var tx,ty,tw,showRival=true,rivalAlpha=1;
   if(R.phase==="count"){
-    tx=196; ty=258; tw=84;
-  }else if(gap>=-16&&gap<85){
-    tw=gap>=0?clamp(84*tgScale(gap)/40,22,84)
-             :lerp(84,90,clamp(-gap/16,0,1));
-    ty=gap>=0?clamp(groundY(gap),horizon+14,258)
-             :258+Math.min(8,-gap*0.5);
+    tx=196; ty=258; tw=84; R.rivalSide=0;
+  }else if(gap>=-26&&gap<85){
+    if(gap>=0){
+      tw=clamp(84*tgScale(gap)/40,22,84);
+      ty=clamp(groundY(gap),horizon+14,258);
+    }else{
+      /* behind the player the rival sinks toward the bottom
+         edge, grows a little and fades out over 26m, instead
+         of popping in/out full-size beside the car at -16m:
+         an overtake from behind now slides up alongside, and
+         being passed drops away behind, both gradually */
+      var behindU=clamp(-gap/26,0,1);
+      tw=84+20*behindU*behindU;
+      ty=258+44*behindU*behindU;
+      rivalAlpha=behindU<=0.55?1:clamp(1-(behindU-0.55)/0.45,0,1);
+    }
     /* rival follows the ideal line on the bending road... */
     var gr2=clamp(gap,0,250);
     var aheadX=roadCenter(gr2)+bandCenter(R.rx)*roadHalf(gr2)*0.62;
     /* ...then eases aside well before the cars are alongside, so
-       the pass happens with a full car-width of separation */
+       the pass happens with a full car-width of separation.
+       The passing side is LATCHED for the whole pass: it used
+       to be re-picked from the player's lateral position every
+       frame, so whenever the player crossed screen centre the
+       target jumped a full car-width to the other side and the
+       rival lunged across (ぐぐいっと) mid-pass. The side is
+       chosen once, on the open side, as the cars close, and
+       only released once they are well apart again. */
     var sep=Math.max(94,(84+tw)/2+10);
-    var sideSign=R.carX<=240?1:-1;                /* pass on the open side */
-    if(R.carX+sideSign*sep>414||R.carX+sideSign*sep<66) sideSign=-sideSign;
-    var sideX=R.carX+sideSign*sep;
     var sideMix=clamp((34-Math.abs(gap))/16,0,1);
     sideMix=sideMix*sideMix*(3-2*sideMix);       /* smoothstep */
+    if(Math.abs(gap)>40) R.rivalSide=0;
+    if(sideMix>0&&!R.rivalSide){
+      var pick=R.carX<=240?1:-1;                  /* pass on the open side */
+      if(R.carX+pick*sep>414||R.carX+pick*sep<66) pick=-pick;
+      R.rivalSide=pick;
+    }
+    var sideSign=R.rivalSide||(R.carX<=240?1:-1);
+    var sideX=R.carX+sideSign*sep;
     tx=lerp(aheadX,sideX,sideMix);
-  }else showRival=false;
+  }else{
+    showRival=false;
+    if(Math.abs(gap)>40) R.rivalSide=0;
+  }
   function drawRival(){
     if(!showRival) return;
+    /* frame-rate independent easing toward the target (the old
+       fixed 0.35/frame snapped almost instantly at 60fps and
+       lagged at 30fps, which read as a sudden surge) */
+    var ddt=clamp(R.t-(R.rivalDrawT||R.t),0,0.05);
+    R.rivalDrawT=R.t;
     if(R.phase==="count"||Math.abs(tx-R.rivalX)>190){
       R.rivalX=tx; R.rivalY=ty; R.rivalW=tw;
     }else{
-      var kk=0.35;
+      var kk=1-Math.exp(-14*ddt);
       R.rivalX+=(tx-R.rivalX)*kk; R.rivalY+=(ty-R.rivalY)*kk;
       R.rivalW+=(tw-R.rivalW)*kk;
     }
@@ -11208,6 +11266,7 @@ function drawTouge(R){
       }
     }
     var rBob=Math.sin(R.t*28)*0.7;
+    if(rivalAlpha<1){ ctx.save(); ctx.globalAlpha=rivalAlpha; }
     var rbox=drawSprite(rivalImg(R.rival),R.rivalX,R.rivalY+rBob,R.rivalW);
     if(rbox&&time!=="day"&&imgOk){ /* taillight glow after dark */
       ctx.fillStyle="rgba(255,60,60,.4)";
@@ -11216,6 +11275,7 @@ function drawTouge(R){
       ctx.arc(rbox.left+rbox.w*0.78,rbox.top+rbox.h*0.42,Math.max(2,rbox.w*0.07),0,7);
       ctx.fill();
     }
+    if(rivalAlpha<1) ctx.restore();
   }
   if(gap>=0||R.phase==="count") drawRival();
   drawParts(R);
