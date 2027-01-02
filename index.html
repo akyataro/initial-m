@@ -1602,19 +1602,87 @@
   .baito-game canvas{ width:100%; height:auto; display:block;
     border:3px solid #33415e; border-radius:14px;
     touch-action:none; user-select:none; -webkit-user-select:none; }
-  /* grass race (草レース): rank + 7-segment timer HUD over
-     the kart canvas; same no-select / no-callout rules as
-     the baito games via the shared .baito-game class */
-  .grass-hud{ display:flex; justify-content:space-between;
-    align-items:center; gap:6px; flex-wrap:wrap;
-    background:#101820; border:1px solid #33415e;
-    border-radius:10px; padding:8px 12px; margin-bottom:6px;
+  /* grass race (草レース): full-screen kart canvas. The
+     settings (単価・難易度 / ひび割れ) are chosen first in a
+     semi-transparent dialog over the course preview; once
+     the race starts the canvas fills the whole screen and
+     rank + 7-segment timer sit at the top with fully
+     transparent backgrounds. Same no-select / no-callout
+     rules as the baito games via the shared .baito-game
+     class. Phases (setup / racing / result) are classes on
+     #grass-game, switched by setPhase in initGrassRace. */
+  body.grass-mode{ overflow:hidden; }
+  #grassScreen{ position:fixed; inset:0; z-index:60;
+    background:#3f7d3a; overscroll-behavior:contain; }
+  #grass-game{ position:relative; width:100%; height:100%;
+    height:100dvh; margin:0; overflow:hidden; }
+  #grass-game canvas[data-gid="cv"]{ position:absolute; inset:0;
+    width:100%; height:100%; border:0; border-radius:0;
+    background:#3f7d3a; }
+  .grass-hud{ position:absolute; z-index:3;
+    top:calc(8px + env(safe-area-inset-top, 0px));
+    left:12px; right:12px; padding-right:56px;
+    display:flex; justify-content:space-between;
+    align-items:center; gap:6px; pointer-events:none;
+    background:transparent; border:0;
     font-weight:bold; font-size:15px; color:#fff; }
-  .grass-hud [data-gid="rank"]{ font-size:26px; padding:2px 12px;
-    border-radius:8px; transition:background .2s; white-space:nowrap; }
-  .grass-game canvas[data-gid="timeCv"]{ width:104px; height:29px;
-    border:0; border-radius:6px; background:#000; }
-  #grass-game canvas[data-gid="cv"]{ background:#3f7d3a; }
+  .grass-hud [data-gid="rank"]{ font-size:28px; padding:2px 12px;
+    border-radius:8px; transition:background .2s; white-space:nowrap;
+    background:transparent;
+    text-shadow:2px 2px 0 rgba(0,0,0,.75), -1px -1px 0 rgba(0,0,0,.55),
+      1px -1px 0 rgba(0,0,0,.55), -1px 1px 0 rgba(0,0,0,.55); }
+  .grass-game canvas[data-gid="timeCv"]{ width:124px; height:34px;
+    border:0; border-radius:0; background:transparent; }
+  /* in-race quit / retry: small translucent pills in the
+     bottom corners, centre kept clear for steering */
+  #grass-game [data-gid="ctrlRow"]{ position:absolute; z-index:3;
+    left:12px; right:12px;
+    bottom:calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display:flex; justify-content:space-between; gap:6px;
+    margin:0; pointer-events:none; }
+  #grass-game [data-gid="ctrlRow"] button{ flex:0 0 auto;
+    pointer-events:auto; padding:9px 20px;
+    background:rgba(10,16,24,.55); border-color:rgba(219,230,245,.55);
+    backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+  /* setup dialog: semi-transparent card over the preview */
+  .grass-dialog{ position:absolute; inset:0; z-index:4;
+    display:none; align-items:center; justify-content:center;
+    background:rgba(4,8,16,.30);
+    padding:16px 14px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  .grass-dialog-card{ width:min(92vw,430px);
+    max-height:calc(100dvh - 32px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    overflow-y:auto; overscroll-behavior:contain;
+    background:rgba(10,16,28,.66);
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    border:2px solid var(--yellow); border-radius:14px;
+    box-shadow:0 14px 44px rgba(0,0,0,.55);
+    padding:16px 16px 14px; }
+  .grass-dialog-head{ display:flex; align-items:center; gap:10px; }
+  .grass-dialog-title{ font-size:28px; color:var(--yellow);
+    text-shadow:2px 2px 0 #000; }
+  #grass-game .grass-dialog-head .grass-back{ flex:0 0 auto;
+    margin-left:auto; min-height:40px; padding:6px 14px;
+    background:rgba(5,7,15,.72); border:2px solid #fff;
+    font-family:"DotGothic16",sans-serif; font-size:15px; }
+  .grass-dialog .baito-sub{ color:#dbe6f5; margin:8px 0 12px; }
+  .grass-set-label{ font-size:13px; font-weight:700;
+    color:#ffd84d; margin:10px 0 5px; }
+  .grass-dialog .note{ color:#b9c8de; }
+  .grass-wallet-row{ display:flex; justify-content:center;
+    margin:10px 0 2px; }
+  #grass-game [data-gid="startBtn"]{ width:100%; margin-top:12px; }
+  /* result: semi-transparent card centred over the course */
+  #grass-game [data-gid="result"]{ position:absolute; z-index:4;
+    left:50%; top:50%; transform:translate(-50%,-50%);
+    width:min(92vw,430px); margin:0;
+    background:rgba(16,24,40,.88);
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+  /* phase visibility */
+  #grass-game.grass-phase-setup .grass-dialog{ display:flex; }
+  #grass-game.grass-phase-setup .grass-hud,
+  #grass-game.grass-phase-setup [data-gid="ctrlRow"],
+  #grass-game.grass-phase-result [data-gid="ctrlRow"]{ display:none; }
+  #grass-game.grass-phase-result [data-gid="result"]{ display:block; }
   #baito-newspaper canvas{ background:#a8d8f5; }
   #baito-pit canvas{ background:#2a3040; }
   #baito-post canvas{ background:#f3e9d2; }
@@ -2281,41 +2349,48 @@
   <!-- ===== GRASS RACE (草レース: story/test only, no
        health link, prize straight into the wallet) ===== -->
   <div id="grassScreen" style="display:none">
-    <div class="screen-head baito-head">
-      <button class="back-btn" type="button" id="grassBackBtn">◀ 戻る</button>
-      <span class="place-title dot">草レース</span>
-    </div>
-    <section class="baito-game grass-game" id="grass-game" aria-label="草レース">
-      <p class="baito-sub">急カーブの連続コースを、ドリフトで駆け抜けよう（約60秒・5台中5番手スタート）</p>
-  <div data-gid="tierRow">
-    <button type="button" data-tier="0" class="on">通常<br><small>賞金 ×1</small></button>
-    <button type="button" data-tier="1">高額<br><small>賞金 ×1.3</small></button>
-    <button type="button" data-tier="2">超高額<br><small>賞金 ×1.6</small></button>
-  </div>
-  <div data-gid="crackRow">
-    <button type="button" data-crack="on" class="on">ひびあり</button>
-    <button type="button" data-crack="off">ひびなし</button>
-  </div>
+    <section class="baito-game grass-game grass-phase-setup" id="grass-game" aria-label="草レース">
+  <canvas data-gid="cv" role="img" aria-label="草レースのゲーム画面" width="430" height="560"></canvas>
   <div class="grass-hud">
     <span data-gid="rank">5位 / 5台</span>
     <canvas data-gid="timeCv" width="168" height="46" aria-label="タイム"></canvas>
-    <span class="pill">所持金 <b data-gid="wallet">0円</b></span>
   </div>
-  <canvas data-gid="cv" role="img" aria-label="草レースのゲーム画面" width="430" height="560"></canvas>
-  <div data-gid="ctrlRow" style="margin-top:6px">
-    <button type="button" data-bid="startBtn" data-gid="startBtn">スタート</button>
+  <div data-gid="ctrlRow">
     <button type="button" data-gid="quitBtn">やめる</button>
     <button type="button" data-gid="retryBtn">やり直す</button>
+  </div>
+  <div class="grass-dialog" data-gid="setupDialog">
+    <div class="grass-dialog-card" role="dialog" aria-modal="true" aria-label="草レースの設定">
+      <div class="grass-dialog-head">
+        <span class="grass-dialog-title dot">草レース</span>
+        <button class="grass-back" type="button" id="grassBackBtn">◀ 戻る</button>
+      </div>
+      <p class="baito-sub">急カーブの連続コースを、ドリフトで駆け抜けよう（約60秒・5台中5番手スタート）</p>
+      <div class="grass-set-label">単価・難易度</div>
+      <div data-gid="tierRow">
+        <button type="button" data-tier="0" class="on">通常<br><small>賞金 ×1</small></button>
+        <button type="button" data-tier="1">高額<br><small>賞金 ×1.3</small></button>
+        <button type="button" data-tier="2">超高額<br><small>賞金 ×1.6</small></button>
+      </div>
+      <div class="grass-set-label">ひび割れ</div>
+      <div data-gid="crackRow">
+        <button type="button" data-crack="on" class="on">ひびあり</button>
+        <button type="button" data-crack="off">ひびなし</button>
+      </div>
+      <div class="grass-wallet-row"><span class="pill">所持金 <b data-gid="wallet">0円</b></span></div>
+      <button type="button" data-bid="startBtn" data-gid="startBtn">スタート</button>
+      <div class="note">賞金は所持金に加算されます。1位9,000円／2位6,000円／3位4,000円／4位2,000円／5位800円（高額×1.3・超高額×1.6）。やめる・やり直すと賞金は出ません。<br>
+      車は自動で加速します。親指を左右にスワイプすると向きが変わり、慣性でドリフトします。急カーブでは向きを変えすぎるとコースアウト。CPUには速い車と遅い車がいて、CPU同士もぶつかります。ぶつかると相手もよろけます。</div>
+    </div>
   </div>
   <div data-bid="result" data-gid="result">
     <div class="rank" data-gid="resultRank">1位</div>
     <div class="pay" data-gid="pay">賞金 +0円</div>
     <div class="detail" data-gid="detail"></div>
     <button type="button" data-bid="again" data-gid="again">もう一回走る</button>
+    <button type="button" data-gid="settingsBtn" class="baito-back-main">設定を変える</button>
     <button type="button" data-gid="backBtn" class="baito-back-main">メインに戻る</button>
   </div>
-  <div class="note">賞金は所持金に加算されます。1位9,000円／2位6,000円／3位4,000円／4位2,000円／5位800円（高額×1.3・超高額×1.6）。やめる・やり直すと賞金は出ません。<br>
-  車は自動で加速します。親指を左右にスワイプすると向きが変わり、慣性でドリフトします。急カーブでは向きを変えすぎるとコースアウト。CPUには速い車と遅い車がいて、CPU同士もぶつかります。ぶつかると相手もよろけます。</div>
     </section>
   </div>
 
@@ -4456,6 +4531,7 @@ function showBaito(id){
   activeBaito=id;
   currentPlace="baitoGame";
   if(grassGame) grassGame.close();
+  document.body.classList.remove("grass-mode");
   $("homeScreen").style.display="none";
   $("grassScreen").style.display="none";
   $("baitoScreen").style.display="block";
@@ -4485,6 +4561,7 @@ function showGrass(){
   $("baitoScreen").style.display="none";
   $("grassScreen").style.display="block";
   document.body.classList.remove("menu-mode","baito-pick");
+  document.body.classList.add("grass-mode");
   grassGame.open();
   window.scrollTo(0,0);
   syncGearBtn();
@@ -4585,6 +4662,7 @@ function showPlace(place){
   if(activeBaito&&baitoGames) baitoGames[activeBaito].close();
   activeBaito=null;
   if(grassGame) grassGame.close();
+  document.body.classList.remove("grass-mode");
   currentPlace=place;
   if(place==="town") rivalMode="zero";
   if(place==="touge") rivalMode="touge";
@@ -13707,7 +13785,34 @@ function initBaitoBurger(root){
 function initGrassRace(root){
   var grassActive=false, lastT=0;
 var cv=$("cv"),ctx=cv.getContext("2d");
-var W=430,H=560,ROAD=180;
+/* W/H are the full-screen CSS size of the canvas (set by
+   resizeGrass); the backing store is scaled by DPR and
+   draw() sets that transform, so all drawing below stays
+   in CSS pixels. bottomInset keeps the progress line
+   clear of the quit/retry pills and the shell bottom bar. */
+var W=430,H=560,ROAD=180,DPR=1,bottomInset=84;
+function setPhase(phase){
+  root.classList.toggle("grass-phase-setup",phase==="setup");
+  root.classList.toggle("grass-phase-racing",phase==="racing");
+  root.classList.toggle("grass-phase-result",phase==="result");
+}
+function resizeGrass(){
+  var w=root.clientWidth,h=root.clientHeight;
+  if(!w||!h||w<50||h<50) return;
+  W=w; H=h;
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+  var cr=$("ctrlRow"),r=cr?cr.getBoundingClientRect():null;
+  if(r&&r.height) bottomInset=Math.max(56,H-r.top+14);
+  else{
+    var bp=parseFloat(getComputedStyle(document.documentElement)
+      .getPropertyValue("--bottom-padding"))||0;
+    bottomInset=12+bp+44+14;
+  }
+  if(grassActive&&state) draw();
+}
+window.addEventListener("resize",resizeGrass);
+window.addEventListener("orientationchange",resizeGrass);
 var ROAD_BY_TIER=[180,180,180];
 var SPEED_BY_TIER=[445,512,588];
 var SCALE_BY_TIER=[3.04,3.5,4.02];
@@ -13850,8 +13955,9 @@ function drawDigit(g,x,y,w,h,d){
 function drawTime(t){
   var c=$("timeCv"); if(!c)return;
   var g=c.getContext("2d");
-  g.fillStyle="#000"; g.fillRect(0,0,168,46);
-  g.fillStyle="#d9b83c";
+  g.clearRect(0,0,168,46);
+  g.shadowColor="rgba(0,0,0,.8)"; g.shadowBlur=4; g.shadowOffsetY=2;
+  g.fillStyle="#ffd84d";
   var sec=Math.floor(t),cs=Math.floor((t-sec)*100);
   var str=(sec<10?"0":"")+sec+"."+(cs<10?"0":"")+cs;
   var x=6;
@@ -13981,7 +14087,10 @@ function update(dt){
   if(nowRank!==s.prevRank){ s.rankUp=nowRank<s.prevRank; s.prevRank=nowRank; s.rankFlash=1.1; }
   if(s.rankFlash>0)s.rankFlash-=dt;
   $("rank").textContent=nowRank+"位 / 5台";
-  $("rank").style.background=s.rankFlash>0?(s.rankUp?"#1d7a3a":"#a02c22"):"transparent";
+  /* rank stays background-transparent even on a change:
+     the flash is the text colour (plus the big canvas
+     rank pop in draw) */
+  $("rank").style.color=s.rankFlash>0?(s.rankUp?"#3dff7a":"#ff5a4d"):"#fff";
   drawTime(s.done?s.finishTime:s.time);
   if(!s.done&&p.prog>=GOAL-20) finish();
 }
@@ -14031,7 +14140,11 @@ function drawCar(x,y,angle,color){
 }
 function draw(){
   var s=state,p=s.player;
-  var ZOOM=0.76;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  /* road keeps its old share of the width on phones; the
+     caps stop a wide/short screen from zooming so far in
+     that the lookahead ahead of the car disappears */
+  var ZOOM=Math.min(0.76*Math.min(W,640)/430,H/650);
   var camX=p.x-W/2/ZOOM,camY=p.y-H*0.58/ZOOM;
   ctx.save();
   if(s.shake>0) ctx.translate((Math.random()-0.5)*7,(Math.random()-0.5)*7);
@@ -14146,12 +14259,12 @@ function draw(){
       ctx.fillStyle=sharp?"#ff3b30":"#ffd84d";
       ctx.strokeStyle="#26324a"; ctx.lineWidth=7;
       var arrow=turn>0?"➡":"⬅";
-      ctx.strokeText(arrow,W/2,84); ctx.fillText(arrow,W/2,84);
+      ctx.strokeText(arrow,W/2,104); ctx.fillText(arrow,W/2,104);
     }
   }
   if(s.rankFlash>0){
     var sc=1+Math.max(0,s.rankFlash-0.8)*1.4;
-    ctx.save(); ctx.translate(74,64); ctx.scale(sc*0.55,sc*0.55); ctx.globalAlpha=0.85;
+    ctx.save(); ctx.translate(84,124); ctx.scale(sc*0.55,sc*0.55); ctx.globalAlpha=0.85;
     ctx.fillStyle="rgba(10,16,24,.72)";
     ctx.beginPath(); ctx.roundRect(-118,-72,236,118,22); ctx.fill();
     ctx.font="bold 96px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
@@ -14161,9 +14274,11 @@ function draw(){
     ctx.restore(); ctx.textBaseline="alphabetic";
   }
   // progress line with coloured dots for every car
-  var barY=H-18,barX0=26,barX1=W-26;
+  if(s.started||s.done){
+  var barW=Math.min(W-28,640);
+  var barY=H-bottomInset,barX0=(W-barW)/2+12,barX1=(W+barW)/2-12;
   ctx.fillStyle="rgba(0,0,0,.45)";
-  ctx.beginPath(); ctx.roundRect(14,barY-13,W-28,26,13); ctx.fill();
+  ctx.beginPath(); ctx.roundRect((W-barW)/2,barY-13,barW,26,13); ctx.fill();
   ctx.strokeStyle="rgba(255,255,255,.75)"; ctx.lineWidth=3;
   ctx.beginPath(); ctx.moveTo(barX0,barY); ctx.lineTo(barX1,barY); ctx.stroke();
   function dot(prog,color,big){
@@ -14175,11 +14290,6 @@ function draw(){
   }
   s.rivals.forEach(function(c){ dot(c.prog,c.color,false); });
   dot(p.prog,"#2e7dc9",true);
-  if(!s.started&&!s.done){
-    ctx.font="bold 25px sans-serif"; ctx.textAlign="center";
-    ctx.fillStyle="#fff"; ctx.strokeStyle="#26324a"; ctx.lineWidth=6;
-    ctx.strokeText("スタートを押してね",W/2,H/2);
-    ctx.fillText("スタートを押してね",W/2,H/2);
   }
 }
 function tick(t){
@@ -14205,7 +14315,7 @@ function finish(){
   $("detail").innerHTML=TIERS[s.tier].name+"（賞金 ×"+TIERS[s.tier].multi+"）<br>"+
     "タイム "+s.finishTime.toFixed(1)+"秒・抜いた回数 "+s.overtakes+"回<br>"+
     "所持金 "+baitoWallet().toLocaleString("ja-JP")+"円";
-  $("result").style.display="block";
+  setPhase("result");
 }
 function reset(){
   buildCourse(state?state.tier:0);
@@ -14234,7 +14344,6 @@ function reset(){
       hue:Math.random()});
   }
   lastPointerX=null;
-  $("result").style.display="none";
   $("rank").textContent="5位 / 5台";
   drawTime(0);
   var keep=state.started; state.started=true; update(0.001); state.started=keep;
@@ -14264,11 +14373,21 @@ function launch(){
 }
 $("startBtn").addEventListener("click",function(){
   if(state.done) reset();
+  setPhase("racing"); resizeGrass();
   if(!state.started) launch();
 });
-$("quitBtn").addEventListener("click",function(){ reset(); });
-$("retryBtn").addEventListener("click",function(){ reset(); launch(); });
-$("again").addEventListener("click",function(){ reset(); launch(); });
+$("quitBtn").addEventListener("click",function(){
+  reset(); syncWallet(); setPhase("setup"); resizeGrass();
+});
+$("retryBtn").addEventListener("click",function(){
+  reset(); setPhase("racing"); resizeGrass(); launch();
+});
+$("again").addEventListener("click",function(){
+  reset(); setPhase("racing"); resizeGrass(); launch();
+});
+$("settingsBtn").addEventListener("click",function(){
+  reset(); syncWallet(); setPhase("setup"); resizeGrass();
+});
 $("backBtn").addEventListener("click",function(){ showPlace("menu"); });
 Array.prototype.forEach.call(root.querySelectorAll('[data-gid="crackRow"] button'),function(b){
   b.onclick=function(){ state.cracks=b.dataset.crack==="on";
@@ -14283,15 +14402,16 @@ Array.prototype.forEach.call(root.querySelectorAll('[data-gid="tierRow"] button'
 function syncWallet(){
   $("wallet").textContent=baitoWallet().toLocaleString("ja-JP")+"円";
 }
-state=newState(); reset(); syncWallet();
+state=newState(); reset(); syncWallet(); setPhase("setup");
 
   return {
     open:function(){
-      reset(); syncWallet();
+      reset(); syncWallet(); setPhase("setup");
       if(!grassActive){ grassActive=true; lastT=0;
         requestAnimationFrame(tick); }
+      resizeGrass();
     },
-    close:function(){ grassActive=false; reset(); }
+    close:function(){ grassActive=false; reset(); setPhase("setup"); }
   };
 }
 
@@ -15349,6 +15469,9 @@ function closeTransientScreens(){
   syncShopStoryUI();
   if(activeBaito&&baitoGames) baitoGames[activeBaito].close();
   activeBaito=null;
+  if(grassGame) grassGame.close();
+  document.body.classList.remove("grass-mode");
+  $("grassScreen").style.display="none";
   $("baitoScreen").style.display="none";
   if(!race&&!raceIntro) $("raceScreen").style.display="none";
   $("resultBox").classList.remove("show");
